@@ -34,15 +34,15 @@ namespace NeoBuzz.Groove
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
 
             ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);   // Wave dims unless the room (the source) is a wave (Params.def `when`)
-            var wave = WaveKnob(ctx, machine, out var updateWave, D);
+            var wave = WaveSlotPicker.CreateWithLoad(ctx, P.Wave, out var wavePicker, "Wave", 116, 54, () => machine?.Wavetable);
             var analyse = new ActionButton("Analyze the Wave", AccentColor, 140);
             analyse.Click += () => machine?.Analyse();
-            var status = new GraphView(ViewWidth - 560, StatusHeight, (g, r) => { updateWave(); DrawStatus(g, r, ctx, machine); }, animate: true);
+            var status = new GraphView(ViewWidth - 560, StatusHeight, (g, r) => { wavePicker.RefreshReadout(); DrawStatus(g, r, ctx, machine); }, animate: true);
 
             var source = S("Groove", Layout.Column(
                 Layout.Row(
-                    new ParamChoice(ctx, P.Source, "Source", 130), Layout.Gap(8),
-                    new ParamDropdown(ctx, P.Groove, "Built-in Groove", 170), Layout.Gap(8),
+                    new ParamChoice(ctx, P.Source, "Source", 124), Layout.Gap(8),
+                    new ParamDropdown(ctx, P.Groove, "Built-in Groove", 160), Layout.Gap(8),
                     wave, Layout.Gap(6),
                     new ParamDropdown(ctx, P.GridFrom, "Grid From", 80), Layout.Gap(8), analyse),
                 status));

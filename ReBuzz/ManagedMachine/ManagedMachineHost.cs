@@ -471,6 +471,7 @@ namespace ReBuzz.ManagedMachine
 
         public bool Work(Sample[] samples, int n, WorkModes mode)
         {
+            if (n < 0) return false;
             if (ControlWork != null)
             {
                 ControlWork();
@@ -478,33 +479,91 @@ namespace ReBuzz.ManagedMachine
             }
             else if (GeneratorBlockWork != null)
             {
-                Array.Clear(outputBuffer, 0, outputBuffer.Length);
-                bool flag = GeneratorBlockWork(outputBuffer, n, mode);
-                if (flag && (mode & WorkModes.WM_WRITE) != 0)
+                const int MaxBlock = 256;
+                if (n <= MaxBlock)
                 {
-                    Array.Copy(outputBuffer, samples, n);
+                    Array.Clear(outputBuffer, 0, outputBuffer.Length);
+                    bool flag = GeneratorBlockWork(outputBuffer, n, mode);
+                    if (flag && (mode & WorkModes.WM_WRITE) != 0 && samples != null)
+                    {
+                        Array.Copy(outputBuffer, samples, n);
+                    }
+                    return flag;
                 }
-                return flag;
+
+                bool any = false;
+                for (int offset = 0; offset < n; offset += MaxBlock)
+                {
+                    int chunk = Math.Min(MaxBlock, n - offset);
+                    Array.Clear(outputBuffer, 0, chunk);
+                    bool chunkActive = GeneratorBlockWork(outputBuffer, chunk, mode);
+                    if (chunkActive && (mode & WorkModes.WM_WRITE) != 0 && samples != null)
+                    {
+                        Array.Copy(outputBuffer, 0, samples, offset, chunk);
+                    }
+                    any |= chunkActive;
+                    if (offset + chunk < n)
+                    {
+                        MasterInfo.PosInTick += chunk;
+                        SubTickInfo.PosInSubTick += chunk;
+                    }
+                }
+                return any;
             }
             else if (EffectBlockWork != null)
             {
-                if ((mode & WorkModes.WM_READ) != 0)
+                const int MaxBlock = 256;
+                if (n <= MaxBlock)
                 {
-                    Array.Copy(samples, inputBuffer, n);
+                    if ((mode & WorkModes.WM_READ) != 0 && samples != null)
+                    {
+                        Array.Copy(samples, inputBuffer, n);
+                    }
+                    else if ((mode & WorkModes.WM_READ) != 0)
+                    {
+                        Array.Clear(inputBuffer, 0, n);
+                    }
+                    bool flag2 = EffectBlockWork(outputBuffer, inputBuffer, n, mode);
+                    if (flag2 && (mode & WorkModes.WM_WRITE) != 0 && samples != null)
+                    {
+                        Array.Copy(outputBuffer, samples, n);
+                    }
+                    return flag2;
                 }
-                bool flag2 = EffectBlockWork(outputBuffer, inputBuffer, n, mode);
-                if (flag2 && (mode & WorkModes.WM_WRITE) != 0)
+
+                bool any = false;
+                for (int offset = 0; offset < n; offset += MaxBlock)
                 {
-                    Array.Copy(outputBuffer, samples, n);
+                    int chunk = Math.Min(MaxBlock, n - offset);
+                    if ((mode & WorkModes.WM_READ) != 0 && samples != null)
+                    {
+                        Array.Copy(samples, offset, inputBuffer, 0, chunk);
+                    }
+                    else if ((mode & WorkModes.WM_READ) != 0)
+                    {
+                        Array.Clear(inputBuffer, 0, chunk);
+                    }
+                    bool chunkActive = EffectBlockWork(outputBuffer, inputBuffer, chunk, mode);
+                    if (chunkActive && (mode & WorkModes.WM_WRITE) != 0 && samples != null)
+                    {
+                        Array.Copy(outputBuffer, 0, samples, offset, chunk);
+                    }
+                    any |= chunkActive;
+                    if (offset + chunk < n)
+                    {
+                        MasterInfo.PosInTick += chunk;
+                        SubTickInfo.PosInSubTick += chunk;
+                    }
                 }
-                return flag2;
+                return any;
             }
             else if (GeneratorWork != null)
             {
                 for (int l = 0; l < n; l++)
                 {
                     Sample sample = GeneratorWork();
-                    samples[l] = sample;
+                    if (samples != null)
+                        samples[l] = sample;
                     MasterInfo.PosInTick++;
                     SubTickInfo.PosInSubTick++;
                 }
@@ -530,8 +589,7 @@ namespace ReBuzz.ManagedMachine
                     {
                         s.L = 0f;
                         s.R = 0f;
-                        s = EffectWork(s);
-                        samples[num] = s;
+                        _ = EffectWork(s);
                         MasterInfo.PosInTick++;
                         SubTickInfo.PosInSubTick++;
                     }

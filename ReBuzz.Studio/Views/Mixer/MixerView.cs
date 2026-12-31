@@ -254,7 +254,7 @@ namespace ReBuzz.Studio.Views.Mixer
         {
             if (core.SongCore == null) return;
             model = MixerModel.Build(core, Folded);
-            string key = $"{(int)density}|{Options.Inserts}{Options.Sends}{Options.IO}{Options.Cue}{Options.Crossfader}{Options.Arm}|{model.Signature}|{string.Join(",", model.Returns.Select(r => r.Name))}";
+            string key = $"{(int)density}|{Options.Inserts}{Options.Sends}{Options.IO}{Options.Cue}{Options.Crossfader}{Options.Arm}|{model.Signature}|{string.Join(",", model.Returns.Select(r => $"{r.Name}@{RuntimeHelpers.GetHashCode(r)}"))}";
             if (!force && key == builtKey && strips.Count > 0)
             {
                 Refresh();
@@ -317,6 +317,11 @@ namespace ReBuzz.Studio.Views.Mixer
         /// <summary>Reads every strip's values from the machine graph.</summary>
         public void Refresh()
         {
+            if (core.SongCore is { } song && strips.Any(s => s.Spec.Machine != null && !song.Machines.Contains(s.Spec.Machine)))
+            {
+                Rebuild();
+                return;
+            }
             foreach (var strip in strips) strip.Refresh();
         }
 
@@ -343,6 +348,11 @@ namespace ReBuzz.Studio.Views.Mixer
 
         // ------------------------------------------------------------------ lifecycle
 
+        SongCore watchedSong;
+
+        void OnGraphMachine(IMachine _) => OnStructure();
+        void OnGraphWire(IMachineConnection _) => OnStructure();
+
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
@@ -350,6 +360,14 @@ namespace ReBuzz.Studio.Views.Mixer
             ApplyDensityOptions();
             MachineTracksLive.For(core).Retain();
             MachineTracksLive.For(core).Changed += OnStructure;
+            watchedSong = core.SongCore;
+            if (watchedSong != null)
+            {
+                watchedSong.MachineAdded += OnGraphMachine;
+                watchedSong.MachineRemoved += OnGraphMachine;
+                watchedSong.ConnectionAdded += OnGraphWire;
+                watchedSong.ConnectionRemoved += OnGraphWire;
+            }
             StudioSelection.For(core).Changed += OnSelection;
             if (core.TrackColours is { } colours) colours.Changed += OnColours;
             if (core.SessionLayout is { } layout) layout.Changed += OnStructure;
@@ -386,6 +404,14 @@ namespace ReBuzz.Studio.Views.Mixer
         {
             attached = false;
             UpdateTicker();
+            if (watchedSong != null)
+            {
+                watchedSong.MachineAdded -= OnGraphMachine;
+                watchedSong.MachineRemoved -= OnGraphMachine;
+                watchedSong.ConnectionAdded -= OnGraphWire;
+                watchedSong.ConnectionRemoved -= OnGraphWire;
+                watchedSong = null;
+            }
             MachineTracksLive.For(core).Changed -= OnStructure;
             MachineTracksLive.For(core).Release();
             StudioSelection.For(core).Changed -= OnSelection;

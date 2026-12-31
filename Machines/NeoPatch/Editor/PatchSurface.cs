@@ -29,6 +29,11 @@ namespace NeoBuzz.Patch
         void BeginMacro();
         void EndMacro();
         int Voices { get; }
+        int ActiveVoices => 0;
+        string UserSampleName => "";
+        void PickUserSample() { }
+        void ImportPatch() { }
+        void ExportPatch() { }
         /// <summary>The song's tempo, for the timing readout and the greyed-out divisions.</summary>
         double Tempo => 120;
     }

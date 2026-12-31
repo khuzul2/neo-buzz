@@ -187,7 +187,7 @@ namespace ReBuzz.Studio.Tests
                 var rows = shortcuts.Shown;
                 foreach (var c in StudioKeymap.Commands.Where(c => c.Menu is not "App" && c.Id is not "help.about" and not "file.exit" and not "edit.preferences" and not "window.front" && c.KeyLabel().Length > 0))
                     Assert.That(rows.Any(r => r.Keys == c.KeyLabel() && r.What.StartsWith(c.Text.TrimEnd('…'))), Is.True, $"{c.Id} is listed with its keys");
-                Assert.That(rows.Select(r => r.Section).Distinct(), Is.SupersetOf(new[] { "File", "Edit", "Transport", "View", "Machines", "Session", "Piano Roll", "Clip" }));
+                Assert.That(rows.Select(r => r.Section).Distinct(), Is.SupersetOf(new[] { "File", "Edit", "Transport", "View", "Machines", "Arrangement", "Session", "Piano Roll" }));
 
                 shortcuts.Search = "delete";
                 Settle();
@@ -205,44 +205,6 @@ namespace ReBuzz.Studio.Tests
             finally
             {
                 ShortcutsWindow.Current?.Close();
-                window.Close();
-            }
-        }
-
-        [AvaloniaTest]
-        public void TheTrackerKeepsItsOwnCommandKeys()
-        {
-            // The tracker's ⌘R randomizes, ⌘W rotates, ⌘1–⌘9 set the beat's subdivision (ClipEditorView.KeyRows): while it
-            // has the focus, the window's Rename, Close and view keys leave them to it.
-            var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
-            window.Show();
-            Settle();
-            try
-            {
-                var cmd = MainWindow.CommandModifiers;
-                window.ShowView("Clip");
-                Settle();
-                var page = window.Detail.Page;
-                var inside = page.GetVisualDescendants().OfType<InputElement>().First(c => c.Focusable && c.IsEffectivelyVisible);
-                inside.Focus();
-                Settle();
-                foreach (var key in new[] { Key.R, Key.W, Key.D1, Key.D5 })
-                {
-                    var gesture = new KeyGesture(key, cmd);
-                    Assert.That(window.EditorKeepsKey(gesture), Is.True, $"{key}");
-                    var binding = window.KeyBindings.FirstOrDefault(b => b.Gesture.Equals(gesture));
-                    Assert.That(binding, Is.Not.Null, $"the window binds {key}");
-                    Assert.That(binding!.Command!.CanExecute(null), Is.False, $"and leaves {key} to the tracker");
-                }
-                Assert.That(window.EditorKeepsKey(new KeyGesture(Key.D, cmd)), Is.False, "⌘D isn't the tracker's");
-                window.ShowView("Machines");
-                Settle();
-                ((ReBuzz.Studio.Views.Machines.MachineView)window.Tabs.SelectedContent!).Canvas.Focus();     // the keyboard is where the user clicked
-                Settle();
-                Assert.That(window.EditorKeepsKey(new KeyGesture(Key.R, cmd)), Is.False, "elsewhere ⌘R renames");
-            }
-            finally
-            {
                 window.Close();
             }
         }
@@ -324,17 +286,19 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 window.KeyPressQwerty(PhysicalKey.R, RawInputModifiers.None);
                 Assert.That(Core.Recording, Is.False, "R in the arrangement is the arrangement's");
-                // A text box keeps its letters (Song Notes' editor).
+                // A text box keeps its letters (Song Notes' editor in SongNotesWindow).
                 window.ShowView("Song Notes");
                 Settle();
-                var notes = window.GetVisualDescendants().OfType<TextBox>().First(t => t.IsEffectivelyVisible && t.AcceptsReturn);
+                var notesWin = ReBuzz.Studio.Views.Notes.SongNotesWindow.Current!;
+                var notes = notesWin.NotesView.Editor;
                 notes.Focus();
                 Settle();
-                window.KeyPressQwerty(PhysicalKey.R, RawInputModifiers.None);
+                notesWin.KeyPressQwerty(PhysicalKey.R, RawInputModifiers.None);
                 Assert.That(Core.Recording, Is.False, "typing an r in the notes doesn't record");
             }
             finally
             {
+                ReBuzz.Studio.Views.Notes.SongNotesWindow.Current?.Close();
                 Core.Recording = false;
                 Core.Looping = looping;
                 Close(window);

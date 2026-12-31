@@ -19,6 +19,9 @@
 #include <sys/prctl.h>
 #include <signal.h>
 #endif
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#endif
 
 using namespace np;
 using namespace np::proto;
@@ -138,6 +141,9 @@ void closeInst(Inst& in)
 #if defined(_WIN32)
     ipc::closeEvent(in.reqW);
     ipc::closeEvent(in.respW);
+#elif defined(__APPLE__)
+    if (in.reqW.sem) { mach_port_deallocate(mach_task_self(), (mach_port_t)in.reqW.sem); in.reqW.sem = 0; }
+    if (in.respW.sem) { mach_port_deallocate(mach_task_self(), (mach_port_t)in.respW.sem); in.respW.sem = 0; }
 #endif
     in.shm.close();
 }
@@ -165,7 +171,7 @@ void handle(uint32_t op, int instId, Rd& r, Wr& w, int32_t& rc, bool& quit)
         if (!r.ok || !in->shm.open(name, sizeof(Audio))) { rc = -1; w.str("could not open the audio lane"); return; }
         in->a = (Audio*)in->shm.ptr;
 #if defined(_WIN32)
-        if (!ipc::makeEvent(in->reqW, name + "-rq", false) || !ipc::makeEvent(in->respW, name + "-rs", false)) { rc = -1; w.str("could not open the audio lane's events"); in->shm.close(); return; }
+        if (!ipc::makeEvent(in->reqW, name + "-rq", false) || !ipc::makeEvent(in->respW, name + "-rs", false)) { rc = -1; w.str("could not open the audio lane's events"); ipc::closeEvent(in->reqW); ipc::closeEvent(in->respW); in->shm.close(); return; }
 #elif defined(__APPLE__)
         if (pendingSems.empty()) { rc = -1; w.str("no semaphores for the audio lane"); in->shm.close(); return; }
         in->reqW.sem = pendingSems.front().first;
@@ -178,6 +184,13 @@ void handle(uint32_t op, int instId, Rd& r, Wr& w, int32_t& rc, bool& quit)
         {
             rc = -1;
             w.str(err);
+#if defined(_WIN32)
+            ipc::closeEvent(in->reqW);
+            ipc::closeEvent(in->respW);
+#elif defined(__APPLE__)
+            if (in->reqW.sem) { mach_port_deallocate(mach_task_self(), (mach_port_t)in->reqW.sem); in->reqW.sem = 0; }
+            if (in->respW.sem) { mach_port_deallocate(mach_task_self(), (mach_port_t)in->respW.sem); in->respW.sem = 0; }
+#endif
             in->shm.close();
             return;
         }
@@ -464,7 +477,12 @@ int serve(int argc, char** argv)
         if (r == 0)
         {
             if (id == MachSemaphores && nports >= 2) { pendingSems.emplace_back(ports[0], ports[1]); continue; }
-            if (id == MachWorkgroup && nports >= 1) { workgroupPort.store(ports[0]); continue; }
+            if (id == MachWorkgroup && nports >= 1)
+            {
+                uint32_t old = workgroupPort.exchange(ports[0]);
+                if (old) mach_port_deallocate(mach_task_self(), (mach_port_t)old);
+                continue;
+            }
             if (id == MachRing) got = 0;
         }
         else if (r < 0) break;
@@ -497,6 +515,15 @@ int serve(int argc, char** argv)
     }
     for (auto& kv : insts) closeInst(*kv.second);
     insts.clear();
+#if defined(__APPLE__)
+    for (auto& s : pendingSems)
+    {
+        if (s.first) mach_port_deallocate(mach_task_self(), (mach_port_t)s.first);
+        if (s.second) mach_port_deallocate(mach_task_self(), (mach_port_t)s.second);
+    }
+    pendingSems.clear();
+    if (uint32_t old = workgroupPort.exchange(0)) mach_port_deallocate(mach_task_self(), (mach_port_t)old);
+#endif
     return 0;
 }
 

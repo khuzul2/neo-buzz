@@ -233,8 +233,8 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | note_wires | 4 | 1 | yes |
 | notes_read | 8 | 2 | yes |
 | notes_transform | 4 | 5 | no |
-| notes_write | 26 | 10 | yes |
-| panel_set | 1 | 3 | yes |
+| notes_write | 26 | 9 | yes |
+| panel_set | 1 | 5 | yes |
 | param_get | 19 | 27 | yes |
 | param_lock | 1 | 2 | yes |
 | param_randomize | 1 | 1 | yes |
@@ -263,7 +263,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | settings_get | 3 | 6 | yes |
 | settings_history | 1 | 1 | yes |
 | settings_reset | 1 | 3 | yes |
-| settings_set | 2 | 3 | yes |
+| settings_set | 2 | 2 | yes |
 | snapshot_delete | 1 | 0 | yes |
 | snapshot_diff | 7 | 10 | yes |
 | snapshot_list | 2 | 0 | yes |

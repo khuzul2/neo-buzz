@@ -49,9 +49,18 @@ namespace ReBuzz.Studio.Tests
             SongNotesStore.Now = () => clock;
         }
 
+        MainWindow mainWindow;
+
         // Not a [TearDown]: each test runs it when it ends, failed or not (Studio.AfterTest).
         public void PutBack()
         {
+            SongNotesWindow.Current?.Close();
+            if (mainWindow != null)
+            {
+                Core.Modified = false;
+                mainWindow.Close();
+                mainWindow = null;
+            }
             SongNotesStore.Now = () => DateTime.UtcNow;
             SongFiles.Picker = null;
             SongNotesView.OpenLink = null;
@@ -65,27 +74,29 @@ namespace ReBuzz.Studio.Tests
             return dir;
         }
 
-        /// <summary>A new song in a new window, on the Song Notes tab (F10, as Buzz's Info view).</summary>
-        static (MainWindow Window, SongNotesView View) OpenNotes()
+        /// <summary>A new song in a new window, opening the Song Notes window via F10.</summary>
+        (Window Window, SongNotesView View) OpenNotes()
         {
-            var (window, _) = OpenEmpty();
-            Key(window, PhysicalKey.F10);
-            Assert.That(window.Inspector.CurrentTab, Is.EqualTo("Song"), "F10 shows Song Notes: the inspector's Song tab");
-            Assert.That(window.Inspector.IsOpen, Is.True);
-            var view = window.Inspector.SongNotes;
+            SongNotesWindow.Current?.Close();
+            var (main, _) = OpenEmpty();
+            mainWindow = main;
+            Key(main, PhysicalKey.F10);
+            Assert.That(SongNotesWindow.IsOpenNow, Is.True, "F10 opens the Song Notes window");
+            var notesWin = SongNotesWindow.Current!;
+            var view = notesWin.NotesView;
             view.Editor.Focus();
             Settle();
-            return (window, view);
+            return (notesWin, view);
         }
 
-        static void Key(MainWindow window, PhysicalKey key, RawInputModifiers mods = RawInputModifiers.None)
+        static void Key(Window window, PhysicalKey key, RawInputModifiers mods = RawInputModifiers.None)
         {
             window.KeyPressQwerty(key, mods);
             window.KeyReleaseQwerty(key, mods);
             Settle();
         }
 
-        static void Type(MainWindow window, string text)
+        static void Type(Window window, string text)
         {
             foreach (char c in text)
             {
@@ -112,48 +123,65 @@ namespace ReBuzz.Studio.Tests
             view.Editor.CaretIndex = end;
         }
 
-        static void Undo(MainWindow window) => Key(window, PhysicalKey.Z, Cmd);
+        static void Undo(Window window) => Key(window, PhysicalKey.Z, Cmd);
 
-        static void Redo(MainWindow window)
+        static void Redo(Window window)
         {
             if (OperatingSystem.IsMacOS()) Key(window, PhysicalKey.Z, Cmd | RawInputModifiers.Shift);
             else Key(window, PhysicalKey.Y, Cmd);
         }
 
         /// <summary>Edit ▸ <paramref name="header"/>: the menu bar's entry on a Mac, the window's menu item elsewhere.</summary>
-        static void Edit(MainWindow window, string header)
+        void Edit(Window window, string header)
         {
+            var menuWin = window as MainWindow ?? mainWindow!;
             if (OperatingSystem.IsMacOS())
             {
-                var entry = AppMenu.Find(window.MenuModel(mac: true), "Edit/" + header.Replace("_", ""));
+                var entry = AppMenu.Find(menuWin.MenuModel(mac: true), "Edit/" + header.Replace("_", ""));
                 Assert.That(entry, Is.Not.Null, $"the Edit menu has {header}");
                 Assert.That(entry!.CanRun?.Invoke() ?? true, Is.True, $"{header} is enabled");
                 entry.Run();
             }
             else
             {
-                var item = window.GetLogicalDescendants().OfType<MenuItem>().Single(m => m.Header as string == header);
+                var item = menuWin.GetLogicalDescendants().OfType<MenuItem>().Single(m => m.Header as string == header);
                 Assert.That(item.Command!.CanExecute(null), Is.True, $"{header} is enabled");
                 item.Command.Execute(null);
             }
             Settle();
         }
 
-        static void Open(MainWindow window, string path)
+        void Open(Window window, string path)
         {
+            var host = window as MainWindow ?? mainWindow!;
+            host.Activate();
+            Settle();
             SongFiles.Picker = saving => saving ? null : path;
-            Key(window, PhysicalKey.O, Cmd);
+            Key(host, PhysicalKey.O, Cmd);
             Assert.That(Core.SongCore.SongName, Is.EqualTo(path), path + " opened");
             Settle();
         }
 
-        static void SaveAs(MainWindow window, string path)
+        void SaveAs(Window window, string path)
         {
+            var host = window as MainWindow ?? mainWindow!;
             if (File.Exists(path)) File.Delete(path);
             SongFiles.Picker = saving => saving ? path : null;
-            Key(window, PhysicalKey.S, Cmd | RawInputModifiers.Shift);
+            Key(host, PhysicalKey.S, Cmd | RawInputModifiers.Shift);
             Assert.That(File.Exists(path), Is.True, path + " saved");
             Assert.That(Core.Modified, Is.False, "saved");
+        }
+
+        void Close(Window window)
+        {
+            window?.Close();
+            if (mainWindow != null && !ReferenceEquals(window, mainWindow))
+            {
+                Core.Modified = false;
+                mainWindow.Close();
+                mainWindow = null;
+            }
+            Settle();
         }
 
         /// <summary>The page's blocks as text: "H2 Mix notes | P Vocal **louder** | • Bass | …".</summary>

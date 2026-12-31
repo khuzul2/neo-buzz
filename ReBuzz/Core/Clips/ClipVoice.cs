@@ -8,11 +8,12 @@
 // nothing clicks. A new setting that leaves the audio where it is (gain, transposition) goes on.
 
 using System;
+using System.Threading;
 using ReBuzz.Core.AudioLibrary;
 
 namespace ReBuzz.Core.Clips
 {
-    internal sealed class ClipVoice : ISourceClock
+    internal sealed class ClipVoice : ISourceClock, IDisposable
     {
         /// <summary>Samples a jump crossfades over (about 1.5 ms): what sounded fades out as the new start fades in.</summary>
         public const int Fade = 64;
@@ -23,6 +24,9 @@ namespace ReBuzz.Core.Clips
         readonly StreamHint hintAhead = StreamPrefetcher.NewHint(); // and, from the UI thread, where a queued launch will start
         volatile PhaseVocoder vocoder;      // made on the UI thread when a clip in Complex mode is given (Prepare)
         volatile ProVoice pro;              // likewise for Pro (null when the native library is missing: the clip plays as Complex)
+        int proSourceRate;
+        int proEngineRate;
+        int lastOutputRate;
         // Complex material that is a bass line plays in the time domain too (PeriodicStretch.cs), as in Pro: the phase vocoder loses the cycle's shape.
         PeriodicVoice periodic;             // made on the UI thread (Prepare) for a Complex clip
         bool periodicRestart, periodicOn;
@@ -61,12 +65,19 @@ namespace ReBuzz.Core.Clips
         /// <summary>Whether it sounds (or fades out).</summary>
         public bool IsSounding => sounding || tail.Left > 0 || older.Left > 0 || (pro?.Fading ?? false) || (periodic?.Fading ?? false);
 
+        internal ProVoice CurrentProVoice => pro;
+        internal int ProSourceRate => proSourceRate;
+        internal int ProEngineRate => proEngineRate;
+
         /// <summary>
         /// UI thread, before the params are handed to the audio thread: what they need made
-        /// (Complex mode's phase vocoder, once).
+        /// (Complex mode's phase vocoder, Pro mode's stretcher configured for source and engine rates).
         /// </summary>
-        public void Prepare(AudioClipParams p)
+        public void Prepare(AudioClipParams p) => Prepare(p, 0);
+
+        public void Prepare(AudioClipParams p, int engineRate)
         {
+            if (engineRate > 0) Volatile.Write(ref lastOutputRate, engineRate);
             if (p?.Mode == WarpMode.Complex && vocoder == null)
                 vocoder = new PhaseVocoder();
             if (p?.Mode == WarpMode.Complex && PeriodicAnalysis.Of(p.Source) != null && (periodic == null || periodic.Mono != p.Source.IsMono || periodic.Rate != p.Source.SampleRate))
@@ -74,11 +85,20 @@ namespace ReBuzz.Core.Clips
             if (p?.Mode == WarpMode.Pro)
             {
                 bool mono = p.Source.IsMono;
+                int sourceRate = p.Source.SampleRate;
+                int knownEngineRate = engineRate > 0 ? engineRate : Volatile.Read(ref lastOutputRate);
+                int effectiveEngineRate = knownEngineRate > 0 ? knownEngineRate : sourceRate;
                 var have = pro;
-                if (have == null || have.Mono != mono)
+                if (have == null || have.IsDisposed || have.Mono != mono || proSourceRate != sourceRate || proEngineRate != effectiveEngineRate)
                 {
-                    var made = NeoStretch.Available ? ProVoice.Create(mono, p.Source.SampleRate) : null;
-                    if (made != null) pro = made;
+                    var made = NeoStretch.Available ? ProVoice.Create(mono, effectiveEngineRate, sourceRate) : null;
+                    if (made != null)
+                    {
+                        proSourceRate = sourceRate;
+                        proEngineRate = effectiveEngineRate;
+                        pro = made;
+                        have?.Dispose();
+                    }
                 }
                 // No native library (or no memory for it): Pro plays as Complex, which needs its vocoder.
                 if (pro == null && vocoder == null) vocoder = new PhaseVocoder();
@@ -87,6 +107,17 @@ namespace ReBuzz.Core.Clips
                     periodic = new PeriodicVoice(p.Source.IsMono, p.Source.SampleRate);   // Pro without its library plays as Complex, bass path included
                 pro?.Anticipate(p);
             }
+        }
+
+        public void Dispose()
+        {
+            hint.Clear();
+            hintAhead.Clear();
+            var p = pro;
+            pro = null;
+            proSourceRate = 0;
+            proEngineRate = 0;
+            p?.Dispose();
         }
 
         /// <summary>Tests: waits for the Pro spare to be ready.</summary>
@@ -109,6 +140,7 @@ namespace ReBuzz.Core.Clips
                 Stop(left, right, offset, count);
                 return;
             }
+            Volatile.Write(ref lastOutputRate, outputRate);
             // Within two samples of where the last block ended is going on (rounding, not a jump).
             bool continuous = sounding && Math.Abs(beat - expected) <= 2 * beatsPerSample;
             if (!continuous || !ReferenceEquals(p, current))

@@ -31,7 +31,7 @@ namespace ReBuzz.Agent
                     "A clip's envelopes: one parameter's movement inside the clip, as the Detail panel's envelope lane draws it (points joined by ramps, or held as steps). " +
                     "A clip belongs to the machine, in a Session slot or placed in the arrangement (the same clip is the same envelope in both; each repeat of a looped " +
                     "placement plays it again). Say which: clip=<its name>, or scene=<Session scene, from 1>, or lane and at/placement as arrangement_clip does. " +
-                    "op: read (every parameter with points in the clip, or only param; the Tracker's own columns come back as read-only `tracker` steps), " +
+                    "op: read (every parameter with points in the clip, or only param), " +
                     "write (points at beats from the clip's start, value as automation_write takes it; each point's ramp, or shape; replaces the clip's points between the first and last " +
                     "point, or all of them with replace=true), clear (all of param's points, or those from `from` to `to`). Values outside a parameter's safe range are refused " +
                     "unless allow_unsafe=true. Only state parameters of the clip's machine (machine_describe). One undo step. Example: " +
@@ -59,9 +59,7 @@ namespace ReBuzz.Agent
                     Req("machine", String("Machine")), Req("clip", String("The clip's name")), Req("length_beats", Number("The clip's length")),
                     Req("envelopes", Array(Object(null,
                         Req("param", String("Parameter")), Opt("track", Integer("Track")),
-                        Req("points", Array(Object(null, Req("at", Number("Beats from the clip's start")), Req("value", String("Shown value")), Req("ramp", Boolean("Ramps to the next point"))), "Its points")),
-                        Opt("tracker", Array(Object(null, Req("at", Number("Beats")), Req("value", String("Shown value"))), "The Tracker's steps (read only)")),
-                        Req("overlaps", Integer("Places the Tracker's column and the points both set it"))), "Per parameter")),
+                        Req("points", Array(Object(null, Req("at", Number("Beats from the clip's start")), Req("value", String("Shown value")), Req("ramp", Boolean("Ramps to the next point"))), "Its points"))), "Per parameter")),
                     Opt("problems", Array(String("A note"), "Things to know"))),
                 Annotations = ToolAnnotations.Write,
                 Handler = async c =>
@@ -72,7 +70,7 @@ namespace ReBuzz.Agent
                     string text = op switch
                     {
                         "read" => list.Count == 0 ? $"\"{r["clip"]}\" has no envelopes." :
-                            string.Join("; ", list.Select(e => $"{e!["param"]}: {e["points"]!.AsArray().Count} point(s)" + (e["tracker"] != null ? " + tracker" : ""))),
+                            string.Join("; ", list.Select(e => $"{e!["param"]}: {e["points"]!.AsArray().Count} point(s)")),
                         "write" => $"\"{r["clip"]}\": {list[0]!["param"]} now {list[0]!["points"]!.AsArray().Count} point(s)." +
                                    (r["problems"]!.AsArray().Count > 0 ? " " + string.Join(" ", r["problems"]!.AsArray().Select(x => x!.GetValue<string>())) : ""),
                         _ => $"\"{r["clip"]}\": {(list.Count > 0 ? list[0]!["param"] + " now " + list[0]["points"]!.AsArray().Count + " point(s)" : "cleared")}.",
@@ -234,14 +232,6 @@ namespace ReBuzz.Agent
             var o = new JsonObject { ["param"] = e.Param.Parameter.Name };
             if (e.Param.Parameter.Group.Type == ParameterGroupType.Track) o["track"] = e.Key.Track;
             o["points"] = points;
-            if (e.Tracker != null)
-            {
-                var steps = new JsonArray();
-                foreach (var p in e.Tracker.Points)
-                    steps.Add(new JsonObject { ["at"] = NoteList.Beats(p.Time, tpb), ["value"] = e.Param.Describe(p.Value) });
-                o["tracker"] = steps;
-            }
-            o["overlaps"] = e.Overlaps.Count;
             return o;
         }
     }

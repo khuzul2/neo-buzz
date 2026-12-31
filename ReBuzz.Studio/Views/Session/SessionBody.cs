@@ -61,6 +61,14 @@ namespace ReBuzz.Studio.Views.Session
             internal bool FadeLeftShown => fadeLeft.IsVisible;
             internal bool FadeRightShown => fadeRight.IsVisible;
 
+            readonly Border scenesDivider = new Border
+            {
+                Width = 1,
+                Background = Shell.Design.StudioTokens.SurfaceBorderBrush,
+                IsHitTestVisible = false,
+                ZIndex = 4,
+            };
+
             /// <param name="hint">The empty state, laid over the grid area: under its header, left of the scenes.</param>
             public SessionBody(SessionView view, Control tracks, Control scenes, Control stops, Control stopAll, Control mixer, Control master, Control hint)
             {
@@ -80,12 +88,16 @@ namespace ReBuzz.Studio.Views.Session
                 Children.Add(master);
                 hint.ZIndex = 3;
                 Children.Add(hint);
+                Children.Add(scenesDivider);
                 Children.Add(fadeLeft);
                 Children.Add(fadeRight);
             }
 
-            /// <summary>The scene column stays at the right edge because the tracks don't fit.</summary>
+            /// <summary>True when the tracks overflow the left viewport and scroll horizontally beside the pinned Scenes column.</summary>
             public bool ScenesFrozen { get; private set; }
+
+            /// <summary>The horizontal X offset where the right-pinned Scenes column begins.</summary>
+            internal double ScenesLeft => leftWidth;
 
             double leftWidth, rightWidth, mixerHeight;
 
@@ -97,16 +109,15 @@ namespace ReBuzz.Studio.Views.Session
                 bool mixerShown = mixer.IsVisible;
                 master.Measure(infinite);
                 rightWidth = Math.Max(Math.Max(scenes.DesiredSize.Width, stopAll.DesiredSize.Width), mixerShown ? master.DesiredSize.Width : 0);
-                // The columns share the width left of the scene column (their own sum, when the view has no width to give).
+                // The columns keep a clean bounded width left of the pinned Scenes column.
                 if (!double.IsInfinity(available.Width)) view.FitColumns(available.Width - rightWidth);
                 tracks.Measure(infinite);
                 stops.Measure(infinite);
                 mixer.Measure(infinite);
                 double leftWanted = Math.Max(Math.Max(tracks.DesiredSize.Width, stops.DesiredSize.Width), mixerShown ? mixer.DesiredSize.Width : 0);
                 double width = double.IsInfinity(available.Width) ? leftWanted + rightWidth : available.Width;
-                leftWidth = Math.Max(0, Math.Min(leftWanted, width - rightWidth));
-                // With no track the scenes sit at the right edge and the empty state has the room between (UX16, A-025).
-                if (view.columns.Count == 0 && !double.IsInfinity(available.Width)) leftWidth = Math.Max(0, width - rightWidth);
+                // Option 8: Scenes, Stop all, and Master stay glued to the right edge at all times; tracks scroll left of them.
+                leftWidth = double.IsInfinity(available.Width) ? leftWanted : Math.Max(0, width - rightWidth);
                 ScenesFrozen = leftWanted > leftWidth + 0.5;
 
                 double natural = mixerShown ? Math.Max(mixer.DesiredSize.Height, master.DesiredSize.Height) : double.NaN;
@@ -127,6 +138,7 @@ namespace ReBuzz.Studio.Views.Session
                 mixer.Measure(new Size(leftWidth, mixerHeight));
                 master.Measure(new Size(rightWidth, mixerHeight));
                 hint.Measure(new Size(Math.Max(0, width - rightWidth), Math.Max(0, gridHeight - HeaderHeight - Gap)));
+                scenesDivider.Measure(new Size(1, height));
                 fadeLeft.Measure(new Size(FadeWidth, height));
                 fadeRight.Measure(new Size(FadeWidth, height));
                 return new Size(width, height);
@@ -142,6 +154,7 @@ namespace ReBuzz.Studio.Views.Session
                 mixer.Arrange(new Rect(0, gridHeight + StopRowHeight, leftWidth, mixerHeight));
                 master.Arrange(new Rect(leftWidth, gridHeight + StopRowHeight, rightWidth, mixerHeight));
                 hint.Arrange(new Rect(0, HeaderHeight + Gap, Math.Max(0, final.Width - rightWidth), Math.Max(0, gridHeight - HeaderHeight - Gap)));
+                scenesDivider.Arrange(new Rect(leftWidth, 0, 1, final.Height));
                 fadeLeft.Arrange(new Rect(0, 0, FadeWidth, final.Height));
                 fadeRight.Arrange(new Rect(Math.Max(0, leftWidth - FadeWidth - view.vBarWidth), 0, FadeWidth, final.Height));
                 return final;

@@ -84,7 +84,7 @@ namespace ReBuzz.Studio.Tests
                 Window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
                 Window.Show();
                 Pump();
-                Window.Detail.ShowPage(true, true);
+                Window.Detail.ShowClip(true);
                 ClipView.Edit(Clip);
                 Pump();
                 Roll = ClipView.Page.Roll;

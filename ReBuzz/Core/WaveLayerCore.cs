@@ -38,7 +38,9 @@ namespace ReBuzz.Core
 
             Release();                                       // dead before the size changes, so no reader sees a new size with an old pointer
 
-            bufferSize = SampleCount16Bit * 2 * ChannelCount;
+            bufferSize = SampleCount16Bit <= 0 || ChannelCount <= 0
+                ? 0L
+                : checked((long)SampleCount16Bit * 2L * ChannelCount);
 
             CreateBuffer();
 
@@ -59,11 +61,14 @@ namespace ReBuzz.Core
         /// <summary>True from <see cref="Release"/> until the next buffer is in place: reads of the layer return without touching it.</summary>
         internal bool IsReleased => Volatile.Read(ref dead) != 0;
 
+        /// <summary>Tests: whether an active memory-mapped view accessor is currently held.</summary>
+        internal bool HasMappedView => accessor != null;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         bool Enter()
         {
             Interlocked.Increment(ref readers);
-            if (Volatile.Read(ref dead) == 0 && accessor != null)
+            if (Volatile.Read(ref dead) == 0 && accessor != null && basePointer != null)
                 return true;
             Interlocked.Decrement(ref readers);
             return false;
@@ -78,6 +83,16 @@ namespace ReBuzz.Core
             var wait = new SpinWait();
             while (Volatile.Read(ref readers) != 0)
                 wait.SpinOnce(-1);
+            if (accessor != null)
+            {
+                if (basePointer != null)
+                {
+                    accessor.SafeMemoryMappedViewHandle.ReleasePointer();
+                    basePointer = null;
+                }
+                accessor.Dispose();
+                accessor = null;
+            }
             if (mappedFile != null)
             {
                 mappedFile.Dispose();
@@ -98,7 +113,7 @@ namespace ReBuzz.Core
                 // Fork (mac-engine.md M2): named so native machine hosts can map the wave; off
                 // Windows there are none, and named maps aren't supported there.
                 mappedFile = MemoryMappedFile.CreateNew(OperatingSystem.IsWindows() ? mappedFileId : null, bufferSize);
-                accessor = mappedFile.CreateViewAccessor();
+                accessor = mappedFile.CreateViewAccessor(0, bufferSize);
 
                 accessor.SafeMemoryMappedViewHandle.AcquirePointer(ref basePointer);
                 RawSamples = (IntPtr)basePointer;
@@ -167,7 +182,11 @@ namespace ReBuzz.Core
                 extended = value;
                 if (extended && Enter())
                 {
-                    try { WaveFormatData = basePointer[0]; }
+                    try
+                    {
+                        if (bufferSize > 0 && basePointer != null)
+                            WaveFormatData = basePointer[0];
+                    }
                     finally { Exit(); }
                 }
             }
@@ -188,20 +207,23 @@ namespace ReBuzz.Core
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         void GetDataAsFloatCore(float[] output, int outoffset, int outstride, int channel, int offset, int count)
         {
+            if (output == null || count <= 0 || ChannelCount <= 0 || basePointer == null)
+                return;
 
-            if (channel >= ChannelCount)
+            if (channel < 0 || channel >= ChannelCount)
                 channel = 0;
 
             int j = outoffset;
-            byte* buffer = (byte*)basePointer;
+            byte* buffer = basePointer;
             int bytesPerSample = 2;
             float div = 1 / 32768.0f;
             int offsetAddBytes = 0;
+            WaveFormat format = Format;
             if (IsExtended())
             {
                 offsetAddBytes = 8;
                 bytesPerSample = GetBitsPerSample() / 8;
-                switch (Format)
+                switch (format)
                 {
                     case WaveFormat.Int24:
                         div /= 256;
@@ -212,43 +234,44 @@ namespace ReBuzz.Core
                 }
             }
 
-            //offset = ReverseAdjustSampleCount(offset);
-
+            long strideBytes = (long)ChannelCount * bytesPerSample;
             fixed (float* dest = output)
             {
-                int bufferIndex = (ChannelCount * offset + channel) * bytesPerSample + offsetAddBytes;
+                long bufferIndex = ((long)ChannelCount * offset + channel) * bytesPerSample + offsetAddBytes;
                 for (int i = 0; i < count; i++)
                 {
-                    if (j >= output.Length)
+                    if (j < 0 || j >= output.Length)
                         return;
 
-                    if (bufferIndex < 0 || bufferIndex >= bufferSize)
+                    // Require all bytesPerSample bytes within bufferSize (3 bytes for Int24's final sample, never 4).
+                    if (bufferIndex < offsetAddBytes || bufferIndex + bytesPerSample > bufferSize)
                         dest[j] = 0;
                     else
                     {
-                        switch (Format)
+                        byte* p = buffer + bufferIndex;
+                        switch (format)
                         {
                             case WaveFormat.Int16:
                                 {
-                                    short sample = Unsafe.ReadUnaligned<short>(ref buffer[bufferIndex]);
+                                    short sample = Unsafe.ReadUnaligned<short>(p);
                                     dest[j] = sample * div;
                                 }
                                 break;
                             case WaveFormat.Int24:
                                 {
-                                    int sample = (buffer[bufferIndex] << 8 | buffer[bufferIndex + 1] << 16 | buffer[bufferIndex + 2] << 24) >> 8;
+                                    int sample = ((p[0] << 8) | (p[1] << 16) | (p[2] << 24)) >> 8;
                                     dest[j] = sample * div;
                                 }
                                 break;
                             case WaveFormat.Int32:
                                 {
-                                    int sample = Unsafe.ReadUnaligned<int>(ref buffer[bufferIndex]);
+                                    int sample = Unsafe.ReadUnaligned<int>(p);
                                     dest[j] = sample * div;
                                 }
                                 break;
                             case WaveFormat.Float32:
                                 {
-                                    float sample = BitConverter.Int32BitsToSingle(Unsafe.ReadUnaligned<int>(ref buffer[bufferIndex]));
+                                    float sample = BitConverter.Int32BitsToSingle(Unsafe.ReadUnaligned<int>(p));
                                     dest[j] = sample;
                                 }
                                 break;
@@ -256,7 +279,7 @@ namespace ReBuzz.Core
                     }
 
                     j += outstride;
-                    bufferIndex += ChannelCount * bytesPerSample;
+                    bufferIndex += strideBytes;
                 }
             }
         }
@@ -276,88 +299,84 @@ namespace ReBuzz.Core
 
         void SetDataAsFloatCore(float[] input, int inoffset, int instride, int channel, int offset, int count)
         {
+            if (input == null || count <= 0 || ChannelCount <= 0 || basePointer == null)
+                return;
 
-            if (channel >= ChannelCount)
+            if (channel < 0 || channel >= ChannelCount)
                 channel = 0;
 
             int j = inoffset;
             byte* buffer = basePointer;
             int bytesPerSample = 2;
-            float mul = 32768.0f;
             int offsetAddBytes = 0;
+            WaveFormat format = Format;
             if (IsExtended())
             {
                 offsetAddBytes = 8;
                 bytesPerSample = GetBitsPerSample() / 8;
 
                 // Set WaveFormat so native machines see the wave type
-                basePointer[0] = (byte)Format;
-
-                switch (Format)
-                {
-                    case WaveFormat.Int24:
-                        mul *= 256;
-                        break;
-                    case WaveFormat.Int32:
-                        mul *= 65536;
-                        break;
-                }
+                if (bufferSize > 0)
+                    basePointer[0] = (byte)format;
             }
 
+            long strideBytes = (long)ChannelCount * bytesPerSample;
             fixed (float* source = input)
             {
-                int bufferIndex = (ChannelCount * offset + channel) * bytesPerSample + offsetAddBytes;
+                long bufferIndex = ((long)ChannelCount * offset + channel) * bytesPerSample + offsetAddBytes;
 
                 for (int i = 0; i < count; i++)
                 {
-                    if (j >= input.Length)
+                    if (j < 0 || j >= input.Length)
                         return;
 
                     // Fork (mac-engine.md M2): ">", so the last sample is written too (">=" left it
                     // zero, so a BMXML wave lost its last sample on every open).
-                    if (bufferIndex < 0 || bufferIndex + bytesPerSample > bufferSize)
+                    if (bufferIndex < offsetAddBytes || bufferIndex + bytesPerSample > bufferSize)
                         return;
-                    else
+
+                    byte* p = buffer + bufferIndex;
+                    float v = source[j];
+                    switch (format)
                     {
-                        switch (Format)
-                        {
-                            case WaveFormat.Int16:
-                                {
-                                    short sample = (short)(source[j] * mul);
-                                    Unsafe.WriteUnaligned(ref buffer[bufferIndex], sample);
-                                }
-                                break;
-                            case WaveFormat.Int24:
-                                {
-                                    int sample = (int)(source[j] * mul);
-                                    buffer[bufferIndex] = (byte)(sample & 0xFF);
-                                    buffer[bufferIndex + 1] = (byte)((sample >> 8) & 0xFF);
-                                    buffer[bufferIndex + 2] = (byte)((sample >> 16) & 0xFF);
-                                }
-                                break;
-                            case WaveFormat.Int32:
-                                {
-                                    int sample = (int)(source[j] * mul);
-                                    Unsafe.WriteUnaligned(ref buffer[bufferIndex], sample);
-                                }
-                                break;
-                            case WaveFormat.Float32:
-                                {
-                                    float sample = source[j];
-                                    Unsafe.WriteUnaligned(ref buffer[bufferIndex], sample);
-                                }
-                                break;
-                        }
+                        case WaveFormat.Int16:
+                            {
+                                double scaled = float.IsNaN(v) ? 0.0 : (double)v * 32768.0;
+                                short sample = scaled <= -32768.0 ? (short)-32768 : scaled >= 32767.0 ? (short)32767 : (short)(int)scaled;
+                                Unsafe.WriteUnaligned(p, sample);
+                            }
+                            break;
+                        case WaveFormat.Int24:
+                            {
+                                double scaled = float.IsNaN(v) ? 0.0 : (double)v * 8388608.0;
+                                int sample = scaled <= -8388608.0 ? -8388608 : scaled >= 8388607.0 ? 8388607 : (int)scaled;
+                                p[0] = (byte)(sample & 0xFF);
+                                p[1] = (byte)((sample >> 8) & 0xFF);
+                                p[2] = (byte)((sample >> 16) & 0xFF);
+                            }
+                            break;
+                        case WaveFormat.Int32:
+                            {
+                                double scaled = float.IsNaN(v) ? 0.0 : (double)v * 2147483648.0;
+                                int sample = scaled <= int.MinValue ? int.MinValue : scaled >= int.MaxValue ? int.MaxValue : (int)scaled;
+                                Unsafe.WriteUnaligned(p, sample);
+                            }
+                            break;
+                        case WaveFormat.Float32:
+                            {
+                                Unsafe.WriteUnaligned(p, v);
+                            }
+                            break;
                     }
 
                     j += instride;
-                    bufferIndex += ChannelCount * bytesPerSample;
+                    bufferIndex += strideBytes;
                 }
             }
         }
 
 
-        private int bufferSize;
+        private long bufferSize;
 
         public bool IsExtended()
         {
@@ -370,7 +389,8 @@ namespace ReBuzz.Core
             {
                 WaveFormat format = Format;
                 int num = ((format == WaveFormat.Float32) ? 32 : ((format == WaveFormat.Int32) ? 32 : ((format != WaveFormat.Int24) ? 16 : 24)));
-                return (iCount - 4) * 2 / (num / 8);
+                if (iCount <= 4) return 0;
+                return (int)(((long)(iCount - 4) * 2L) / (num / 8));
             }
             return iCount;
         }
@@ -381,7 +401,8 @@ namespace ReBuzz.Core
             {
                 WaveFormat format = Format;
                 int num = ((format == WaveFormat.Float32) ? 32 : ((format == WaveFormat.Int32) ? 32 : ((format != WaveFormat.Int24) ? 16 : 24)));
-                return num / 8 * iCount / 2 + 4;
+                if (iCount <= 0) return 4;
+                return checked((int)(((long)(num / 8) * iCount + 1L) / 2L + 4L));
             }
             return iCount;
         }
@@ -402,6 +423,10 @@ namespace ReBuzz.Core
 
         internal void SetRawByteData(byte[] inBuffer)
         {
+            if (inBuffer == null)
+                throw new ArgumentNullException(nameof(inBuffer));
+            if (inBuffer.LongLength > bufferSize)
+                throw new ArgumentOutOfRangeException(nameof(inBuffer), $"Raw wave byte buffer ({inBuffer.LongLength} bytes) exceeds layer capacity ({bufferSize} bytes).");
             if (!Enter())
                 return;
             try { SetRawByteDataCore(inBuffer); }
@@ -410,38 +435,40 @@ namespace ReBuzz.Core
 
         void SetRawByteDataCore(byte[] inBuffer)
         {
+            if (inBuffer == null)
+                throw new ArgumentNullException(nameof(inBuffer));
+            if (inBuffer.LongLength > bufferSize)
+                throw new ArgumentOutOfRangeException(nameof(inBuffer), $"Raw wave byte buffer ({inBuffer.LongLength} bytes) exceeds layer capacity ({bufferSize} bytes).");
+            if (inBuffer.Length == 0 || basePointer == null)
+                return;
 
-            byte* buffer = (byte*)basePointer;
-
+            byte* buffer = basePointer;
             fixed (byte* source = inBuffer)
             {
-                for (int i = 0; i < inBuffer.Length; i++)
-                {
-                    buffer[i] = source[i];
-                }
+                Buffer.MemoryCopy(source, buffer, bufferSize, inBuffer.LongLength);
             }
         }
 
         internal byte[] GetRawByteData()
         {
+            int size = checked((int)bufferSize);
             if (!Enter())
-                return new byte[bufferSize];
+                return new byte[size];
             try { return GetRawByteDataCore(); }
             finally { Exit(); }
         }
 
         byte[] GetRawByteDataCore()
         {
+            int size = checked((int)bufferSize);
+            byte[] retBuffer = new byte[size];
+            if (size == 0 || basePointer == null)
+                return retBuffer;
 
-            byte* buffer = (byte*)basePointer;
-            byte[] retBuffer = new byte[bufferSize];
-
+            byte* buffer = basePointer;
             fixed (byte* dest = retBuffer)
             {
-                for (int i = 0; i < retBuffer.Length; i++)
-                {
-                    retBuffer[i] = buffer[i];
-                }
+                Buffer.MemoryCopy(buffer, dest, size, size);
             }
 
             return retBuffer;

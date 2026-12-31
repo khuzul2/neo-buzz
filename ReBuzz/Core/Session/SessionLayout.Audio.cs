@@ -909,11 +909,11 @@ namespace ReBuzz.Core.Session
                     if (audioKeys.TryGetValue(clip, out var old) && old == key) continue;
                     try
                     {
-                        playback.Params = w == null ? null : ParamsOf(audio, w);
+                        playback.SetParams(w == null ? null : ParamsOf(audio, w), SampleRate);
                     }
                     catch (Exception)
                     {
-                        playback.Params = null;               // never stops the layout; the clip is silent
+                        playback.SetParams(null, SampleRate); // never stops the layout; the clip is silent
                     }
                     PinClip(clip, w?.Asset, playback.Params, entry.Value);
                     audioKeys[clip] = key;

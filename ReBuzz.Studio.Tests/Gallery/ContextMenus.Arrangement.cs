@@ -53,32 +53,39 @@ namespace ReBuzz.Studio.Tests
 
         static void ArrangementMenuShots(MainWindow window)
         {
-            // The Sequence View's menus.
-            window.ShowView("Sequence");
+            // The Arrangement View's menus.
+            window.ShowView("Arrangement");
             Settle();
             var seq = Tab<SequenceView>(window, "Arrangement");
+            Settle();
+            Point ClipPoint()
+            {
+                var lane = Core.Song.Sequences.First(s => s.Events.Count > 0);
+                var row = seq.Arrangement.RowOf(lane)!;
+                var first = seq.Arrangement.ItemsOf(lane).First();
+                var r = seq.Arrangement.ClipRect(first);
+                return seq.Arrangement.TranslatePoint(new Point(r.X + r.Width * 0.4, r.Y + r.Height * 0.5), window)!.Value;
+            }
             Try("210-sequence-menu", () =>
             {
-                var geo = seq.Canvas.Geometry;
-                var p = seq.Canvas.TranslatePoint(new Point(geo.XOf(4 * 16) + 6, geo.YOf(1) + geo.TrackHeight * 0.6), window)!.Value;
+                var p = ClipPoint();
                 Click(window, p);
                 Click(window, p, MouseButton.Right);
                 Assert.That(seq.OpenMenu?.IsOpen, Is.True);
                 menus.Add(seq.OpenMenu!);
                 MenuFits(seq.OpenMenu!, window, "210");
-                Shot(window, "210-sequence-menu", "Sequence: the context menu on a clip, 10 rows: Add Track ▸, Track ▸ (Delete, Move, Rename Machine…), Set Time Signature…, Time ▸ (Insert and Delete Time on All Tracks), Loop ▸ (Set Loop Start and End), Clip ▸ (Color, Quick Create Clips, the audio commands), Cut, Copy, Paste, Duplicate.", "Right-click in the Sequence View (or Ctrl+Enter).");
+                Shot(window, "210-sequence-menu", "Arrangement: the context menu on a clip (Add Track ▸, Track ▸, Set Time Signature…, Time ▸, Clip ▸, Cut, Copy, Paste, Duplicate; loop is now controlled directly on the top ruler).", "Right-click in the Arrangement View.");
             });
             Try("211-sequence-menu-colour", () =>
             {
-                var geo = seq.Canvas.Geometry;
-                var p = seq.Canvas.TranslatePoint(new Point(geo.XOf(4 * 16) + 6, geo.YOf(1) + geo.TrackHeight * 0.6), window)!.Value;
+                var p = ClipPoint();
                 Click(window, p, MouseButton.Right);
                 menus.Add(seq.OpenMenu!);
                 MenuFits(seq.OpenMenu!, window, "211");
                 var clipMenu = ItemOf(seq.OpenMenu!, "Clip");
                 Hover(clipMenu);
                 Hover(ItemOf(clipMenu, "Color"));
-                Shot(window, "211-sequence-menu-colour", "Sequence: Clip ▸ Color ▸, the clip colors.", "Right-click a clip ▸ Clip ▸ Color.");
+                Shot(window, "211-sequence-menu-colour", "Arrangement: Clip ▸ Color ▸, the clip colors.", "Right-click a clip ▸ Clip ▸ Color.");
             });
             Try("212-sequence-add-track", () =>
             {
@@ -87,7 +94,7 @@ namespace ReBuzz.Studio.Tests
                 menus.Add(seq.OpenMenu!);
                 MenuFits(seq.OpenMenu!, window, "212");
                 Assert.That(seq.OpenMenu!.Items.OfType<MenuItem>().First().Header, Is.EqualTo("Add a Track for"), "the menu says what it lists");
-                Shot(window, "212-sequence-add-track", "Sequence: the + button's menu, headed Add a Track for: the machines that have no track yet (never the Master).", "The + button above the track list.");
+                Shot(window, "212-sequence-add-track", "Arrangement: the + button's menu, headed Add a Track for: the machines that have no track yet (never the Master).", "The + button above the track list.");
             });
         }
     }

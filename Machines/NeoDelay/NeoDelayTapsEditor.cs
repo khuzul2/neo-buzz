@@ -347,28 +347,105 @@ namespace NeoBuzz.Delay
         void SetCount(int count)
         {
             count = Math.Clamp(count, 0, TapBank.MaxTaps);
-            if (count != machine.TrackCount) machine.TrackCount = count;
-            Poll();
+            int before = Math.Clamp(machine.TrackCount, 0, TapBank.MaxTaps);
+            if (count == before) return;
+            var group = machine.ParameterGroups[2];
+            int[][] saved = null;
+            if (count < before)
+            {
+                saved = new int[before - count][];
+                for (int t = count; t < before; t++)
+                {
+                    var row = new int[TapP.Count];
+                    for (int k = 0; k < TapP.Count; k++) row[k] = group.Parameters[k].GetValue(t);
+                    saved[t - count] = row;
+                }
+            }
+            if (machine.Graph != null)
+                machine.Graph.Do(new TrackCountAction(machine, before, count, saved, Poll));
+            else
+            {
+                machine.TrackCount = count;
+                Poll();
+            }
+        }
+
+        [BuzzGUI.Common.HistoryName("Edit taps")]
+        sealed class TrackCountAction : IAction
+        {
+            readonly IMachine machine;
+            readonly IMachineGraph graph;
+            readonly string machineName;
+            readonly int before, after;
+            readonly int[][] saved;
+            readonly Action refresh;
+
+            public TrackCountAction(IMachine machine, int before, int after, int[][] saved, Action refresh)
+            {
+                this.machine = machine;
+                graph = machine.Graph;
+                machineName = machine.Name;
+                this.before = before;
+                this.after = after;
+                this.saved = saved;
+                this.refresh = refresh;
+            }
+
+            IMachine Resolve()
+            {
+                var list = graph?.Machines;
+                if (list == null || list.Contains(machine)) return machine;
+                foreach (var m in list) if (m.Name == machineName) return m;
+                return null;
+            }
+
+            public void Do()
+            {
+                var m = Resolve();
+                if (m == null) return;
+                m.TrackCount = after;
+                refresh?.Invoke();
+            }
+
+            public void Undo()
+            {
+                var m = Resolve();
+                if (m == null) return;
+                m.TrackCount = before;
+                if (saved != null && m.ParameterGroups.Count > 2)
+                {
+                    var g = m.ParameterGroups[2];
+                    for (int i = 0; i < saved.Length; i++)
+                    {
+                        int t = after + i;
+                        if (t >= m.TrackCount) break;
+                        for (int k = 0; k < saved[i].Length && k < g.Parameters.Count; k++)
+                            g.Parameters[k].SetValue(t | (1 << 16), saved[i][k]);
+                    }
+                }
+                refresh?.Invoke();
+            }
         }
 
         TapRow BuildRow(IParameterGroup group, int t)
         {
             var slots = new List<ParamSlot>();
             for (int k = 0; k < TapP.Count; k++) slots.Add(new ParamSlot(group.Parameters[k], t));
-            var ctx = new EditorContext(machine, Params.Taps, accent, slots);
+            var edits = new ParamEdits(machine, Params.Taps, a => Dispatcher.UIThread.Post(a, DispatcherPriority.Background), slots);
+            var ctx = new EditorContext(machine, Params.Taps, accent, slots) { Edits = edits };
             ctx.Changed += main.RaiseChanged;   // the preset bar marks the preset edited
             var r = new TapRow { Ctx = ctx, Values = new ParamValues(Params.Taps) };
             var spec = new TempoTimeSpec { Division = TapP.TapSync, Feel = TapP.TapFeel, Rate = TapP.TapTime, MaxSeconds = TapBank.MaxSeconds };
             r.Timing = new TempoTimeController(ctx, spec, _ => RefreshRow(r));
             var c = r.Timing;
             string n = (t + 1).ToString();
-            r.On = new TapToggle(ctx.Bind(TapP.TapOn, _ => r.On?.InvalidateVisual()), accent, ColOn, "Tap " + n + " on or off");
-            r.Mode = new TimingSwitch(c, accent, ColMode);
-            r.Division = new TimingDropdown("Tap " + n + " note value", ColDiv, accent, () => c.DivisionText, c.DivisionItems, () => !c.IsFree, "The note this tap's delay is, from 8 bars down to 1/64, at the song's tempo (Sync)");
-            r.Feel = new TimingDropdown("Tap " + n + " feel", ColFeel, accent, () => c.FeelText, c.FeelItems, () => !c.IsFree, "Straight, dotted (x 3/2), triplet (x 2/3) or quintuplet (x 4/5); in Sync");
+            r.On = new TapToggle(ctx.Bind(TapP.TapOn, _ => { r.On?.InvalidateVisual(); timeline.InvalidateVisual(); }), accent, ColOn, "Tap " + n + " on or off") { OwnEdits = edits };
+            r.Mode = new TimingSwitch(c, accent, ColMode) { OwnEdits = edits };
+            r.Division = new TimingDropdown("Tap " + n + " note value", ColDiv, accent, () => c.DivisionText, c.DivisionItems, () => !c.IsFree, "The note this tap's delay is, from 8 bars down to 1/64, at the song's tempo (Sync)") { OwnEdits = edits };
+            r.Feel = new TimingDropdown("Tap " + n + " feel", ColFeel, accent, () => c.FeelText, c.FeelItems, () => !c.IsFree, "Straight, dotted (x 3/2), triplet (x 2/3) or quintuplet (x 4/5); in Sync") { OwnEdits = edits };
             var timeBinding = ctx.Bind(TapP.TapTime, _ => RefreshRow(r));
             r.Time = new TapSlider(timeBinding, accent, colValue, "Tap " + n + " time", Params.Taps[TapP.TapTime].Description,
-                () => c.IsFree ? Params.Taps[TapP.TapTime].Describe(timeBinding.Value) : ParamDef.Time(Seconds(r)), () => c.IsFree);
+                () => c.IsFree ? Params.Taps[TapP.TapTime].Describe(timeBinding.Value) : ParamDef.Time(Seconds(r)), () => c.IsFree) { OwnEdits = edits };
             r.Level = Slider(ctx, r, TapP.TapLevel, colValue, n, "level");
             r.Pan = Slider(ctx, r, TapP.TapPan, colValue, n, "pan");
             r.Feedback = Slider(ctx, r, TapP.TapFeedback, colValue, n, "feedback");
@@ -393,8 +470,8 @@ namespace NeoBuzz.Delay
 
         TapSlider Slider(EditorContext ctx, TapRow r, int index, double width, string n, string what)
         {
-            var b = ctx.Bind(index, _ => r.Refresh());
-            return new TapSlider(b, accent, width, "Tap " + n + " " + what, Params.Taps[index].Description);
+            var b = ctx.Bind(index, _ => RefreshRow(r));
+            return new TapSlider(b, accent, width, "Tap " + n + " " + what, Params.Taps[index].Description) { OwnEdits = ctx.Edits };
         }
 
         void RefreshRow(TapRow r)
@@ -409,15 +486,20 @@ namespace NeoBuzz.Delay
             return TapBank.Seconds(r.Values, tempo());
         }
 
-        /// <summary>Shows the rows of the tracks the machine has; refreshes what depends on the song's tempo.</summary>
+        /// <summary>Shows the rows of the tracks the machine has; refreshes what depends on the song's tempo or external undo/preset edits.</summary>
         internal void Poll()
         {
             int count = Math.Clamp(machine.TrackCount, 0, TapBank.MaxTaps);
             double bpm = tempo();
+            for (int i = 0; i < count; i++) rows[i].Ctx.PollOutside();
             if (count != shownCount)
             {
                 shownCount = count;
-                for (int i = 0; i < rows.Count; i++) rows[i].Panel.IsVisible = i < count;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    rows[i].Panel.IsVisible = i < count;
+                    if (i < count) rows[i].Refresh();
+                }
                 none.IsVisible = count == 0;
                 bar.IsVisible = header.IsVisible = rowHost.IsVisible = count > 0;
                 add.Opacity = count < TapBank.MaxTaps ? 1 : Tokens.DimmedOpacity;

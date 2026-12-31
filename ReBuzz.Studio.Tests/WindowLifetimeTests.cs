@@ -63,57 +63,26 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
-        /// <summary>
-        /// A song's Modern Pattern Editor (the editor machine's own, with its view) is released with the song: it
-        /// used to stay subscribed to the engine's song, which outlives songs, so every editor of a run stayed.
-        /// </summary>
+        /// <summary>Modern Pattern Editor is completely removed: no hidden editor machine or song listeners are ever created.</summary>
         [AvaloniaTest]
-        public void ANewSongReleasesTheClipEditorOfTheLastOne()
+        public void ANewSongNeverCreatesAModernPatternEditor()
         {
             Dialogs.Responder = (m, c, b) => UserAnswer.No;
             try
             {
                 SongFiles.New().Wait();
                 Settle();
-                int before = EditorsOnTheSong();
-                var (editor, view) = EditAClipThenNewSong();
-                for (int i = 0; i < 4; i++)
-                {
-                    Settle();
-                    System.GC.Collect();
-                    System.GC.WaitForPendingFinalizers();
-                }
-                Assert.That(EditorsOnTheSong(), Is.EqualTo(before), "the old song's editor no longer listens to the song");
-                Assert.That(editor.TryGetTarget(out _), Is.False, "the old song's clip editor is released");
-                Assert.That(view.TryGetTarget(out _), Is.False, "and its view");
+                Assert.That(Core.DefaultClipEditor, Is.Null);
+                Core.SongCore.CreateMachine("Neo Poly", null, "Lifetime Poly", null, null, null, -1, 0.3f, 0.3f);
+                var machine = Core.SongCore.MachinesList.First(m => m.Name == "Lifetime Poly");
+                machine.CreateClip("00", 16);
+                Assert.That(machine.EditorMachine, Is.Null, "no hidden editor machine is instantiated");
+                Assert.That(EditorsOnTheSong(), Is.EqualTo(0), "zero Modern Pattern Editor listeners on SongCore");
             }
             finally
             {
                 Dialogs.Responder = null;
             }
-        }
-
-        /// <summary>A clip shown in the Modern Pattern Editor in a main window; the window closed, a new song; weakly held.</summary>
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static (System.WeakReference<object> Editor, System.WeakReference<object> View) EditAClipThenNewSong()
-        {
-            Core.SongCore.CreateMachine("Neo Poly", null, "Lifetime Poly", null, null, null, -1, 0.3f, 0.3f);
-            var machine = Core.SongCore.MachinesList.First(m => m.Name == "Lifetime Poly");
-            machine.CreateClip("00", 16);
-            var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
-            window.Show();
-            Settle();
-            Views.ClipView.Edit(machine.Clips.First());
-            Settle();
-            object view = Views.ClipView.Page.EditorControl;
-            Assert.That(view, Is.Not.Null, "the Clip tab shows the Modern Pattern Editor");
-            object editor = ((dynamic)view).Editor;
-            Assert.That(editor?.GetType().FullName, Is.EqualTo("WDE.ModernPatternEditor.ClipEditor"));
-            window.Close();
-            Settle();
-            SongFiles.New().Wait();
-            Settle();
-            return (new System.WeakReference<object>(editor), new System.WeakReference<object>(view));
         }
 
         /// <summary>The Modern Pattern Editors subscribed to the engine's song (SongCore.MachineAdded).</summary>
@@ -133,7 +102,7 @@ namespace ReBuzz.Studio.Tests
             window.Show();
             Settle();
             var tabs = window.Tabs.Items.Cast<TabItem>().ToList();
-            Assert.That(tabs.Select(t => t.Header), Is.EqualTo(new[] { "Arrangement", "Session", "Machines" }));
+            Assert.That(tabs.Select(t => t.Header), Is.EqualTo(new[] { "Machines", "Arrangement", "Session" }));
             if (showEveryTab)
                 foreach (var tab in tabs)
                 {
@@ -149,10 +118,9 @@ namespace ReBuzz.Studio.Tests
             window.Tabs.SelectedIndex = 0;
             Settle();
             var views = tabs.ToDictionary(t => (string)t.Header, t => new System.WeakReference<object>(t.Content));
-            views["Inspector"] = new System.WeakReference<object>(window.Inspector);       // P3a: with Song Notes and the clip panel in it
             views["Tracker"] = new System.WeakReference<object>(window.Detail.Page);
             views["Browser"] = new System.WeakReference<object>(window.Browser);
-            views["Song Notes"] = new System.WeakReference<object>(window.Inspector.SongNotes);
+            if (window.Detail.ClipProperties != null) views["Clip Properties"] = new System.WeakReference<object>(window.Detail.ClipProperties);
             window.Close();
             Settle();
             Assert.That(window.IsVisible, Is.False, "the window closed");

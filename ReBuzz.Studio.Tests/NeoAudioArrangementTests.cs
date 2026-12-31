@@ -96,8 +96,6 @@ namespace ReBuzz.Studio.Tests
                 tab.IsSelected = true;
                 Settle();
                 View = (SequenceView)tab.Content!;
-                Click(Of(View.ArrangementModeButton));
-                Assert.That(View.IsArrangementMode, Is.True);
                 Settle();
             }
 

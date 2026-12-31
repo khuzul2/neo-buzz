@@ -74,36 +74,53 @@ namespace NeoBuzz.Looper
                 Engine.SetSampleRate(rate);
             }
             if (!armed) { armed = true; Engine.ArmTriggers(); }
-            bool hasInput = (mode & WorkModes.WM_READ) != 0 && input != null && HasSignal(input, n);
-            if (!hasInput)
-            {
-                // Nothing to loop and nothing playing: rest.
-                if (Engine.State == LooperState.Empty || Engine.State == LooperState.Stopped)
-                {
-                    TransportStopped();
-                    Transport();
-                    Array.Clear(left, 0, n);
-                    Array.Clear(right, 0, n);
-                    Engine.Process(left, right, n);
-                    return false;
-                }
-                Array.Clear(left, 0, n);
-                Array.Clear(right, 0, n);
-            }
-            else Split(input, left, right, n);
+            if (n <= 0) return false;
 
+            bool hasInput = (mode & WorkModes.WM_READ) != 0 && input != null && HasSignal(input, n);
             TransportStopped();
-            Transport();
-            if (n > LooperEngine.MaxBlock) throw new InvalidOperationException("block larger than 256");
-            Engine.Process(left, right, n);
-            return Join(left, right, output, n) || hasInput;
+            ReadTransport(out bool playing, out double beat0, out double spb, out int bpb);
+
+            bool anySound = false, anyActive = false, wroteOutput = false;
+            for (int offset = 0; offset < n; offset += LooperEngine.MaxBlock)
+            {
+                int chunk = Math.Min(LooperEngine.MaxBlock, n - offset);
+                double beat = playing ? beat0 + offset / spb : beat0;
+                Engine.SetTransport(playing, beat, spb, bpb);
+
+                bool wasIdle = !hasInput && (Engine.State == LooperState.Empty || Engine.State == LooperState.Stopped);
+                if (!hasInput)
+                {
+                    Array.Clear(left, 0, chunk);
+                    Array.Clear(right, 0, chunk);
+                }
+                else
+                {
+                    Split(input, offset, left, right, chunk);
+                }
+
+                Engine.Process(left, right, chunk);
+
+                bool nowIdle = Engine.State == LooperState.Empty || Engine.State == LooperState.Stopped;
+                if (wasIdle && nowIdle)
+                {
+                    if (wroteOutput) Array.Clear(output, offset, chunk);
+                    continue;
+                }
+
+                if (!wroteOutput && offset > 0) Array.Clear(output, 0, offset);
+                wroteOutput = true;
+                anySound |= Join(left, right, output, offset, chunk);
+                if (Engine.State == LooperState.Playing || Engine.State == LooperState.Overdubbing) anyActive = true;
+            }
+            return anySound || anyActive || hasInput;
         }
 
         /// <summary>Where the song is now (valid in Work): whether it plays, its position in beats, the samples a beat takes and the beats in its bar.</summary>
-        void Transport()
+        void ReadTransport(out bool playing, out double beat, out double spb, out int bpb)
         {
-            bool playing = false;
-            double beat = 0, spb = SampleRate * 60.0 / BeatsPerMinute;
+            playing = false;
+            beat = 0;
+            spb = SampleRate * 60.0 / BeatsPerMinute;
             try
             {
                 var info = host?.MasterInfo;
@@ -130,7 +147,7 @@ namespace NeoBuzz.Looper
             {
                 playing = false;
             }
-            Engine.SetTransport(playing, beat, spb, beatsPerBar);
+            bpb = beatsPerBar;
         }
 
         public int GetLatency() => LooperEngine.Latency;

@@ -137,6 +137,42 @@ namespace NeoBuzz.Patch
             }
         }
 
+        internal string UserSampleName => state.SampleName ?? "";
+
+        internal NeoPatchState CloneState() => new NeoPatchState
+        {
+            Patch = Engine.Text(),
+            View = View ?? "",
+            SampleName = state.SampleName ?? "",
+            SampleRate = state.SampleRate,
+            SampleStereo = state.SampleStereo,
+            SampleData = state.SampleData ?? "",
+        };
+
+        /// <summary>Loads a WAV file as the user sample for Sample nodes (UI thread), replacing state copy-on-write for undo.</summary>
+        internal string LoadUserSample(string path)
+        {
+            var (l, r, rt) = SampleSources.ReadWav(File.ReadAllBytes(path));
+            int keep = (int)Math.Min(l.Length, (long)SampleSources.MaxSeconds * rt);
+            string note = keep < l.Length ? $" The file is longer than {SampleSources.MaxSeconds} s; the first {SampleSources.MaxSeconds} s are kept." : "";
+            if (keep < l.Length) { Array.Resize(ref l, keep); if (r != null) Array.Resize(ref r, keep); }
+            string name = Path.GetFileNameWithoutExtension(path);
+            string data = SampleSources.Encode(l, r);
+            var (dl, dr) = SampleSources.Decode(data, r != null);
+            state = new NeoPatchState
+            {
+                Patch = Engine.Text(),
+                View = View ?? "",
+                SampleName = name,
+                SampleRate = rt,
+                SampleStereo = r != null,
+                SampleData = data,
+            };
+            Engine.Runtime.UserSample = SampleSources.Layer(name, dl, dr, rt);
+            PatchReplaced?.Invoke();
+            return note;
+        }
+
         /// <summary>
         /// Agent server (mcp-server.md A3, machine_data_import): "patch" replaces the machine's patch with a text file (the text the machine saves with the
         /// song); "sample" loads a WAV as the user sample the Sample nodes can play.
@@ -153,19 +189,7 @@ namespace NeoBuzz.Patch
                 state.Patch = Engine.Text();
                 return "";
             }
-            if (kind == "sample")
-            {
-                var (l, r, rt) = SampleSources.ReadWav(File.ReadAllBytes(path));
-                int keep = (int)Math.Min(l.Length, (long)SampleSources.MaxSeconds * rt);
-                string note = keep < l.Length ? $" The file is longer than {SampleSources.MaxSeconds} s; the first {SampleSources.MaxSeconds} s are kept." : "";
-                if (keep < l.Length) { Array.Resize(ref l, keep); if (r != null) Array.Resize(ref r, keep); }
-                string name = Path.GetFileNameWithoutExtension(path);
-                string data = SampleSources.Encode(l, r);
-                var (dl, dr) = SampleSources.Decode(data, r != null);
-                state.SampleName = name; state.SampleRate = rt; state.SampleStereo = r != null; state.SampleData = data;
-                Engine.Runtime.UserSample = SampleSources.Layer(name, dl, dr, rt);
-                return note;
-            }
+            if (kind == "sample") return LoadUserSample(path);
             throw new ArgumentException($"Neo Patch imports \"patch\" and \"sample\", not \"{kind}\"");
         }
 

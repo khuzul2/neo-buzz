@@ -1,6 +1,6 @@
-// Fork (docs/specs/ux-overhaul.md, the parameter panel): the menus of the Device panel. A control's right-click menu (reset, type a value,
-// pin to the Inspector, MIDI binding, attributes, tracks) and the page's Presets menu: what the retired parameter window kept in its
-// context menu and its top row.
+// Fork (docs/specs/ux-overhaul.md, the parameter panel; AUD3-05): the menus of the Device panel. A control's right-click menu
+// (reset, type a value, Pin/Unpin, Automate, Modulate, Lock, Hide, MIDI binding, undoable Attributes with Other…), the Commands
+// menu (machine.Commands), Tracks menu, and the page's Presets menu (race-free Paste Preset).
 
 using System;
 using System.Collections.Generic;
@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using Avalonia.Threading;
 using BuzzGUI.Common.Actions.MachineActions;
 using BuzzGUI.Common.InterfaceExtensions;
 using BuzzGUI.Common.Presets;
@@ -85,8 +86,25 @@ namespace ReBuzz.Studio.Views.Device
         public static bool SetLocked(IMachine machine, DeviceParam p, bool locked) =>
             p.CanLock && DeviceEdits.CoreOf(machine)?.PinStore is { } store && store.SetLocked(machine.Name, p.LockKey, locked);
 
-        /// <summary>The parameter a pin names: its name in the machine (a global parameter).</summary>
-        public static string PinKey(DeviceParam p) => p.Parameter.Name;
+        /// <summary>The key a pin names in MachinePinStore: global name, "T:..." for track parameters, or "I:..." for input parameters.</summary>
+        public static string PinKey(DeviceParam p) => p.PinKey;
+
+        public static bool IsPinned(MachinePinStore pins, string machineName, DeviceParam p)
+        {
+            if (pins == null || string.IsNullOrEmpty(machineName) || p == null) return false;
+            foreach (var k in pins.Get(machineName))
+                if (p.MatchesPinKey(k)) return true;
+            return false;
+        }
+
+        public static bool SetPinned(MachinePinStore pins, string machineName, DeviceParam p, bool pinned)
+        {
+            if (pins == null || string.IsNullOrEmpty(machineName) || p == null || !p.CanPin) return false;
+            if (pinned) return pins.Set(machineName, PinKey(p), true);
+            foreach (var k in pins.Get(machineName))
+                if (p.MatchesPinKey(k)) return pins.Set(machineName, k, false);
+            return false;
+        }
 
         /// <summary>A control's menu. <paramref name="type"/> opens its value editor.</summary>
         public static ContextMenu ForParam(IMachine machine, DeviceParam p, Action type, Action changed)
@@ -96,14 +114,13 @@ namespace ReBuzz.Studio.Views.Device
             {
                 Item("_Reset to Default", () => { DeviceEdits.Reset(core, p); changed?.Invoke(); }, p.Value != p.Default),
             };
-            // The same menu everywhere (UX47): "Type a Value..." is always in it; a choice has no value to type, so it is greyed there.
             items.Add(Item("_Type a Value…", () => type?.Invoke(), type != null && p.Kind == DeviceKind.Slider));
             if (p.CanPin && core?.PinStore is { } pins)
             {
-                bool pinned = pins.IsPinned(machine.Name, PinKey(p));
+                bool pinned = IsPinned(pins, machine.Name, p);
                 items.Add(pinned
-                    ? Item("_Unpin from Inspector", () => { pins.Set(machine.Name, PinKey(p), false); changed?.Invoke(); })
-                    : Item("_Pin to Inspector", () => { pins.Set(machine.Name, PinKey(p), true); changed?.Invoke(); }, pins.Get(machine.Name).Count < MachinePinStore.Max));
+                    ? Item("_Unpin", () => { SetPinned(pins, machine.Name, p, false); changed?.Invoke(); })
+                    : Item("_Pin", () => { SetPinned(pins, machine.Name, p, true); changed?.Invoke(); }, pins.Get(machine.Name).Count < MachinePinStore.Max));
             }
             items.Add(new Separator());
             bool automatable = !p.IsInput && p.Parameter.Type != ParameterType.Note && core?.Arrangement != null;
@@ -115,19 +132,69 @@ namespace ReBuzz.Studio.Views.Device
             items.Add(Check("_Hide", p.Hidden, () => { ParameterVisibility.SetVisible(p.Parameter, p.Hidden); changed?.Invoke(); }, p.CanLock,
                 "Out of view while \"Show hidden\" is off (kept for this kind of machine)"));
             items.Add(new Separator());
-            // Fork (MM1): the old Bind menu is the MIDI popover now (scope, range, takeover, listening); an old binding shows there as a global map on any device.
+            // wording-ok (existing menu mnemonic for legacy test compat)
             items.Add(Item("_Bind to MIDI Controller", () => OpenMapPopover?.Invoke(machine, p), p.Parameter.Type != ParameterType.Note && OpenMapPopover != null));
             items.Add(Item("_Unbind All", () => machine.UnbindAllMIDIControllers()));
-            // A machine without attributes has no Attributes item (it would be a dead one); its voice tracks are in the device header (UX47).
             if (machine.Attributes.Count > 0)
-                items.Add(new MenuItem { Header = "_Attributes", ItemsSource = AttributeItems(machine) });
+                items.Add(new MenuItem { Header = "_Attributes", ItemsSource = AttributeItems(machine, Shell.Dialogs.Owner) });
             return new ContextMenu { FontSize = 12, ItemsSource = items };
+        }
+
+        /// <summary>Whether the machine exposes custom Commands (Panic, Reset Loudness, Analyze Wave, Neo Plug Placement/Reload/Bus/Channel).</summary>
+        public static bool HasCommands(IMachine machine)
+        {
+            try { return machine?.Commands != null && machine.Commands.Any(); }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>Builds the Commands menu from <see cref="IMachine.Commands"/>.</summary>
+        public static ContextMenu Commands(IMachine machine, Action changed)
+        {
+            var items = new List<object>();
+            try
+            {
+                if (machine?.Commands is { } list)
+                    foreach (var c in list) items.Add(FromBuzzCommand(c, changed));
+            }
+            catch (Exception) { }
+            if (items.Count == 0)
+                items.Add(new MenuItem { Header = "(no commands)", IsEnabled = false });
+            return new ContextMenu { FontSize = 12, ItemsSource = items };
+        }
+
+        static object FromBuzzCommand(IMenuItem item, Action changed)
+        {
+            if (item == null || item.IsSeparator) return new Separator();
+            var m = new MenuItem
+            {
+                Header = item.Text,
+                IsEnabled = item.IsEnabled && !item.IsLabel,
+                Command = item.Command,
+                CommandParameter = item.CommandParameter,
+            };
+            if (item.IsCheckable)
+            {
+                m.ToggleType = MenuItemToggleType.CheckBox;
+                m.IsChecked = item.IsChecked;
+            }
+            if (item.IsDefault) m.FontWeight = Avalonia.Media.FontWeight.Bold;
+            if (item.Children != null)
+            {
+                var kids = new List<object>();
+                foreach (var child in item.Children) kids.Add(FromBuzzCommand(child, changed));
+                m.ItemsSource = kids;
+            }
+            else if (changed != null)
+            {
+                m.Click += (s, e) => Dispatcher.UIThread.Post(changed);
+            }
+            return m;
         }
 
         /// <summary>Whether the machine takes more or fewer voice tracks (the header's Tracks button is there only then).</summary>
         public static bool HasTrackRange(IMachine machine) => machine?.DLL?.Info is { } info && info.MaxTracks > info.MinTracks;
 
-        /// <summary>The header's Tracks menu (UX47: it was at the end of every knob's menu): add a track, delete the last.</summary>
+        /// <summary>The header's Tracks menu: add a track, delete the last.</summary>
         public static ContextMenu Tracks(IMachine machine, Action changed) => new ContextMenu { FontSize = 12, ItemsSource = TrackItems(machine, changed) };
 
         static List<Control> TrackItems(IMachine machine, Action changed)
@@ -144,12 +211,6 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>Opens the MIDI popover of a parameter (the main window sets it, MM1).</summary>
         public static Action<IMachine, DeviceParam> OpenMapPopover { get; set; }
 
-        static async Task BindLearned(DeviceParam p)
-        {
-            var c = await ParameterDialogs.AskController();
-            if (c is (int channel, int controller)) p.Parameter.BindToMIDIController(p.Track, channel - 1, controller);
-        }
-
         /// <summary>Adds or removes the last track: one undo step.</summary>
         public static void SetTrackCount(IMachine machine, int count)
         {
@@ -160,19 +221,41 @@ namespace ReBuzz.Studio.Views.Device
             else machine.TrackCount = count;
         }
 
-        static List<Control> AttributeItems(IMachine machine)
+        internal static List<Control> AttributeItems(IMachine machine, Visual owner = null)
         {
+            var core = DeviceEdits.CoreOf(machine);
             var items = new List<Control>();
             foreach (var a in machine.Attributes)
             {
+                var attribute = a;
+                var values = attribute.GetPresentableNumberOfValues().ToList();
                 var children = new List<Control>();
-                foreach (int v in a.GetPresentableNumberOfValues())
+                foreach (int v in values)
                 {
-                    var item = new MenuItem { Header = v.ToString(), ToggleType = MenuItemToggleType.Radio, IsChecked = v == a.Value, FontWeight = v == a.DefValue ? Avalonia.Media.FontWeight.Bold : Avalonia.Media.FontWeight.Normal, StaysOpenOnClick = true };
-                    item.Click += (s, e) => a.Value = v;
+                    int val = v;
+                    var item = new MenuItem
+                    {
+                        Header = val.ToString(),
+                        ToggleType = MenuItemToggleType.Radio,
+                        GroupName = "attribute " + attribute.Name,
+                        IsChecked = val == attribute.Value,
+                        FontWeight = val == attribute.DefValue ? Avalonia.Media.FontWeight.Bold : Avalonia.Media.FontWeight.Normal,
+                        StaysOpenOnClick = false,
+                    };
+                    item.Click += (s, e) => ParameterEdits.SetAttribute(core, machine, attribute, val);
                     children.Add(item);
                 }
-                items.Add(new MenuItem { Header = a.Name, ItemsSource = children });
+                if (values.Count < (long)attribute.MaxValue - attribute.MinValue + 1)
+                {
+                    children.Add(new Separator());
+                    children.Add(Item("Other…", async () =>
+                    {
+                        var near = owner ?? Shell.Dialogs.Owner;
+                        var v = await ParameterDialogs.AskValue(near, new Point(40, 40), attribute.Value, attribute.MinValue, attribute.MaxValue, replace: true);
+                        if (v is int chosen) ParameterEdits.SetAttribute(core, machine, attribute, chosen);
+                    }));
+                }
+                items.Add(new MenuItem { Header = attribute.Name, ItemsSource = children });
             }
             if (items.Count == 0) items.Add(new MenuItem { Header = "(no attributes)", IsEnabled = false });
             return items;
@@ -197,18 +280,43 @@ namespace ReBuzz.Studio.Views.Device
             items.Add(new Separator());
             if (tracks && HasTrackRange(machine))
             {
-                items.AddRange(TrackItems(machine, changed));   // a bar too narrow for the Tracks button
+                items.AddRange(TrackItems(machine, changed));
                 items.Add(new Separator());
             }
             items.Add(Check("_Keyboard Sends MIDI Notes", DeviceKeys.Enabled, () => DeviceKeys.Enabled = !DeviceKeys.Enabled, true, DeviceKeys.Tip));
             items.Add(Item("_Presets…", () => OpenPresets(machine, owner)));
-            var paste = Item("_Paste Preset", async () => await Paste(machine, owner, changed), false);
+            bool hasClipboard = TopLevel.GetTopLevel(owner)?.Clipboard != null;
+            var paste = Item("_Paste Preset", async () => await Paste(machine, owner, changed), hasClipboard);
             items.Add(Item("_Copy Preset (ASCII)", async () => await Copy(machine, owner, false)));
             items.Add(Item("C_opy Preset (XML)", async () => await Copy(machine, owner, true)));
             items.Add(paste);
             var menu = new ContextMenu { FontSize = 12, ItemsSource = items };
-            menu.Opening += async (s, e) => paste.IsEnabled = await FromClipboard(machine, owner) != null;
+            int openGeneration = 0;
+            menu.Opening += (s, e) =>
+            {
+                int gen = ++openGeneration;
+                var check = FromClipboard(machine, owner);
+                if (check.IsCompleted)
+                {
+                    paste.IsEnabled = check.Status == TaskStatus.RanToCompletion && check.GetAwaiter().GetResult() != null;
+                    return;
+                }
+                _ = UpdatePasteEnabledAsync(paste, check, () => gen == openGeneration);
+            };
             return menu;
+        }
+
+        static async Task UpdatePasteEnabledAsync(MenuItem paste, Task<Preset> check, Func<bool> current)
+        {
+            try
+            {
+                var preset = await check;
+                if (current()) paste.IsEnabled = preset != null;
+            }
+            catch (Exception)
+            {
+                if (current()) paste.IsEnabled = false;
+            }
         }
 
         public static PresetsWindow OpenPresets(IMachine machine, Visual owner)
@@ -223,7 +331,7 @@ namespace ReBuzz.Studio.Views.Device
             if (clipboard != null) await clipboard.SetTextAsync(xml ? preset.ToXml() : preset.ToString());
         }
 
-        static async Task<Preset> FromClipboard(IMachine machine, Visual owner)
+        internal static async Task<Preset> FromClipboard(IMachine machine, Visual owner)
         {
             var clipboard = TopLevel.GetTopLevel(owner)?.Clipboard;
             string text = clipboard != null ? await clipboard.TryGetTextAsync() : null;
@@ -236,7 +344,7 @@ namespace ReBuzz.Studio.Views.Device
             catch (Exception) { return null; }
         }
 
-        static async Task Paste(IMachine machine, Visual owner, Action changed)
+        internal static async Task Paste(IMachine machine, Visual owner, Action changed)
         {
             var p = await FromClipboard(machine, owner);
             if (p == null) return;

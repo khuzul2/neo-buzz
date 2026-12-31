@@ -168,8 +168,38 @@ namespace NeoBuzz.DyeEssence
         readonly float[][] svKernel = new float[Notes * MaxLanes][];
         readonly float[] svGL = new float[Notes * MaxLanes], svGR = new float[Notes * MaxLanes];
         readonly float[] svDL = new float[Notes * MaxLanes], svDR = new float[Notes * MaxLanes];
-        // The Granular engine: its grains, its clock and place, and this tick's settings.
-        readonly Grain[] grains = new Grain[Notes * Oscillators * MaxGrains];
+        sealed class GrainSlab
+        {
+            public readonly Grain[] Grains;
+            public GrainSlab(int slots) { Grains = new Grain[slots * MaxGrains]; }
+        }
+
+        GrainSlab grainSlab;
+        int wantGrains;
+        // The Granular engine: its grains (bound lazily when Granular is active), its clock and place, and this tick's settings.
+        Grain[] grains;
+
+        GrainSlab BuildGrainSlab()
+        {
+            var existing = System.Threading.Volatile.Read(ref grainSlab);
+            if (existing != null) return existing;
+            var created = new GrainSlab(slabNotes * Oscillators);
+            return System.Threading.Interlocked.CompareExchange(ref grainSlab, created, null) ?? created;
+        }
+
+        bool EnsureGrains()
+        {
+            if (grains != null) return true;
+            var s = System.Threading.Volatile.Read(ref grainSlab);
+            if (s == null)
+            {
+                if (asyncSlabs) { RequestSlab(ref wantGrains); return false; }
+                s = BuildGrainSlab();
+            }
+            grains = s.Grains;
+            return true;
+        }
+
         readonly double[] grTimer = new double[Notes * Oscillators], grScan = new double[Notes * Oscillators];
         readonly Rng[] grRng = new Rng[Notes * Oscillators];
         readonly int[] grNext = new int[Notes * Oscillators], grU = new int[Notes * Oscillators], grLen = new int[Notes * Oscillators], grShape = new int[Notes * Oscillators];
@@ -218,7 +248,14 @@ namespace NeoBuzz.DyeEssence
                 int no = note * Oscillators + o;
                 bool sample = os.Type == SlotType.Sample, grain = os.Type == SlotType.Granular, harm = os.Type == SlotType.Harmonic, modal = os.Type == SlotType.Modal, str = os.Type == SlotType.String, spec = os.Type == SlotType.Spectral;
                 var layer = harm || modal || str || spec ? null : os.Source;
-                bool play = harm || modal || str || spec && os.Spectrum != null || (sample || grain) && layer != null && layer.Length >= 8;
+                bool inCap = note < slabNotes && (!(harm || modal || spec) || o < slabOscillators);
+                bool ready = inCap
+                    && (!harm || EnsureHarmonic())
+                    && (!modal || EnsureModal())
+                    && (!spec || EnsureSpectral())
+                    && (!grain || EnsureGrains())
+                    && (!str || sBuf != null);
+                bool play = ready && (harm || modal || str || spec && os.Spectrum != null || (sample || grain) && layer != null && layer.Length >= 8);
                 if (!play && extLvl[no] == 0f)
                 {
                     extActive[no] = false;

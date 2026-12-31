@@ -109,18 +109,18 @@ namespace ReBuzz.Agent.App
         /// <summary>Recording: nothing may take the keyboard or open a window.</summary>
         bool Recording { get; }
 
-        /// <summary>Arrangement, Session or Machines.</summary>
+        /// <summary>Machines, Arrangement or Session.</summary>
         void ShowView(string view);
 
-        /// <summary>A clip in the Tracker or piano roll of the detail panel.</summary>
-        void ShowClip(string machine, string clip, bool pianoRoll);
+        /// <summary>A clip in the detail panel's Clip editor (Piano Roll or Audio).</summary>
+        void ShowClip(string machine, string clip);
 
         /// <summary>A machine's window: gui (its own), parameters or editor (its manifest editor); false when it has none.</summary>
         bool OpenMachineWindow(string machine, string window);
 
         void Select(string? machine, string? clip, int? scene);
 
-        /// <summary>browser, inspector or detail: open or close, a size (width; the detail's height), the inspector's tab, the detail's maximised state.</summary>
+        /// <summary>browser, detail, notes, history, mixer or inspector: open or close, a size (width; the detail's height), the inspector's tab, the detail's maximised state.</summary>
         void Panel(string panel, bool? open, double? size, string? tab, bool? maximised);
 
         void Window(double? width, double? height, bool? maximised);

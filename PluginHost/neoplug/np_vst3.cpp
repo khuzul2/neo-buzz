@@ -152,6 +152,7 @@ public:
     std::vector<ParamID> programParams;             // set when the plugin is opened, read from any thread after
     bool isProgramParam(ParamID id) const { return std::find(programParams.begin(), programParams.end(), id) != programParams.end(); }
     bool active = false, processing = false;
+    int maxFrames = 0;
     int latencySamples = 0;
 
     ~Vst3Plugin() override
@@ -229,6 +230,7 @@ public:
     bool activate(double rate, int maxFrames, bool offline, std::string& err) override
     {
         deactivate();
+        if (maxFrames <= 0) { err = "maxFrames must be positive"; return false; }
         // Reports the plug-in made during the activation before (a render's last blocks) are history: drained later they would set the
         // controller, and through it the processor, back over the values the host sends on this activation (the engine's, the song's).
         { ParamRing::Item stale; while (toController.pop(stale)) {} }
@@ -251,12 +253,13 @@ public:
         if (mainIn >= 0) ins[mainIn] = SpeakerArr::kStereo;
         if (auxIn >= 0) ins[auxIn] = SpeakerArr::kStereo;
         if (mainOut >= 0) outs[mainOut] = SpeakerArr::kStereo;
-        processor->setBusArrangements(nIn ? ins.data() : nullptr, nIn, nOut ? outs.data() : nullptr, nOut);
+        SpeakerArrangement emptyIn = SpeakerArr::kEmpty, emptyOut = SpeakerArr::kEmpty;
+        processor->setBusArrangements(nIn ? ins.data() : &emptyIn, nIn, nOut ? outs.data() : &emptyOut, nOut);
         if (mainIn >= 0) component->activateBus(kAudio, kInput, mainIn, true);
         if (auxIn >= 0) component->activateBus(kAudio, kInput, auxIn, true);
         for (int i = 0; i < nOut; i++) component->activateBus(kAudio, kOutput, i, true);
-        if (component->getBusCount(kEvent, kInput) > 0) component->activateBus(kEvent, kInput, 0, true);
-        if (component->getBusCount(kEvent, kOutput) > 0) component->activateBus(kEvent, kOutput, 0, true);
+        for (int i = 0, nEv = component->getBusCount(kEvent, kInput); i < nEv; i++) component->activateBus(kEvent, kInput, i, true);
+        for (int i = 0, nEv = component->getBusCount(kEvent, kOutput); i < nEv; i++) component->activateBus(kEvent, kOutput, i, true);
 
         ProcessSetup setup{offline ? kOffline : kRealtime, kSample32, maxFrames, rate};
         if (processor->setupProcessing(setup) != kResultOk)
@@ -293,6 +296,7 @@ public:
         notes.clear();
         processor->setProcessing(true);   // some plugins answer kNotImplemented
         processing = true;
+        this->maxFrames = maxFrames;
         active = true;
         latencySamples = (int)processor->getLatencySamples();
         return true;
@@ -305,6 +309,7 @@ public:
         processing = false;
         component->setActive(false);
         data.unprepare();
+        maxFrames = 0;
         active = false;
     }
 
@@ -462,12 +467,17 @@ public:
     int process(np_process_io& io) override
     {
         const int frames = io.frames;
+        io.out_count = 0;
+        if (frames <= 0) return 0;
         float* const* out = io.out;
         const int outCh = io.out_ch;
-        if (!active)
+        if (!active || frames > maxFrames)
         {
-            for (int c = 0; c < outCh; c++) std::memset(out[c], 0, sizeof(float) * frames);
-            return 0;
+            const size_t n = (size_t)std::max(0, frames);
+            if (out && n > 0)
+                for (int c = 0; c < outCh; c++)
+                    if (out[c]) std::memset(out[c], 0, sizeof(float) * n);
+            return active ? -1 : 0;
         }
         for (int b = 0; b < data.numInputs; b++)
         {
@@ -475,8 +485,15 @@ public:
             if (b == mainIn) foldIn(bus.channelBuffers32, bus.numChannels, io.in, io.in_ch, frames);
             else if (b == auxIn) foldIn(bus.channelBuffers32, bus.numChannels, io.aux, io.aux_ch, frames);
             else
-                for (int c = 0; c < bus.numChannels; c++) std::memset(bus.channelBuffers32[c], 0, sizeof(float) * frames);
+                for (int c = 0; c < bus.numChannels; c++) std::memset(bus.channelBuffers32[c], 0, sizeof(float) * (size_t)frames);
             bus.silenceFlags = 0;
+        }
+        for (int b = 0; b < data.numOutputs; b++)
+        {
+            auto& bus = data.outputs[b];
+            bus.silenceFlags = 0;
+            for (int c = 0; c < bus.numChannels; c++)
+                if (bus.channelBuffers32[c]) std::memset(bus.channelBuffers32[c], 0, sizeof(float) * (size_t)frames);
         }
         events.clear();
         eventsOut.clear();
@@ -551,15 +568,20 @@ public:
         context.tempo = io.tempo > 0 ? io.tempo : 120;
         context.timeSigNumerator = io.tsig_num > 0 ? io.tsig_num : 4;
         context.timeSigDenominator = io.tsig_den > 0 ? io.tsig_den : 4;
-        context.state = ProcessContext::kTempoValid | ProcessContext::kTimeSigValid | (io.playing ? ProcessContext::kPlaying : 0);
-        if (io.beat_pos >= 0)
-        {
-            context.projectTimeMusic = io.beat_pos;
-            context.state |= ProcessContext::kProjectTimeMusicValid;
-        }
+        context.systemTime = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+        context.state = ProcessContext::kTempoValid | ProcessContext::kTimeSigValid |
+                        ProcessContext::kContTimeValid | ProcessContext::kSystemTimeValid |
+                        ProcessContext::kProjectTimeMusicValid | ProcessContext::kBarPositionValid |
+                        (io.playing ? ProcessContext::kPlaying : 0);
+        if (io.beat_pos >= 0) context.projectTimeMusic = io.beat_pos;
+        else if (!io.playing) context.projectTimeMusic = 0.0;
+        double beatsPerBar = 4.0 * (double)context.timeSigNumerator / (double)context.timeSigDenominator;
+        context.barPositionMusic = beatsPerBar > 0.0 ? std::floor(context.projectTimeMusic / beatsPerBar) * beatsPerBar : 0.0;
+        if (!io.playing) context.projectTimeSamples = 0;
         data.numSamples = frames;
         processor->process(data);
-        context.projectTimeSamples += frames;
+        if (io.playing) context.projectTimeSamples += frames;
         context.continousTimeSamples += frames;
         // What the plugin moved by itself (its own automation) goes to its controller, on the main thread.
         for (int32 i = 0, n = paramsOut.getParameterCount(); i < n; i++)
@@ -603,11 +625,16 @@ public:
         {
             auto& bus = data.outputs[outBus];
             foldOut(out, outCh, (const float* const*)bus.channelBuffers32, bus.numChannels, frames);
-            uint64 all = bus.numChannels >= 64 ? ~0ull : ((1ull << bus.numChannels) - 1);
-            silent = bus.numChannels == 0 || (bus.silenceFlags & all) == all;
+            float peak = 0.0f;
+            if (out)
+                for (int c = 0; c < outCh; c++)
+                    if (out[c])
+                        for (int i = 0; i < frames; i++) peak = std::max(peak, std::fabs(out[c][i]));
+            silent = !(peak > 0.0f);
         }
-        else
-            for (int c = 0; c < outCh; c++) std::memset(out[c], 0, sizeof(float) * frames);
+        else if (out)
+            for (int c = 0; c < outCh; c++)
+                if (out[c]) std::memset(out[c], 0, sizeof(float) * (size_t)frames);
         return silent ? 0 : 1;
     }
 

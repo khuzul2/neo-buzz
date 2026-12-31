@@ -29,14 +29,17 @@ namespace ReBuzz.Studio.Tests
         {
             public SessionRig Song { get; }
             public MainWindow Window { get; }
+            public Window InspectorHost { get; }
+            public InspectorPanel Inspector { get; }
             public MachineCore Drums, Bass;
             public ClipCore Beat, Line;
             public StudioSelection Selection => StudioSelection.For(Song.Core);
-            public InspectorPanel Inspector => Window.Inspector;
 
             public Rig()
             {
                 Dialogs.Responder = (m, c, b) => UserAnswer.No;
+                ReBuzz.Studio.Views.Notes.SongNotesWindow.Current?.Close();
+                HistoryWindow.Current?.Close();
                 Song = new SessionRig("Drums", "Bass");
                 Drums = Song.Machine("Drums");
                 Bass = Song.Machine("Bass");
@@ -48,6 +51,15 @@ namespace ReBuzz.Studio.Tests
                 Window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
                 Window.Show();
                 Show("Machines");
+                var standaloneSession = new SessionView(Song.Core);
+                var standaloneNotes = new Views.Notes.SongNotesView(Song.Core);
+                Inspector = new InspectorPanel(Song.Core, Studio.Host.Registry, Window.ShowView, standaloneSession, standaloneNotes);
+                var dock = new DockPanel();
+                dock.Children.Add(Inspector);
+                dock.Children.Add(new Border());
+                InspectorHost = new Window { Width = 1280, Height = 800, Content = dock };
+                InspectorHost.Show();
+                Settle();
             }
 
             public Avalonia.Controls.Control Show(string tab)
@@ -71,6 +83,11 @@ namespace ReBuzz.Studio.Tests
 
             public void Dispose()
             {
+                ReBuzz.Studio.Views.Notes.SongNotesWindow.Current?.Close();
+                HistoryWindow.Current?.Close();
+                Inspector.Dispose();
+                InspectorHost.Close();
+                Song.Core.Modified = false;
                 Window.Close();
                 Song.Dispose();
             }
@@ -110,7 +127,7 @@ namespace ReBuzz.Studio.Tests
             foreach (string view in Views)
             {
                 rig.Show(view);
-                Assert.That(rig.Inspector.IsEffectivelyVisible, Is.True, $"{view}: the inspector is there");
+                Assert.That(rig.Inspector.IsEffectivelyVisible, Is.True, $"{view}: the standalone inspector follows selection");
                 rig.Selection.Set(rig.Bass, null, this);
                 Settle();
                 Assert.That(rig.Inspector.HeadingText, Is.EqualTo("Bass"), $"{view}: the selected machine");
@@ -160,13 +177,14 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
             var session = (SessionView)rig.Show("Session");
-            var clip = rig.Inspector.ClipPanel;
+            var clip = rig.Window.Detail.ClipProperties!;
             session.Select(0, 0);
+            rig.Window.OpenSessionClipView();
             Settle();
             Assert.That(clip, Is.SameAs(session.ClipPanelView));
-            Assert.That(clip.GetVisualAncestors().Contains(rig.Inspector), Is.True, "in the inspector");
+            Assert.That(clip.GetVisualAncestors().Contains(rig.Window.Detail), Is.True, "hosted inside DetailPanel");
             Assert.That(clip.GetVisualAncestors().Contains(session), Is.False, "no longer beside the grid");
-            Assert.That(clip.Bounds.Width, Is.GreaterThan(200).And.LessThanOrEqualTo(InspectorPanel.DefaultWidth), "it takes the inspector's width");
+            Assert.That(clip.Bounds.Width, Is.GreaterThan(200).And.LessThanOrEqualTo(SessionView.ClipPanel.DetailWidth + 1), "takes DetailPanel clip-properties width");
         }
 
         [AvaloniaTest]
@@ -208,16 +226,17 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
             var session = (SessionView)rig.Show("Session");
+            var clipPanel = rig.Window.Detail.ClipProperties!;
             session.Select(1, 0);
+            rig.Window.OpenSessionClipView();
             Settle();
-            Assert.That(rig.Inspector.HeadingText, Is.EqualTo("Bass"));
-            Assert.That(rig.Inspector.ClipPanel.Clip, Is.SameAs(rig.Line));
-            Assert.That(rig.Inspector.ClipPanel.Slot, Is.EqualTo((1, 0)));
+            Assert.That(clipPanel.Clip, Is.SameAs(rig.Line));
+            Assert.That(clipPanel.Slot, Is.EqualTo((1, 0)));
             session.Select(1, 1);
             Settle();
-            Assert.That(rig.Inspector.ClipPanel.Clip, Is.Null, "an empty slot");
-            Assert.That(rig.Inspector.ClipPanel.Slot, Is.EqualTo((1, 1)));
-            Assert.That(rig.Inspector.ClipPanel.SceneTempoBox.IsEffectivelyVisible, Is.True, "with its scene's settings");
+            Assert.That(clipPanel.Clip, Is.Null, "an empty slot");
+            Assert.That(clipPanel.Slot, Is.EqualTo((1, 1)));
+            Assert.That(clipPanel.SceneTempoBox.IsEffectivelyVisible, Is.True, "with its scene's settings");
         }
 
         [AvaloniaTest]
@@ -259,18 +278,16 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
-            rig.Inspector.Close();
+            ReBuzz.Studio.Views.Notes.SongNotesWindow.Current?.Close();
             Settle();
-            Assert.That(rig.Inspector.IsOpen, Is.False);
+            Assert.That(ReBuzz.Studio.Views.Notes.SongNotesWindow.IsOpenNow, Is.False);
             rig.Window.KeyPressQwerty(PhysicalKey.F10, RawInputModifiers.None);
             rig.Window.KeyReleaseQwerty(PhysicalKey.F10, RawInputModifiers.None);
             Settle();
-            Assert.That(rig.Inspector.IsOpen, Is.True);
-            Assert.That(rig.Inspector.CurrentTab, Is.EqualTo("Song"));
-            Assert.That(rig.Inspector.SongNotes.Editor.IsFocused, Is.True, "ready to type");
+            Assert.That(ReBuzz.Studio.Views.Notes.SongNotesWindow.IsOpenNow, Is.True);
+            Assert.That(ReBuzz.Studio.Views.Notes.SongNotesWindow.Current!.NotesView.Editor.IsFocused, Is.True, "ready to type");
             var view = AppMenu.Find(rig.Window.MenuModel(mac: false), "View").Items().ToList();
             Assert.That(view.Single(e => e.Text == "Song Notes").IsChecked(), Is.True);
-            Assert.That(view.Single(e => e.Text == "Inspector").IsChecked(), Is.True);
         }
 
         [AvaloniaTest]
@@ -280,11 +297,12 @@ namespace ReBuzz.Studio.Tests
             using var rig = new Rig();
             rig.Window.ShowView("Song Notes");
             Settle();
-            var notes = rig.Inspector.SongNotes;
+            var win = ReBuzz.Studio.Views.Notes.SongNotesWindow.Current!;
+            var notes = win.NotesView;
             Assert.That(notes.Editor.IsFocused, Is.True);
-            rig.Window.KeyTextInput("x");
+            win.KeyTextInput("x");
             Settle();
-            Assert.That(rig.Song.Core.SongNotes.Text, Does.Contain("x"), "typing in the Song tab edits the song's notes");
+            Assert.That(rig.Song.Core.SongNotes.Text, Does.Contain("x"), "typing in the Song Notes window edits the song's notes");
         }
 
         // ------------------------------------------------------------------ collapsing and sizing
@@ -303,8 +321,6 @@ namespace ReBuzz.Studio.Tests
             Assert.That(panel.RailButton.IsEffectivelyVisible, Is.True);
             Assert.That(panel.CollapseButton.IsEffectivelyVisible, Is.False);
             Assert.That(panel.ClipPanel.IsEffectivelyVisible, Is.False);
-            var tabs = (TabControl)rig.Window.Tabs;
-            Assert.That(tabs.Bounds.Width, Is.GreaterThan(1200), "the view takes the room");
             rig.Click(panel.RailButton);
             Assert.That(panel.IsOpen, Is.True);
             Assert.That(panel.Bounds.Width, Is.EqualTo(open).Within(1));
@@ -318,12 +334,12 @@ namespace ReBuzz.Studio.Tests
             foreach (string view in Views)
             {
                 rig.Show(view);
-                bool was = rig.Inspector.IsOpen;
+                bool was = HistoryWindow.IsOpenNow;
                 var mods = (OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control) | RawInputModifiers.Alt;
-                rig.Window.KeyPressQwerty(PhysicalKey.I, mods);
-                rig.Window.KeyReleaseQwerty(PhysicalKey.I, mods);
+                rig.Window.KeyPressQwerty(PhysicalKey.H, mods);
+                rig.Window.KeyReleaseQwerty(PhysicalKey.H, mods);
                 Settle();
-                Assert.That(rig.Inspector.IsOpen, Is.Not.EqualTo(was), $"{view}: ⌥⌘I");
+                Assert.That(HistoryWindow.IsOpenNow, Is.Not.EqualTo(was), $"{view}: ⌥⌘H toggles History & Snapshots");
             }
         }
 
@@ -332,12 +348,15 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
-            var item = AppMenu.Find(rig.Window.MenuModel(mac: false), "View").Items().Single(e => e.Text == "Inspector");
-            Assert.That(item.IsChecked(), Is.True);
+            var item = AppMenu.Find(rig.Window.MenuModel(mac: false), "View").Items().Single(e => e.Text == "History & Snapshots");
+            Assert.That(item.IsChecked(), Is.False);
             item.Run();
             Settle();
-            Assert.That(rig.Inspector.IsOpen, Is.False);
-            Assert.That(AppMenu.Find(rig.Window.MenuModel(mac: false), "View").Items().Single(e => e.Text == "Inspector").IsChecked(), Is.False);
+            Assert.That(HistoryWindow.IsOpenNow, Is.True);
+            Assert.That(AppMenu.Find(rig.Window.MenuModel(mac: false), "View").Items().Single(e => e.Text == "History & Snapshots").IsChecked(), Is.True);
+            item.Run();
+            Settle();
+            Assert.That(HistoryWindow.IsOpenNow, Is.False);
         }
 
         [AvaloniaTest]
@@ -376,11 +395,11 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
             var panel = rig.Inspector;
-            var start = panel.Grip.TranslatePoint(new Point(2, 200), rig.Window)!.Value;
-            rig.Window.MouseDown(start, MouseButton.Left);
-            rig.Window.MouseMove(start - new Vector(60, 0), RawInputModifiers.LeftMouseButton);
-            rig.Window.MouseMove(start - new Vector(100, 0), RawInputModifiers.LeftMouseButton);
-            rig.Window.MouseUp(start - new Vector(100, 0), MouseButton.Left);
+            var start = panel.Grip.TranslatePoint(new Point(2, 200), rig.InspectorHost)!.Value;
+            rig.InspectorHost.MouseDown(start, MouseButton.Left);
+            rig.InspectorHost.MouseMove(start - new Vector(60, 0), RawInputModifiers.LeftMouseButton);
+            rig.InspectorHost.MouseMove(start - new Vector(100, 0), RawInputModifiers.LeftMouseButton);
+            rig.InspectorHost.MouseUp(start - new Vector(100, 0), MouseButton.Left);
             Settle();
             Assert.That(panel.PanelWidth, Is.EqualTo(InspectorPanel.DefaultWidth + 100).Within(8), "100 points left is 100 wider");
             Assert.That(Studio.Host.Registry.Read(InspectorPanel.WidthKey, 0.0, InspectorPanel.RegistrySection), Is.EqualTo(panel.PanelWidth));
@@ -392,11 +411,18 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
             var session = (SessionView)rig.Show("Session");
-            var button = session.ClipButton;                    // a button now (UI-16), no longer a border
+            session.Select(0, 0);
+            Settle();
+            var button = session.ClipButton;
+            rig.Window.Detail.Close();
+            Settle();
             rig.Song.Click(button);
-            Assert.That(rig.Inspector.IsOpen, Is.False, "the Clip button hides the clip settings: the inspector");
+            Settle();
+            Assert.That(rig.Window.Detail.IsOpen, Is.True, "the Clip button opens DetailPanel Session Clip View");
+            Assert.That(rig.Window.Detail.IsClipPropertiesVisible, Is.True);
             rig.Song.Click(button);
-            Assert.That(rig.Inspector.IsOpen, Is.True);
+            Settle();
+            Assert.That(rig.Window.Detail.IsOpen, Is.False, "and clicking again hides DetailPanel");
         }
 
         [AvaloniaTest]

@@ -33,6 +33,18 @@ namespace NeoBuzz.Tune
         {
             var machine = ctx.Machine?.ManagedMachine as NeoTuneMachine;
 
+            var target = new ParamChoice(ctx, P.Target, "Target", 52);
+            var midiOctave = new ParamChoice(ctx, P.MidiOctave, "MIDI Octave", 52);
+            var midiOctaveRow = Layout.Column(Layout.Gap(1, 4), midiOctave);
+            void ShowTarget()
+            {
+                var vis = ctx.Raw(P.Target) == 1 ? Visibility.Visible : Visibility.Collapsed;
+                if (midiOctaveRow.Visibility != vis) midiOctaveRow.Visibility = vis;
+            }
+            ctx.Changed += ShowTarget;
+            Poll.Every(target, 0.25, ShowTarget);
+            ShowTarget();
+
             var key = Layout.Column(
                 new ParamChoice(ctx, P.Source, "Key From", 52),
                 Layout.Gap(1, 4),
@@ -40,7 +52,8 @@ namespace NeoBuzz.Tune
                 Layout.Gap(1, 4),
                 new ParamDropdown(ctx, P.Scale, "Scale", 96),
                 Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.Target, "Target", 52));
+                target,
+                midiOctaveRow);
 
             // UX33: the picture and the keyboard are the wide top row and take the editor's width (the keys' click follows the width drawn).
             var roll = new GraphView(GraphW, GraphH, (g, r) => DrawRoll(g, r, ctx, machine), animate: true) { Stretch = true };

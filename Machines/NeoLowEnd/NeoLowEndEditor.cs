@@ -34,16 +34,23 @@ namespace NeoBuzz.LowEnd
             var graph = new GraphView(220, 196, (g, r) => DrawBand(g, r, ctx, machine), animate: true) { Stretch = true };
 
             var dynamics = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Punch, diameter: 50), new ParamKnob(ctx, P.Sustain, diameter: 50)),
-                Layout.Row(new ParamKnob(ctx, P.Contrast, diameter: 50), new ParamDropdown(ctx, P.Speed, "Speed", 80)));
+                Layout.Row(new ParamKnob(ctx, P.Punch, diameter: 48), new ParamKnob(ctx, P.Sustain, diameter: 48), new ParamKnob(ctx, P.Lookahead, "Lookahead", 48)),
+                Layout.Row(new ParamKnob(ctx, P.Contrast, diameter: 48), Layout.Gap(8), new ParamDropdown(ctx, P.Speed, "Speed", 84)));
 
             var balance = Layout.Column(
                 new ParamKnob(ctx, P.Target, diameter: 50),
                 new ParamKnob(ctx, P.Balance, diameter: 50));
 
-            var shaping = Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Peak, "Peak Control", 40), new ParamKnob(ctx, P.PeakLevel, "Level", 40)),
-                Layout.Row(new ParamChoice(ctx, P.Mono, "Mono", 40), new ParamKnob(ctx, P.MonoFreq, "Below", 40)));
+            var peakChoice = new ParamChoice(ctx, P.Peak, "Peak Control", 40);
+            var peakLevel = new ParamKnob(ctx, P.PeakLevel, "Level", 40);
+            var monoChoice = new ParamChoice(ctx, P.Mono, "Mono", 40);
+            var monoFreq = new ParamKnob(ctx, P.MonoFreq, "Below", 40);
+            AppliesDim.Follow(peakLevel, ctx, () => ctx.Value(P.Peak) > 0);
+            AppliesDim.Follow(monoFreq, ctx, () => ctx.Value(P.Mono) > 0);
+            var shaping = Layout.Row(
+                Layout.Column(peakChoice, Layout.Gap(1, 6), peakLevel),
+                Layout.Gap(12),
+                Layout.Column(monoChoice, Layout.Gap(1, 6), monoFreq));
 
             var match = new ActionButton("Match", AccentColor, 104) { ToolTip = "Output takes back the loudness Low End added (the gain-match reading, 3 s): one undo step" };
             match.Click += () =>
@@ -66,17 +73,17 @@ namespace NeoBuzz.LowEnd
                 }
             });
 
-            // Under Amount, Mix and Output: the machine's own choices and the Match button.
+            // Aligned two-row rhythm beside Amount, Mix and Output: Delta over Match, with meters matching Shaping's height.
             var extras = Layout.Column(
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
-                Layout.Gap(1, 4),
+                Layout.Gap(1, 12),
                 match);
 
             // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
             var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
             {
-                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
+                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 124),
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 124),
             });
 
             return Layout.Rows(
@@ -90,7 +97,7 @@ namespace NeoBuzz.LowEnd
                     output));
         }
 
-        /// <summary>The split: the low share (filled) and the high share, 20 Hz … 20 kHz across, −36 … +6 dB up, and the crest of the low band now.</summary>
+        /// <summary>The split: the low share (filled) and the high share, 20 Hz … 20 kHz across, −36 … +6 dB up, target balance marker, and the crest of the low band now.</summary>
         static void DrawBand(INeoCanvas g, NeoRect r, EditorContext ctx, NeoLowEndMachine machine)
         {
             const double lo = -36, hi = 6;
@@ -110,19 +117,27 @@ namespace NeoBuzz.LowEnd
             }
             double xo = ctx.Value(P.Xo);
             double rate = 48000;
+            double balAmt = ctx.Value(P.Balance);
+            double targetDb = ctx.Value(P.Target);
+            double balGain = machine != null && balAmt > 0 ? machine.Engine.BalanceGainDb : 0;
             var low = new NeoPath();
             var high = new NeoPath();
             for (int k = 0; k <= 96; k++)
             {
                 double hz = 20 * Math.Pow(1000, k / 96.0);
                 double share = LowEndDesign.Band(hz, xo, rate);
-                double lowDb = 20 * Math.Log10(Math.Max(1e-6, share));
+                double lowDb = 20 * Math.Log10(Math.Max(1e-6, share)) + balGain;
                 double highDb = 20 * Math.Log10(Math.Max(1e-6, 1 - share));
                 if (k == 0) { low.MoveTo(X(hz), Y(lowDb)); high.MoveTo(X(hz), Y(highDb)); }
                 else { low.LineTo(X(hz), Y(lowDb)); high.LineTo(X(hz), Y(highDb)); }
             }
             g.Path(low, NeoFill.None, new NeoStroke(AccentColor, 2));
             g.Path(high, NeoFill.None, new NeoStroke(Palette.DimText, 1.5));
+            // Target balance indicator across the low band [20 Hz .. xo]: brighter when Balance > 0%.
+            double tyMarker = Y(Math.Clamp(targetDb * 0.5, lo + 3, hi - 1));
+            var targetCol = AccentColor.WithAlpha(balAmt > 0 ? (byte)0xC8 : (byte)0x58);
+            g.Line(plot.Left, tyMarker, X(xo), tyMarker, new NeoStroke(targetCol, 1.5, false));
+            g.Text($"Target {targetDb.ToString("+0.0;−0.0;0.0")} dB", plot.Left + 4, Math.Clamp(tyMarker - 13, plot.Top + 2, plot.Bottom - 14), 9, balAmt > 0 ? AccentColor : Palette.DimText);
             g.Line(X(xo), plot.Top, X(xo), plot.Bottom, new NeoStroke(Palette.Text.WithAlpha(0xB0), 1, false));
             g.Text($"{xo:0} Hz", X(xo) + 4, plot.Top + 2, 10, Palette.Text);
             if (machine != null)

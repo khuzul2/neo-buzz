@@ -26,18 +26,25 @@ namespace ReBuzz.Studio.Views.Detail
     /// <summary>One line of the ruler: a tick of the clip, a bar's start or a beat, and the text on it ("" when there is no room).</summary>
     internal readonly record struct RulerLine(int Tick, RulerMark Kind, string Label);
 
-    /// <summary>The bar and beat ruler over the roll, with the loop brace on its lower half.</summary>
+    /// <summary>
+    /// Dual-lane clip ruler over the Piano Roll (Option 6A):
+    /// upper 18 px lane = draggable Clip Loop Brace (resize, slide, draw, double-click to toggle Loop);
+    /// lower 18 px lane = bar/beat numbers + draggable Start (▶), End (◀), and right-edge Clip Length boundary.
+    /// </summary>
     internal sealed class RollRuler : Control
     {
-        public const double BarHeight = 26;
-        const double BraceTop = 15;
-        const double EdgeGrab = 6;
+        public const double BarHeight = 36;
+        public const double LoopLaneHeight = 18;
+        const double EdgeGrab = 7;
 
         readonly PianoRoll roll;
-        enum Gesture { None, New, Start, End }
+        enum Gesture { None, Seek, LoopDraw, LoopStart, LoopEnd, LoopMove, ClipStart, ClipEnd, ClipLength }
         Gesture gesture;
-        int anchorTick, previewStart = -1, previewEnd = -1;
+        int anchorTick, dragSpan;
+        int previewStart = -1, previewEnd = -1, previewClipStart = -1, previewLength = -1;
+        double pressX;
         bool moved;
+        string shownTip;
 
         public RollRuler(PianoRoll roll)
         {
@@ -52,7 +59,7 @@ namespace ReBuzz.Studio.Views.Detail
         /// <summary>The horizontal scroll of the roll's viewer.</summary>
         public double OffsetX { get; set; }
 
-        /// <summary>The bar's length in ticks (the song's list at the clip).</summary>
+        /// <summary>The bar's length in ticks.</summary>
         public int BarTicks { get; set; } = 16;
 
         public int Tpb { get; set; } = 4;
@@ -60,22 +67,38 @@ namespace ReBuzz.Studio.Views.Detail
         /// <summary>The clip's length in ticks.</summary>
         public int LengthTicks { get; set; }
 
-        /// <summary>The song's loop in this clip's ticks, or -1 when the clip lies outside it / isn't in the song.</summary>
+        /// <summary>The clip's Start marker in ticks (▶).</summary>
+        public int ClipStartTick { get; set; }
+
+        /// <summary>The clip's loop start in ticks, or -1 when none.</summary>
         public int LoopStartTick { get; set; } = -1;
 
+        /// <summary>The clip's loop end (or clip end when LoopOn is false) in ticks.</summary>
         public int LoopEndTick { get; set; } = -1;
 
-        /// <summary>Whether the transport loops (the brace is lit then).</summary>
+        /// <summary>Whether the clip's own Loop flag is active (brace lit in accent).</summary>
         public bool LoopOn { get; set; }
 
-        /// <summary>Whether the clip is in the song: only then can the ruler set a loop.</summary>
+        /// <summary>Whether the ruler can edit clip loop/markers (true whenever a clip is loaded).</summary>
         public bool CanSetLoop { get; set; }
 
         /// <summary>The playhead in clip time (1/240 tick), or -1.</summary>
         public int Playhead { get; set; } = -1;
 
-        /// <summary>A drag on the ruler ended: the loop is these ticks of the clip.</summary>
-        public event Action<int, int> LoopSet;
+        /// <summary>Raised when a loop brace drag finishes: (startTick, endTick, enableLoop).</summary>
+        public event Action<int, int, bool> LoopSet;
+
+        /// <summary>Raised when double-clicking the loop brace toggles clip Loop.</summary>
+        public event Action<bool> LoopToggled;
+
+        /// <summary>Raised when dragging the Start (▶) marker finishes.</summary>
+        public event Action<int> StartSet;
+
+        /// <summary>Raised when dragging the End (◀) marker finishes.</summary>
+        public event Action<int> EndSet;
+
+        /// <summary>Raised when dragging the right-edge Clip Length boundary finishes.</summary>
+        public event Action<int> LengthSet;
 
         // ------------------------------------------------------------------ marks (pure: tests call it)
 
@@ -109,79 +132,213 @@ namespace ReBuzz.Studio.Views.Detail
         static readonly IPen BarPen = new Pen(StudioTokens.TextSecondaryBrush, 1);
         static readonly IPen BeatPen = new Pen(StudioTokens.SurfaceBorderBrush, 1);
         static readonly IPen EdgePen = new Pen(StudioTokens.SurfaceBorderBrush, 1);
+        static readonly IPen AccentPen = new Pen(StudioTokens.AccentBrush, 1);
 
         public override void Render(DrawingContext dc)
         {
             double w = Bounds.Width, h = Bounds.Height;
+            double lh = LoopLaneHeight;
             dc.FillRectangle(StudioTokens.SurfacePanelBrush, new Rect(0, 0, w, h));
+            using (dc.PushOpacity(0.35))
+                dc.FillRectangle(StudioTokens.SurfaceViewBrush, new Rect(roll.KeyColumn, 0, Math.Max(0, w - roll.KeyColumn), lh));
+            dc.DrawLine(EdgePen, new Point(roll.KeyColumn, lh - 0.5), new Point(w, lh - 0.5));
             dc.DrawLine(EdgePen, new Point(0, h - 0.5), new Point(w, h - 0.5));
-            double tw = roll.TickWidth;
-            int first = Math.Max(0, (int)Math.Floor((OffsetX) / tw) - 1);
-            int last = Math.Min(LengthTicks, (int)Math.Ceiling((OffsetX + w) / tw) + 1);
+
+            int effectiveLen = gesture == Gesture.ClipLength && previewLength > 0 ? previewLength : Math.Max(1, LengthTicks);
+            double tw = Math.Max(0.1, roll.TickWidth);
+            int first = Math.Max(0, (int)Math.Floor(OffsetX / tw) - 1);
+            int last = Math.Max(effectiveLen, (int)Math.Ceiling((OffsetX + w) / tw) + 1);
+
+            // Bar & beat lines + labels in the lower 18 px lane.
             foreach (var line in Lines(first, last, Tpb, BarTicks, tw))
             {
                 double x = Math.Round(roll.X(line.Tick * ClipNotes.TimeBase) - OffsetX) + 0.5;
-                if (x < roll.KeyColumn) continue;
+                if (x < roll.KeyColumn || x > w) continue;
                 bool bar = line.Kind == RulerMark.Bar;
-                dc.DrawLine(bar ? BarPen : BeatPen, new Point(x, bar ? 2 : 9), new Point(x, BraceTop - 1));
-                if (line.Label.Length > 0)
+                bool pastClip = line.Tick > effectiveLen;
+                using (dc.PushOpacity(pastClip ? 0.45 : 1.0))
                 {
-                    var text = new FormattedText(line.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default,
-                        bar ? StudioTokens.FontBody : StudioTokens.FontCaption, bar ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush);
-                    dc.DrawText(text, new Point(x + 3, bar ? 0 : 3));
+                    if (bar)
+                    {
+                        using (dc.PushOpacity(0.35))
+                            dc.DrawLine(BeatPen, new Point(x, 0), new Point(x, lh - 1));
+                    }
+                    dc.DrawLine(bar ? BarPen : BeatPen, new Point(x, bar ? lh + 1 : lh + 7), new Point(x, h - 1));
+                    if (line.Label.Length > 0)
+                    {
+                        var text = new FormattedText(line.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default,
+                            bar ? StudioTokens.FontCaption : 10, bar ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush);
+                        dc.DrawText(text, new Point(x + 3, lh + 2));
+                    }
                 }
             }
 
-            // The loop brace: the song's loop where it crosses this clip (or the one being dragged).
-            int s = gesture != Gesture.None ? previewStart : LoopStartTick, e = gesture != Gesture.None ? previewEnd : LoopEndTick;
-            if (s >= 0 && e > s)
+            // Upper 18 px lane: Clip Loop Brace.
+            bool loopDragging = gesture is Gesture.LoopDraw or Gesture.LoopStart or Gesture.LoopEnd or Gesture.LoopMove;
+            int ls = loopDragging && moved ? previewStart : LoopStartTick;
+            int le = loopDragging && moved ? previewEnd : LoopEndTick;
+            if (ls >= 0 && le > ls)
             {
-                double x0 = Math.Max(roll.KeyColumn, roll.X(s * ClipNotes.TimeBase) - OffsetX), x1 = roll.X(e * ClipNotes.TimeBase) - OffsetX;
-                if (x1 > x0)
+                double x0 = XOfTick(ls), x1 = XOfTick(le);
+                double draw0 = Math.Max(roll.KeyColumn, x0), draw1 = Math.Min(w, x1);
+                if (draw1 > draw0)
                 {
-                    var fill = LoopOn || gesture != Gesture.None ? StudioTokens.AccentBrush : StudioTokens.SurfaceBorderBrush;
-                    using (dc.PushOpacity(LoopOn || gesture != Gesture.None ? 0.55 : 0.8))
-                        dc.FillRectangle(fill, new Rect(x0, BraceTop, x1 - x0, h - BraceTop - 1));
-                    dc.FillRectangle(StudioTokens.TextPrimaryBrush, new Rect(x0, BraceTop, 2, h - BraceTop - 1));
-                    dc.FillRectangle(StudioTokens.TextPrimaryBrush, new Rect(x1 - 2, BraceTop, 2, h - BraceTop - 1));
+                    bool activeLoop = LoopOn || (loopDragging && moved);
+                    var brace = new Rect(draw0, 2, Math.Max(4, draw1 - draw0), lh - 5);
+                    IBrush edgeBrush = activeLoop ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
+                    using (dc.PushOpacity(activeLoop ? 0.3 : 0.16))
+                        dc.FillRectangle(activeLoop ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush, brace);
+                    dc.FillRectangle(edgeBrush, new Rect(brace.X, brace.Y, brace.Width, 2));
+                    dc.DrawRectangle(null, activeLoop ? AccentPen : EdgePen, brace.Deflate(0.5));
+                    double capW = Math.Min(5, Math.Max(2, brace.Width * 0.25));
+                    if (x0 >= roll.KeyColumn - 2)
+                        dc.FillRectangle(edgeBrush, new Rect(brace.X, brace.Y, capW, brace.Height));
+                    if (x1 <= w + 2)
+                        dc.FillRectangle(edgeBrush, new Rect(brace.Right - capW, brace.Y, capW, brace.Height));
                 }
             }
 
-            // The play position: a marker on the ruler (the line itself is the overlay's).
+            // Lower 18 px lane: Start marker (▶), End marker (◀ when distinct from length), and Clip Length right-edge boundary.
+            int startTick = gesture == Gesture.ClipStart && previewClipStart >= 0 ? previewClipStart : ClipStartTick;
+            double startX = XOfTick(startTick);
+            if (CanSetLoop && startX >= roll.KeyColumn - 2 && startX <= w + 6)
+                DrawFlag(dc, Math.Max(roll.KeyColumn, startX), lh + 2, pointingRight: true, StudioTokens.AccentBrush);
+
+            int endTick = gesture == Gesture.ClipEnd && previewEnd > 0 ? previewEnd : (LoopEndTick > 0 ? LoopEndTick : effectiveLen);
+            if (CanSetLoop && endTick > 0 && endTick < effectiveLen)
+            {
+                double endX = XOfTick(endTick);
+                if (endX >= roll.KeyColumn - 6 && endX <= w + 2)
+                    DrawFlag(dc, endX, lh + 2, pointingRight: false, StudioTokens.TextPrimaryBrush);
+            }
+
+            // Clip Length right-edge handle at effectiveLen.
+            double lenX = XOfTick(effectiveLen);
+            if (CanSetLoop && lenX >= roll.KeyColumn - 2 && lenX <= w + 4)
+            {
+                double rx = Math.Round(lenX);
+                var handleBrush = gesture == Gesture.ClipLength ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
+                dc.FillRectangle(handleBrush, new Rect(rx - 1, lh, 3, h - lh - 1));
+                DrawFlag(dc, rx, lh + 2, pointingRight: false, handleBrush);
+            }
+
+            // Playhead triangle on the lower lane.
             if (Playhead >= 0)
             {
                 double x = roll.X(Playhead) - OffsetX;
-                if (x >= roll.KeyColumn)
+                if (x >= roll.KeyColumn && x <= w)
+                {
+                    var tri = new StreamGeometry();
+                    using (var g = tri.Open())
                     {
-                        var tri = new StreamGeometry();
-                        using (var g = tri.Open())
-                        {
-                            g.BeginFigure(new Point(x - 5, 0), true);
-                            g.LineTo(new Point(x + 5, 0));
-                            g.LineTo(new Point(x, 7));
-                            g.EndFigure(true);
-                        }
-                        dc.DrawGeometry(StudioTokens.PlayBrush, null, tri);
+                        g.BeginFigure(new Point(x - 4, lh), true);
+                        g.LineTo(new Point(x + 4, lh));
+                        g.LineTo(new Point(x, lh + 6));
+                        g.EndFigure(true);
                     }
+                    dc.DrawGeometry(StudioTokens.PlayBrush, null, tri);
+                }
             }
 
-            // The keys' column: a label.
+            // Key-column gutter corner.
             dc.FillRectangle(StudioTokens.SurfacePanelBrush, new Rect(0, 0, roll.KeyColumn, h - 1));
-            var title = new FormattedText("Bar", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, StudioTokens.FontBody, StudioTokens.TextSecondaryBrush);
-            dc.DrawText(title, new Point(6, 5));
+            dc.DrawLine(EdgePen, new Point(roll.KeyColumn - 0.5, 0), new Point(roll.KeyColumn - 0.5, h));
+            var loopLabel = new FormattedText("Loop", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 10, StudioTokens.TextSecondaryBrush);
+            dc.DrawText(loopLabel, new Point(6, 3));
+            var barLabel = new FormattedText("Bar", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 10, StudioTokens.TextSecondaryBrush);
+            dc.DrawText(barLabel, new Point(6, lh + 3));
         }
 
-        // ------------------------------------------------------------------ the loop brace by mouse
-
-        int TickAt(double x, KeyModifiers mods)
+        static void DrawFlag(DrawingContext dc, double x, double top, bool pointingRight, IBrush brush)
         {
-            double tick = (x + OffsetX - roll.KeyColumn) / roll.TickWidth;
+            var tri = new StreamGeometry();
+            using (var g = tri.Open())
+            {
+                if (pointingRight)
+                {
+                    g.BeginFigure(new Point(x, top), true);
+                    g.LineTo(new Point(x + 8, top + 5));
+                    g.LineTo(new Point(x, top + 10));
+                }
+                else
+                {
+                    g.BeginFigure(new Point(x, top), true);
+                    g.LineTo(new Point(x - 8, top + 5));
+                    g.LineTo(new Point(x, top + 10));
+                }
+                g.EndFigure(true);
+            }
+            dc.DrawGeometry(brush, null, tri);
+        }
+
+        // ------------------------------------------------------------------ pointer interaction
+
+        int TickAt(double x, KeyModifiers mods, bool allowBeyondLength = false)
+        {
+            double tick = (x + OffsetX - roll.KeyColumn) / Math.Max(0.1, roll.TickWidth);
             bool free = mods.HasFlag(KeyModifiers.Shift) || mods.HasFlag(KeyModifiers.Alt);
             int step = free ? 1 : Math.Max(1, Tpb);
-            return Math.Clamp((int)Math.Round(tick / step) * step, 0, LengthTicks);
+            int snapped = (int)Math.Round(tick / step) * step;
+            int max = allowBeyondLength ? ClipBoxEdits.MaxLengthTicks : Math.Max(1, LengthTicks);
+            return Math.Clamp(snapped, allowBeyondLength ? Math.Max(1, step) : 0, max);
         }
 
-        double XOfTick(int tick) => roll.X(tick * ClipNotes.TimeBase) - OffsetX;
+        internal double XOfTick(int tick) => roll.X(tick * ClipNotes.TimeBase) - OffsetX;
+
+        Gesture HitTest(Point p)
+        {
+            if (p.X < roll.KeyColumn || !CanSetLoop) return Gesture.Seek;
+            if (p.Y < LoopLaneHeight)
+            {
+                if (LoopStartTick >= 0 && LoopEndTick > LoopStartTick)
+                {
+                    double x0 = XOfTick(LoopStartTick), x1 = XOfTick(LoopEndTick);
+                    double mid = (x0 + x1) * 0.5;
+                    if (Math.Abs(p.X - x0) <= EdgeGrab && p.X <= mid) return Gesture.LoopStart;
+                    if (Math.Abs(p.X - x1) <= EdgeGrab && p.X >= mid) return Gesture.LoopEnd;
+                    if (p.X > x0 && p.X < x1) return Gesture.LoopMove;
+                }
+                return Gesture.LoopDraw;
+            }
+            // Lower lane: Start flag (▶), End flag (◀ when distinct), Clip Length right edge, or Seek/insert cursor.
+            double sx = XOfTick(ClipStartTick);
+            if (p.X >= sx - 3 && p.X <= sx + 10) return Gesture.ClipStart;
+            double lenX = XOfTick(Math.Max(1, LengthTicks));
+            if (Math.Abs(p.X - lenX) <= EdgeGrab) return Gesture.ClipLength;
+            if (LoopEndTick > 0 && LoopEndTick < LengthTicks)
+            {
+                double ex = XOfTick(LoopEndTick);
+                if (p.X >= ex - 10 && p.X <= ex + 3) return Gesture.ClipEnd;
+            }
+            return Gesture.Seek;
+        }
+
+        void UpdateHover(Point p)
+        {
+            var hit = HitTest(p);
+            Cursor = hit switch
+            {
+                Gesture.LoopStart or Gesture.LoopEnd or Gesture.ClipStart or Gesture.ClipEnd or Gesture.ClipLength => new Cursor(StandardCursorType.SizeWestEast),
+                Gesture.LoopDraw => new Cursor(StandardCursorType.Cross),
+                _ => new Cursor(StandardCursorType.Hand),
+            };
+            string tip = hit switch
+            {
+                Gesture.LoopStart => "Clip Loop Start: drag to resize · Shift: free · Double-click: toggle Loop",
+                Gesture.LoopEnd => "Clip Loop End: drag to resize · Shift: free · Double-click: toggle Loop",
+                Gesture.LoopMove => "Clip Loop Brace: drag to slide · Double-click: toggle Loop · Shift: free",
+                Gesture.LoopDraw => "Clip Loop lane: drag to draw a loop range · Shift: free",
+                Gesture.ClipStart => "Clip Start marker (▶): drag to set where playback begins · Shift: free",
+                Gesture.ClipEnd => "Clip End marker (◀): drag to set playback end · Shift: free",
+                Gesture.ClipLength => "Clip Length edge: drag left or right to change clip length · Shift: free",
+                _ => "Click to set insert cursor · Drag markers above/on bar ruler to edit clip loop and length",
+            };
+            if (tip != shownTip)
+            {
+                shownTip = tip;
+                ToolTip.SetTip(this, tip);
+            }
+        }
 
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
@@ -189,25 +346,54 @@ namespace ReBuzz.Studio.Views.Detail
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
             var p = e.GetPosition(this);
             if (p.X < roll.KeyColumn) return;
+
+            var hit = HitTest(p);
+            if (e.ClickCount == 2 && hit is Gesture.LoopStart or Gesture.LoopEnd or Gesture.LoopMove && CanSetLoop)
+            {
+                LoopToggled?.Invoke(!LoopOn);
+                e.Handled = true;
+                return;
+            }
+
             moved = false;
+            pressX = p.X;
+            gesture = hit;
             int tick = TickAt(p.X, e.KeyModifiers);
-            if (CanSetLoop && LoopStartTick >= 0 && LoopEndTick > LoopStartTick && Math.Abs(p.X - XOfTick(LoopStartTick)) <= EdgeGrab)
+            previewStart = LoopStartTick >= 0 ? LoopStartTick : 0;
+            previewEnd = LoopEndTick > 0 ? LoopEndTick : Math.Max(1, LengthTicks);
+            previewClipStart = ClipStartTick;
+            previewLength = Math.Max(1, LengthTicks);
+
+            switch (hit)
             {
-                gesture = Gesture.Start;
-                anchorTick = LoopEndTick;
+                case Gesture.LoopStart:
+                    anchorTick = previewEnd;
+                    break;
+                case Gesture.LoopEnd:
+                    anchorTick = previewStart;
+                    break;
+                case Gesture.LoopMove:
+                    dragSpan = Math.Max(1, previewEnd - previewStart);
+                    anchorTick = (int)Math.Round((p.X + OffsetX - roll.KeyColumn) / Math.Max(0.1, roll.TickWidth)) - previewStart;
+                    break;
+                case Gesture.LoopDraw:
+                    anchorTick = tick;
+                    previewStart = tick;
+                    previewEnd = tick;
+                    break;
+                case Gesture.ClipStart:
+                    anchorTick = ClipStartTick;
+                    break;
+                case Gesture.ClipEnd:
+                    anchorTick = previewEnd;
+                    break;
+                case Gesture.ClipLength:
+                    anchorTick = LengthTicks;
+                    break;
+                default:
+                    anchorTick = tick;
+                    break;
             }
-            else if (CanSetLoop && LoopStartTick >= 0 && LoopEndTick > LoopStartTick && Math.Abs(p.X - XOfTick(LoopEndTick)) <= EdgeGrab)
-            {
-                gesture = Gesture.End;
-                anchorTick = LoopStartTick;
-            }
-            else
-            {
-                gesture = Gesture.New;
-                anchorTick = tick;
-            }
-            previewStart = LoopStartTick;
-            previewEnd = LoopEndTick;
             e.Pointer.Capture(this);
             e.Handled = true;
         }
@@ -215,13 +401,70 @@ namespace ReBuzz.Studio.Views.Detail
         protected override void OnPointerMoved(PointerEventArgs e)
         {
             base.OnPointerMoved(e);
-            if (gesture == Gesture.None) return;
             var p = e.GetPosition(this);
-            int tick = TickAt(p.X, e.KeyModifiers);
-            if (tick == anchorTick && !moved) return;
+            if (gesture == Gesture.None)
+            {
+                UpdateHover(p);
+                return;
+            }
+            var mods = e.KeyModifiers;
+            bool free = mods.HasFlag(KeyModifiers.Shift) || mods.HasFlag(KeyModifiers.Alt);
+            int step = free ? 1 : Math.Max(1, Tpb);
+
+            if (!moved && Math.Abs(p.X - pressX) < 3) return;
             moved = true;
-            previewStart = Math.Min(anchorTick, tick);
-            previewEnd = Math.Max(anchorTick, tick);
+
+            switch (gesture)
+            {
+                case Gesture.LoopStart:
+                    {
+                        int t = TickAt(p.X, mods);
+                        previewStart = Math.Clamp(t, 0, Math.Max(0, anchorTick - Math.Min(step, anchorTick)));
+                        previewEnd = anchorTick;
+                        break;
+                    }
+                case Gesture.LoopEnd:
+                    {
+                        int t = TickAt(p.X, mods);
+                        previewStart = anchorTick;
+                        previewEnd = Math.Clamp(t, Math.Min(LengthTicks, anchorTick + step), Math.Max(1, LengthTicks));
+                        break;
+                    }
+                case Gesture.LoopMove:
+                    {
+                        double raw = (p.X + OffsetX - roll.KeyColumn) / Math.Max(0.1, roll.TickWidth) - anchorTick;
+                        int snapped = (int)Math.Round(raw / step) * step;
+                        int maxStart = Math.Max(0, LengthTicks - dragSpan);
+                        previewStart = Math.Clamp(snapped, 0, maxStart);
+                        previewEnd = Math.Min(LengthTicks, previewStart + dragSpan);
+                        break;
+                    }
+                case Gesture.LoopDraw:
+                    {
+                        int t = TickAt(p.X, mods);
+                        int a = Math.Min(anchorTick, t), b = Math.Max(anchorTick, t);
+                        previewStart = Math.Clamp(a, 0, Math.Max(0, LengthTicks - 1));
+                        previewEnd = Math.Clamp(Math.Max(previewStart + step, b), previewStart + 1, Math.Max(1, LengthTicks));
+                        break;
+                    }
+                case Gesture.ClipStart:
+                    {
+                        int t = TickAt(p.X, mods);
+                        previewClipStart = Math.Clamp(t, 0, Math.Max(0, LengthTicks - 1));
+                        break;
+                    }
+                case Gesture.ClipEnd:
+                    {
+                        int t = TickAt(p.X, mods);
+                        previewEnd = Math.Clamp(t, 1, Math.Max(1, LengthTicks));
+                        break;
+                    }
+                case Gesture.ClipLength:
+                    {
+                        previewLength = TickAt(p.X, mods, allowBeyondLength: true);
+                        break;
+                    }
+            }
             InvalidateVisual();
         }
 
@@ -244,12 +487,32 @@ namespace ReBuzz.Studio.Views.Detail
             if (gesture == Gesture.None) return;
             var was = gesture;
             gesture = Gesture.None;
-            int s = previewStart, end = previewEnd;
-            if (commit && moved && end > s && s >= 0)
+            if (commit && moved && CanSetLoop)
             {
-                if (CanSetLoop) LoopSet?.Invoke(s, end);
+                switch (was)
+                {
+                    case Gesture.LoopStart:
+                    case Gesture.LoopEnd:
+                    case Gesture.LoopMove:
+                        if (previewEnd > previewStart && previewStart >= 0)
+                            LoopSet?.Invoke(previewStart, previewEnd, false);
+                        break;
+                    case Gesture.LoopDraw:
+                        if (previewEnd > previewStart && previewStart >= 0)
+                            LoopSet?.Invoke(previewStart, previewEnd, true);
+                        break;
+                    case Gesture.ClipStart:
+                        if (previewClipStart >= 0) StartSet?.Invoke(previewClipStart);
+                        break;
+                    case Gesture.ClipEnd:
+                        if (previewEnd > 0) EndSet?.Invoke(previewEnd);
+                        break;
+                    case Gesture.ClipLength:
+                        if (previewLength > 0 && previewLength != LengthTicks) LengthSet?.Invoke(previewLength);
+                        break;
+                }
             }
-            else if (commit && !moved && was == Gesture.New)
+            else if (commit && !moved && was is Gesture.Seek or Gesture.ClipStart)
             {
                 roll.InsertTime = Math.Min(anchorTick * ClipNotes.TimeBase, Math.Max(0, roll.Source.Length - 1));
             }

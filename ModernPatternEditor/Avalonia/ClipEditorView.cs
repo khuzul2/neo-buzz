@@ -577,7 +577,7 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         internal static readonly string[][] KeyRows =
             {
                 new[] { "F1", "Show/hide help" },
-                new[] { "Ctrl+Z/Y", "Undo/Redo", "Cmd+Z|Cmd+Y" },
+                new[] { "Ctrl+Z/Y, Shift+Ctrl+Z", "Undo/Redo", "Cmd+Z|Cmd+Y", "Cmd+Z|Shift+Cmd+Z|Cmd+Y" },
                 new[] { "Ctrl+X/C/V", "Cut/Copy/Paste", "Cmd+X|Cmd+C|Cmd+V" },
                 new[] { "+/- (numpad)", "Select clip" },
                 new[] { "/ and * (numpad), Alt+B", "Select keyboard base octave", "Alt+B" },
@@ -602,15 +602,15 @@ namespace WDE.ModernPatternEditor.AvaloniaView
                 new[] { "Ctrl+Shift+Insert/Delete", "Insert/Delete column", "Cmd+Shift+Insert|Cmd+Shift+Del" },
                 new[] { "Alt++ / Alt+-", "Add / remove a note column (chords): a note+velocity pair of the Notes lanes", "Alt+Plus|Alt+Minus" },
                 new[] { "Ctrl+R", "Randomize", "Cmd+R" },
-                new[] { "Ctrl+I", "Interpolate", "Cmd+I" },
+                new[] { "Alt+I", "Interpolate", "Alt+I" },
                 new[] { "Ctrl+Shift+I", "Interpolate logarithmic", "Cmd+Shift+I" },
-                new[] { "Ctrl+W", "Rotate forward", "Cmd+W" },
+                new[] { "Alt+W", "Rotate forward", "Alt+W" },
                 new[] { "Ctrl+Shift+W", "Rotate backwards", "Cmd+Shift+W" },
                 new[] { "Ctrl+T", "Write machine state", "Cmd+T" },
                 new[] { "Shift+Add/Subtract", "Shift values (transpose)", "Shift+Plus|Shift+Minus" },
                 new[] { "Ctrl+Shift+Add/Subtract", "Shift values by +12/−12", "Cmd+Shift+Plus|Cmd+Shift+Minus" },
-                new[] { "Ctrl+1,2,3,…", "Beat subdivision" },
-                new[] { "Ctrl+Shift+1,2,3,…", "Beat subdivision + 10" },
+                new[] { "Alt+1,2,3,…", "Beat subdivision" },
+                new[] { "Alt+Shift+1,2,3,…", "Beat subdivision + 10" },
                 new[] { "Ctrl+1,2,3,… (numpad)", "Step down" },
                 new[] { "Ctrl+Alt+1,2,3,… (numpad)", "Step right" },
             };
@@ -625,13 +625,14 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             {
                 string keys = row[0];
                 bool numpadOnly = keys.Contains("(numpad)");
+                string hostSpec = mac && row.Length > 3 ? row[3] : row.Length > 2 ? row[2] : null;
                 if (mac && numpadOnly)
                 {
-                    if (row.Length < 3) continue;
-                    keys = host != null ? host.KeyText(row[2]) : row[2];
+                    if (hostSpec == null) continue;
+                    keys = host != null ? host.KeyText(hostSpec) : hostSpec;
                 }
-                else if (host != null && row.Length > 2 && !numpadOnly)
-                    keys = host.KeyText(row[2]);
+                else if (host != null && hostSpec != null && !numpadOnly)
+                    keys = host.KeyText(hostSpec);
                 else if (mac)
                     keys = keys.Replace("Ctrl+", "⌘").Replace("Shift+", "⇧").Replace("Alt+", "⌥");
                 yield return new[] { keys, row[1] };
@@ -725,15 +726,15 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             var edit = new MenuItem { Header = "Edit" };
             edit.Items.Add(Item("Decrease", c.DecreaseCommand, "Numpad −"));
             edit.Items.Add(Item("Increase", c.IncreaseCommand, "Numpad +"));
-            edit.Items.Add(Item("Interpolate (Linear)", c.InterpolateLinearCommand, "Cmd+I"));
+            edit.Items.Add(Item("Interpolate (Linear)", c.InterpolateLinearCommand, "Alt+I"));
             edit.Items.Add(Item("Interpolate (Exponential)", c.InterpolateExpCommand, "Shift+Cmd+I"));
             edit.Items.Add(Item("Randomize", c.RandomizeCommand, "Cmd+R"));
-            edit.Items.Add(Item("Rotate Forward", c.RotateCommandUp, "Cmd+W"));
+            edit.Items.Add(Item("Rotate Forward", c.RotateCommandUp, "Alt+W"));
             edit.Items.Add(Item("Rotate Backward", c.RotateCommandDown, "Shift+Cmd+W"));
             edit.Items.Add(Item("Write State", c.WriteStateCommand, "Cmd+T"));
             edit.Items.Add(new Separator());
             edit.Items.Add(Item("Undo", c.UndoCommand, "Cmd+Z"));
-            edit.Items.Add(Item("Redo", c.RedoCommand, "Cmd+Y"));
+            edit.Items.Add(Item("Redo", c.RedoCommand, OperatingSystem.IsMacOS() ? "Shift+Cmd+Z|Cmd+Y" : "Cmd+Y"));
             edit.Items.Add(new Separator());
             edit.Items.Add(Item("Cut", c.CutCommand, "Cmd+X"));
             edit.Items.Add(Item("Copy", c.CopyCommand, "Cmd+C"));

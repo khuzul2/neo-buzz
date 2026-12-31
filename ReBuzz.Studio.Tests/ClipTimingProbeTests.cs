@@ -104,7 +104,7 @@ namespace ReBuzz.Studio.Tests
             finally { core.SongLoading = outer; }
             var machine = song.MachinesList.First(m => m.Name == "Probe");
             song.ConnectMachines(machine, song.MachinesList[0], new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
-            Assert.That(machine.EditorMachine, Is.Not.Null, "the probe has a clip editor (the Modern Pattern Editor)");
+            Assert.That(machine.EditorMachine, Is.Null, "no hidden MPE editor machine is instantiated");
             machine.CreateClip("P", ticks);
             var clip = machine.Clips.First(p => p.Name == "P");
             var level = machine.ParameterGroupsList[1].ParametersList.First(p => p.Name == "Level");

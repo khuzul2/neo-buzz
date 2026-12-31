@@ -565,39 +565,44 @@ namespace WDE.ModernPatternEditor
                         MPEClipColumn mpeColumn = mpeClip.GetColumn(cursor.ParameterColumn.ClipColumn);
                         MPEClipColumn midiVelocityColumn = MidiVelocity ? GetNoteVelocityColumn(mpeClip, cursor.ParameterColumn.ClipColumn.Track) : null;
 
-                        Dispatcher.Invoke(() =>
+                        var targetClip = clipControl.Clip.Clip;
+                        int stepsRight = SelectedStepsRight, stepsDown = SelectedStepsDown;
+                        int noteVal = buzzNote, timeVal = time, velVal = velocity;
+
+                        Dispatcher.BeginInvoke(() =>
                         {
+                            if (EditContext == null || clipControl?.Clip == null) return;
                             if (clipControl.IsKeyboardFocused)
                             {
                                 using (new ActionGroup(EditContext.ActionStack))
                                 {
                                     DoAction(
                                         new MPESetOrClearEventsAction(
-                                            clipControl.Clip.Clip,
+                                            targetClip,
                                             mpeColumn,
-                                            new ClipEvent[] { new ClipEvent() { Time = time, Value = buzzNote } },
+                                            new ClipEvent[] { new ClipEvent() { Time = timeVal, Value = noteVal } },
                                             true));
 
                                     if (midiVelocityColumn != null)
                                     {
                                         DoAction(
                                             new MPESetOrClearEventsAction(
-                                                clipControl.Clip.Clip,
+                                                targetClip,
                                                 midiVelocityColumn,
                                                 new ClipEvent[]
                                                 {
-                                                    new ClipEvent() { Time = time, Value = velocity }
+                                                    new ClipEvent() { Time = timeVal, Value = velVal }
                                                 },
                                                 true));
                                     }
                                 }
 
-                                clipControl.MoveCursorDelta(SelectedStepsRight, SelectedStepsDown);
+                                clipControl.MoveCursorDelta(stepsRight, stepsDown);
                                 playRecordManager.UpdatePlayingNoteClip(
                                     mpeColumn.Parameter,
                                     mpeColumn.ParamTrack,
-                                    buzzNote,
-                                    velocity);
+                                    noteVal,
+                                    velVal);
                             }
                         });
                     }

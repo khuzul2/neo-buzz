@@ -25,6 +25,8 @@ namespace NeoBuzz.Editor
     internal sealed class EditGesture
     {
         static readonly TimeSpan WheelPause = TimeSpan.FromMilliseconds(600);
+        static readonly List<EditGesture> activeWheel = new List<EditGesture>();
+        static int activeDrags;
         readonly NeoElement owner;
         ParamEdits open, wheel;
         DispatcherTimer timer;
@@ -32,20 +34,53 @@ namespace NeoBuzz.Editor
         public EditGesture(NeoElement owner)
         {
             this.owner = owner;
+            if (owner != null) owner.DetachedFromVisualTree += (s, e) => Flush();
         }
+
+        /// <summary>True while any drag or mouse-wheel undo gesture is currently open on this UI thread.</summary>
+        public static bool IsAnyActive => activeDrags > 0 || activeWheel.Count > 0;
+
+        /// <summary>True while at least one mouse-wheel coalescing timer is active.</summary>
+        public static bool IsWheelActive => activeWheel.Count > 0;
+
+        /// <summary>Flushes all active wheel-coalescing timers immediately, committing their undo steps; returns the count flushed.</summary>
+        public static int FlushPending()
+        {
+            if (activeWheel.Count == 0) return 0;
+            var snapshot = activeWheel.ToArray();
+            foreach (var g in snapshot) g.EndWheel();
+            return snapshot.Length;
+        }
+
+        public static int FlushAll() => FlushPending();
+
+        /// <summary>Flushes this gesture's pending wheel timer immediately if one is open.</summary>
+        public void Flush() => EndWheel();
 
         public void Begin()
         {
             EndWheel();
-            open?.End();
+            if (open != null)
+            {
+                open.End();
+                activeDrags = Math.Max(0, activeDrags - 1);
+            }
             open = owner.Edits;
-            open?.Begin();
+            if (open != null)
+            {
+                open.Begin();
+                activeDrags++;
+            }
         }
 
         public void End()
         {
-            open?.End();
-            open = null;
+            if (open != null)
+            {
+                open.End();
+                open = null;
+                activeDrags = Math.Max(0, activeDrags - 1);
+            }
         }
 
         public void Wheel()
@@ -54,6 +89,7 @@ namespace NeoBuzz.Editor
             {
                 wheel = owner.Edits;
                 wheel?.Begin();
+                if (!activeWheel.Contains(this)) activeWheel.Add(this);
             }
             if (timer == null)
             {
@@ -67,6 +103,7 @@ namespace NeoBuzz.Editor
         void EndWheel()
         {
             timer?.Stop();
+            activeWheel.Remove(this);
             wheel?.End();
             wheel = null;
         }
@@ -152,10 +189,13 @@ namespace NeoBuzz.Editor
         int selected;
         int hover = -1;
 
+        public int ParamIndex { get; }
+
         /// <param name="compact">UX49: an Off/On switch drawn as its button alone, with no label line over it (a Section's header slot).</param>
         public ParamChoice(EditorContext ctx, int index, string label = null, double cellWidth = 0, bool vertical = false, string[] names = null, int[] raws = null, bool compact = false)
         {
             this.ctx = ctx;
+            ParamIndex = index;
             this.raws = raws;   // for a parameter that is not an enum: names and the raw value each button sets; the button nearest the value is lit
             canvas = new AvaloniaCanvas(this);
             gesture = new EditGesture(this);
@@ -168,6 +208,11 @@ namespace NeoBuzz.Editor
             ToolTip = def.Description;
             Cursor = Cursors.Hand;
             AutomationProperties.SetName(this, strip.Label);
+            if (ctx.Explain is { } explain)
+            {
+                PointerEntered += (s, e) => explain.Hover(index);
+                PointerExited += (s, e) => explain.Unhover(index);
+            }
             Show(Binding.Value);
             AppliesDim.Follow(this, ctx, index);
         }
@@ -263,6 +308,7 @@ namespace NeoBuzz.Editor
         public Section(string title, NeoColor accent, Control content, Control header = null)
         {
             Title = title;
+            ContentControl = content;
             Background = KitTheme.Panel;
             BorderBrush = KitTheme.PanelEdge;
             BorderThickness = new Thickness(1);
@@ -291,6 +337,16 @@ namespace NeoBuzz.Editor
 
         /// <summary>The control in the title's line, or null.</summary>
         public Control Header { get; }
+
+        /// <summary>The section's body content (below the title/header).</summary>
+        public Control ContentControl { get; }
+
+        /// <summary>Dims this Section's body content when <paramref name="active"/> is false while leaving its header toggle undimmed.</summary>
+        public Section DimWhenOff(EditorContext ctx, Func<bool> active, double inactiveOpacity = AppliesDim.InactiveOpacity)
+        {
+            AppliesDim.Follow(ContentControl, ctx, active, inactiveOpacity);
+            return this;
+        }
 
         /// <summary>Marks the Section that takes the slack of its row, in place of the last one (several marked ones share it).</summary>
         public bool Stretch { get; set; }
@@ -785,10 +841,13 @@ namespace NeoBuzz.Editor
         readonly EditGesture gesture;
         int selected;
 
+        public int ParamIndex { get; }
+
         /// <param name="names">UX49: the words to show for the choices, in the parameter's order, where its own names are not the editor's (Neo Pulse's "1x" reads "1×"); null: the parameter's.</param>
         public ParamDropdown(EditorContext ctx, int index, string label = null, double width = 110, string[] names = null)
         {
             this.ctx = ctx;
+            ParamIndex = index;
             var def = ctx.Table[index];
             this.names = names ?? LabelCase.FormatAll(def.Names) ?? new[] { "Off", "On" };
             Label = LabelCase.Format(label ?? ctx.LabelOf(index));
@@ -801,6 +860,11 @@ namespace NeoBuzz.Editor
             ToolTip = def.Description;
             Cursor = Cursors.Hand;
             AutomationProperties.SetName(this, Label);
+            if (ctx.Explain is { } explain)
+            {
+                PointerEntered += (s, e) => explain.Hover(index);
+                PointerExited += (s, e) => explain.Unhover(index);
+            }
             AppliesDim.Follow(this, ctx, index);
         }
 
@@ -835,6 +899,262 @@ namespace NeoBuzz.Editor
 
         protected override void OnRender(DrawingContext dc) =>
             DropdownFace.Draw(canvas.On(dc), Bounds.Width > 0 ? Bounds.Width : Width, Label, DropdownFace.TextOf(names, selected), ctx.Accent);
+    }
+
+    /// <summary>
+    /// A compact stepped picker for a song-wavetable slot parameter (1..200, or 0 = None + 1..200): arrows and wheel step
+    /// through filled song wave slots, clicking the middle opens the slot menu, and <see cref="CreateWithLoad"/> pairs it
+    /// with a "Load…" button that loads an audio file into the song's wavetable and selects its slot.
+    /// </summary>
+    internal sealed class WaveSlotPicker : NeoElement
+    {
+        const double Arrow = 20;
+        const int MaxSongSlots = 200;
+        readonly EditorContext ctx;
+        readonly Func<BuzzGUI.Interfaces.IWavetable> wavetable;
+        readonly AvaloniaCanvas canvas;
+        readonly EditGesture gesture;
+        readonly int slotOffset;
+        readonly bool allowNone;
+        string cachedText;
+
+        public int ParamIndex { get; }
+        public ParamBinding Binding { get; }
+        public string Label { get; }
+        public ContextMenu Menu { get; private set; }
+
+        public WaveSlotPicker(EditorContext ctx, int index, string label = null, double width = 128, Func<BuzzGUI.Interfaces.IWavetable> wavetable = null)
+        {
+            this.ctx = ctx;
+            this.wavetable = wavetable;
+            ParamIndex = index;
+            var def = ctx.Table[index];
+            slotOffset = (int)System.Math.Round(def.A);
+            allowNone = slotOffset == 0 && def.Min == 0;
+            Label = LabelCase.Format(label ?? ctx.LabelOf(index));
+            Width = width;
+            Height = DropdownFace.Height;
+            canvas = new AvaloniaCanvas(this);
+            gesture = new EditGesture(this);
+            Binding = ctx.Bind(index, _ => RefreshReadout());
+            ToolTip = def.Description;
+            Cursor = Cursors.Hand;
+            AutomationProperties.SetName(this, Label);
+            if (ctx.Explain is { } explain)
+            {
+                PointerEntered += (s, e) => explain.Hover(index);
+                PointerExited += (s, e) => explain.Unhover(index);
+            }
+            AppliesDim.Follow(this, ctx, index);
+            Poll.Every(this, 0.4, RefreshReadout);
+            RefreshReadout();
+        }
+
+        BuzzGUI.Interfaces.IWavetable Table() => wavetable?.Invoke() ?? ctx.Machine?.Graph?.Buzz?.Song?.Wavetable;
+
+        int SlotOf(int raw) => raw + slotOffset;
+
+        int RawOf(int slot) => System.Math.Clamp(slot - slotOffset, Binding.Def.Min, Binding.Def.Max);
+
+        /// <summary>The two-digit slot and wave name ("01 Bells"), or "None" when no wave is loaded in the slot.</summary>
+        public string ValueText => cachedText ?? FormatReadout(Table(), SlotOf(Binding.Value));
+
+        public void RefreshReadout()
+        {
+            string next = FormatReadout(Table(), SlotOf(Binding.Value));
+            if (next == cachedText) return;
+            cachedText = next;
+            InvalidateVisual();
+        }
+
+        public static string FormatReadout(BuzzGUI.Interfaces.IWavetable table, int slot, int maxNameChars = 12)
+        {
+            if (slot <= 0) return "None";
+            string name = null;
+            bool found = false;
+            try
+            {
+                var waves = table?.Waves;
+                var w = waves != null && slot >= 1 && slot <= waves.Count ? waves[slot - 1] : null;
+                var layer = w?.Layers?.FirstOrDefault(l => l != null && l.SampleCount > 0);
+                if (layer != null) { found = true; name = w.Name; }
+            }
+            catch (Exception) { }
+            if (!found) return "None";
+            string number = slot.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+            name = (name ?? "").Trim();
+            if (name.Length > maxNameChars) name = name.Substring(0, maxNameChars - 1).TrimEnd() + "…";
+            return name.Length == 0 ? number : number + " " + name;
+        }
+
+        List<int> FilledSlots()
+        {
+            var list = new List<int>();
+            if (allowNone) list.Add(0);
+            try
+            {
+                var waves = Table()?.Waves;
+                if (waves != null)
+                    for (int i = 0; i < waves.Count && i < MaxSongSlots; i++)
+                        if (waves[i]?.Layers?.Any(l => l != null && l.SampleCount > 0) == true) list.Add(i + 1);
+            }
+            catch (Exception) { }
+            return list;
+        }
+
+        public void Step(int dir, bool fromWheel = false)
+        {
+            int curSlot = SlotOf(Binding.Value);
+            var choices = FilledSlots();
+            int nextSlot;
+            if (choices.Count == 0 || (choices.Count == 1 && choices[0] == 0))
+            {
+                int minSlot = allowNone ? 0 : 1;
+                nextSlot = System.Math.Clamp(curSlot + dir, minSlot, MaxSongSlots);
+            }
+            else
+            {
+                int idx = choices.IndexOf(curSlot);
+                if (idx >= 0) nextSlot = choices[System.Math.Clamp(idx + dir, 0, choices.Count - 1)];
+                else if (dir > 0)
+                {
+                    int after = choices.FindIndex(c => c > curSlot);
+                    nextSlot = after >= 0 ? choices[after] : choices[choices.Count - 1];
+                }
+                else
+                {
+                    int before = choices.FindLastIndex(c => c < curSlot);
+                    nextSlot = before >= 0 ? choices[before] : choices[0];
+                }
+            }
+            int nextRaw = RawOf(nextSlot);
+            if (nextRaw == Binding.Value) return;
+            if (fromWheel) gesture.Wheel();
+            else gesture.Begin();
+            Binding.Set(nextRaw);
+            if (!fromWheel) gesture.End();
+            RefreshReadout();
+        }
+
+        void OpenMenu()
+        {
+            var menu = new ContextMenu();
+            int curSlot = SlotOf(Binding.Value);
+            var filled = FilledSlots();
+            if (filled.Count == 0)
+            {
+                for (int s = 1; s <= 8; s++) filled.Add(s);
+            }
+            else if (!filled.Contains(curSlot) && curSlot >= 0)
+            {
+                filled.Add(curSlot);
+                filled.Sort();
+            }
+            foreach (int slot in filled)
+            {
+                int pick = slot;
+                string readout = slot == 0 ? "None" : FormatReadout(Table(), slot, 24);
+                string header = slot > 0 && readout == "None" ? $"{slot:00} (empty)" : readout;
+                var item = new MenuItem { Header = header, ToggleType = MenuItemToggleType.Radio, IsChecked = slot == curSlot };
+                item.Click += (s, a) =>
+                {
+                    gesture.Begin();
+                    Binding.Set(RawOf(pick));
+                    gesture.End();
+                    RefreshReadout();
+                };
+                menu.Items.Add(item);
+            }
+            menu.Closed += (s, a) => { if (Menu == menu) Menu = null; };
+            menu.PlacementTarget = this;
+            menu.Placement = PlacementMode.Bottom;
+            Menu = menu;
+            menu.Open(this);
+        }
+
+        /// <summary>Loads an audio file into the current empty slot (or first empty slot) of the song wavetable and selects it.</summary>
+        public bool LoadFromFile(string path)
+        {
+            try
+            {
+                var table = Table();
+                if (table == null || string.IsNullOrEmpty(path)) return false;
+                int slot = SlotOf(Binding.Value);
+                var waves = table.Waves;
+                bool emptyHere = slot >= 1 && slot <= waves.Count && (waves[slot - 1] == null || waves[slot - 1].Layers.Count == 0);
+                if (!emptyHere)
+                {
+                    slot = -1;
+                    for (int i = 0; i < waves.Count && i < MaxSongSlots; i++)
+                        if (waves[i] == null || waves[i].Layers.Count == 0) { slot = i + 1; break; }
+                    if (slot < 0)
+                    {
+                        MessageBox.Show("The song's wavetable is full.", Label);
+                        return false;
+                    }
+                }
+                table.LoadWave(slot - 1, path, System.IO.Path.GetFileNameWithoutExtension(path), false);
+                gesture.Begin();
+                Binding.Set(RawOf(slot));
+                gesture.End();
+                cachedText = null;
+                RefreshReadout();
+                ctx.RaiseChanged();
+                return true;
+            }
+            catch (Exception e)
+            {
+                MessageBox.Show($"Couldn't load {System.IO.Path.GetFileName(path)}: {e.Message}", Label);
+                return false;
+            }
+        }
+
+        /// <summary>Builds a row holding a <see cref="WaveSlotPicker"/> and a "Load…" button aligned with its box.</summary>
+        public static Control CreateWithLoad(EditorContext ctx, int index, out WaveSlotPicker picker, string label = null, double pickerWidth = 124, double loadWidth = 56, Func<BuzzGUI.Interfaces.IWavetable> wavetable = null)
+        {
+            var p = new WaveSlotPicker(ctx, index, label, pickerWidth, wavetable);
+            picker = p;
+            var load = new ActionButton("Load…", ctx.Accent, loadWidth)
+            {
+                ToolTip = "Load an audio file into the song's wavetable and select its slot",
+            };
+            AppliesDim.Follow(load, ctx, index);
+            load.Click += () => EditorFiles.Open(load, "Load a wave",
+                "Audio (*.wav;*.aif;*.aiff;*.flac;*.ogg)|*.wav;*.aif;*.aiff;*.flac;*.ogg|All files (*.*)|*.*",
+                file => p.LoadFromFile(file));
+            return Layout.Row(p, Layout.Gap(4), Layout.Column(Layout.Gap(1, 18), load));
+        }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            double x = e.GetPosition(this).X;
+            double w = Bounds.Width > 0 ? Bounds.Width : Width;
+            if (x < Arrow) Step(-1);
+            else if (x > w - Arrow) Step(1);
+            else OpenMenu();
+            e.Handled = true;
+        }
+
+        protected override void OnMouseWheel(MouseWheelEventArgs e)
+        {
+            Step(e.Delta > 0 ? -1 : 1, fromWheel: true);
+            e.Handled = true;
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            var c = canvas.On(dc);
+            double w = Bounds.Width > 0 ? Bounds.Width : Width;
+            c.Text(Label, 1, 0, Tokens.FontCaption, Palette.DimText);
+            var r = new NeoRect(0, 18, w, 22);
+            c.Rect(r, Palette.Background, new NeoStroke(Palette.PanelEdge, 1), Tokens.RadiusSmall);
+            c.Text("◀", Arrow / 2, 21, 10, ctx.Accent, align: NeoAlign.Center);
+            c.Text("▶", w - Arrow / 2, 21, 10, ctx.Accent, align: NeoAlign.Center);
+            int slot = SlotOf(Binding.Value);
+            string readout = ValueText;
+            string face = readout == "None" && slot > 1 ? $"{slot:00} · Empty" : readout;
+            c.Text(face, Arrow + 3, 21, 11.5, readout == "None" ? Palette.DimText : Palette.Text, maxWidth: System.Math.Max(10, w - 2 * Arrow - 6));
+        }
     }
 
     /// <summary>Shortcuts editors use to lay out many parameters.</summary>

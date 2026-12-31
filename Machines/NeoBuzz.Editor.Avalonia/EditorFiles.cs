@@ -19,6 +19,8 @@ namespace NeoBuzz.Editor
         /// <summary>The exported plug-ins (PluginExport/editor/FileDialogs.cs) have no window of their own to ask: they answer with the system's dialogs. (title, filter[, file name]) gives the path, or null.</summary>
         public static Func<string, string, string> NativeOpen;
         public static Func<string, string, string, string> NativeSave;
+        /// <summary>Optional test hook: when set, returns a local path directly without opening a native file dialog.</summary>
+        internal static Func<string, string> NextOpenPath;
 
         /// <summary>Asks for a file to open; <paramref name="open"/> gets its path, unless the user cancels.</summary>
         /// <param name="filter">As WPF's dialogs take it: "Name (*.ext)|*.ext|…".</param>
@@ -27,6 +29,12 @@ namespace NeoBuzz.Editor
             try
             {
                 if (NativeOpen != null) { if (NativeOpen(title, filter) is { } picked) open(picked); return; }
+                if (NextOpenPath != null)
+                {
+                    string next = NextOpenPath(title);
+                    if (next != null) open(next);
+                    return;
+                }
                 var storage = TopLevel.GetTopLevel(owner)?.StorageProvider;
                 if (storage == null) return;
                 var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -44,12 +52,21 @@ namespace NeoBuzz.Editor
             }
         }
 
+        /// <summary>Optional test hook: when set, returns a local save path directly without opening a native file dialog.</summary>
+        internal static Func<string, string> NextSavePath;
+
         /// <summary>Asks where to save; <paramref name="save"/> gets the path, unless the user cancels.</summary>
         public static async void Save(Control owner, string title, string filter, string fileName, Action<string> save)
         {
             try
             {
                 if (NativeSave != null) { if (NativeSave(title, filter, fileName) is { } picked) save(picked); return; }
+                if (NextSavePath != null)
+                {
+                    string next = NextSavePath(title);
+                    if (next != null) save(next);
+                    return;
+                }
                 var storage = TopLevel.GetTopLevel(owner)?.StorageProvider;
                 if (storage == null) return;
                 var types = Types(filter);

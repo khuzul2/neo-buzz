@@ -138,7 +138,7 @@ namespace ReBuzz.Studio.Views.Inspector
             facts = new Grid { Margin = new Thickness(0, 2, 0, 0), ColumnDefinitions = new ColumnDefinitions("Auto,*") };
             detailsSection = new InspectorSection("Details", "DETAILS", facts, sections);
             hint = new TextBlock { FontSize = 12, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-            clipButton = ActionButton("Open in Tracker", "Edit this clip in the Tracker", () => showView("Clip"));
+            clipButton = ActionButton("Open Clip", "Edit this clip in the Detail panel", () => showView("Clip"));
             notesButton = ActionButton("Song notes", "Write about the song: the Song tab", () => ShowTab(SongTab, focus: true));
             audioButton = ActionButton("Audio settings…", "Warp, tempo, pitch, gain, fades and warp markers of this audio clip: the detail panel's Audio page", () => ShowAudio?.Invoke());
             audioButton.IsVisible = false;

@@ -104,9 +104,9 @@ namespace ReBuzz.Studio.Tests
             Assert.That(detail.Gesture(true), Is.EqualTo(new KeyGesture(Key.D, KeyModifiers.Meta | KeyModifiers.Alt)));
             Assert.That(detail.Gesture(false), Is.EqualTo(new KeyGesture(Key.D, KeyModifiers.Control | KeyModifiers.Alt)));
             Assert.That(maximise.Gesture(true), Is.EqualTo(new KeyGesture(Key.F, KeyModifiers.Meta | KeyModifiers.Shift)));
-            Assert.That(maximise.Gestures(false).Select(g => g.Key), Is.EqualTo(new[] { Key.F, Key.F2 }), "⇧⌘F, and F2 as the old Clip tab's key");
+            Assert.That(maximise.Gestures(false).Select(g => g.Key), Is.EqualTo(new[] { Key.F }), "⇧⌘F maximizes Detail");
             Assert.That(maximise.Gesture(false).KeyModifiers, Is.EqualTo(KeyModifiers.Control | KeyModifiers.Shift));
-            Assert.That(Shell.Commands.StudioKeymap.Get("view.pattern").Gesture(true), Is.EqualTo(new KeyGesture(Key.D4, KeyModifiers.Meta)), "⌘4 is still the fourth view");
+            Assert.That(Shell.Commands.StudioKeymap.Get("view.clip").Gesture(true), Is.EqualTo(new KeyGesture(Key.D4, KeyModifiers.Meta)), "⌘4 opens Detail ▸ Clip");
         }
 
         [AvaloniaTest]
@@ -208,8 +208,7 @@ namespace ReBuzz.Studio.Tests
             rig.Window.MouseUp(p, MouseButton.Left);
             Settle();
             Assert.That(rig.Selection.Machine, Is.SameAs(rig.Drums));
-            Assert.That(rig.Selection.Clip, Is.SameAs(rig.Beat), "the studio's selection: the inspector and the other views follow");
-            Assert.That(rig.Window.Inspector.Facts.Single(f => f.Label == "Clip").Value, Is.EqualTo("Beat"));
+            Assert.That(rig.Selection.Clip, Is.SameAs(rig.Beat), "the studio's selection: the other views follow");
             Assert.That(rig.Detail.IsOpen, Is.False, "one click only selects");
 
             DoubleClick(rig.Window, rig.CentreOf(rig.Row("clip:Beat")));
@@ -278,19 +277,19 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
-            Assert.That(rig.Window.Tabs.Items.Cast<TabItem>().Select(t => t.Header), Is.EqualTo(new[] { "Arrangement", "Session", "Machines" }));
+            Assert.That(rig.Window.Tabs.Items.Cast<TabItem>().Select(t => t.Header), Is.EqualTo(new[] { "Machines", "Arrangement", "Session" }));
             Assert.That(rig.Detail.Page, Is.SameAs(ClipView.Page));
             rig.Key(PhysicalKey.Digit4, Rig.Cmd);
-            Assert.That(rig.Detail.IsOpen, Is.True, "⌘4: the Tracker");
+            Assert.That(rig.Detail.IsOpen, Is.True, "⌘4: opens Detail ▸ Clip");
             Assert.That(rig.Detail.IsMaximised, Is.False, "docked");
             Assert.That(rig.Detail.Page.IsEffectivelyVisible, Is.True);
             Assert.That(rig.Window.Tabs.IsEffectivelyVisible, Is.True, "the view stays above it");
             Assert.That(rig.Window.Tabs.Bounds.Height, Is.GreaterThan(150));
             Assert.That(((TabItem)rig.Window.Tabs.SelectedItem!).Header, Is.EqualTo("Machines"), "the view behind is as it was");
-            var item = AppMenu.Find(rig.Window.MenuModel(mac: false), "View").Items().Single(e => e.Text == "Tracker");
+            var item = AppMenu.Find(rig.Window.MenuModel(mac: false), "View").Items().Single(e => e.Text == "Clip");
             Assert.That(item.IsChecked(), Is.True);
 
-            // The other views and the inspector open it in the Tracker too (their own button or key), the song's clip first.
+            // ShowView("Clip") opens the selected clip in Detail ▸ Clip.
             rig.Detail.Close();
             Settle();
             rig.Selection.Set(rig.Drums, rig.Beat, this);
@@ -304,13 +303,13 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
-            rig.Key(PhysicalKey.F2);
-            Assert.That(rig.Detail.IsMaximised, Is.True, "F2");
+            rig.Key(PhysicalKey.F, Rig.Cmd | RawInputModifiers.Shift);
+            Assert.That(rig.Detail.IsMaximised, Is.True, "⇧⌘F maximizes Detail");
             Assert.That(rig.Window.Tabs.IsEffectivelyVisible, Is.False, "the view is behind it");
             Assert.That(rig.Detail.Bounds.Height, Is.GreaterThan(500), "over the whole window");
             Assert.That(rig.Detail.MaximiseButton.Content, Is.EqualTo("⤡"));
-            rig.Key(PhysicalKey.F2);
-            Assert.That(rig.Detail.IsOpen, Is.False, "F2 again: back to the bar it came from");
+            rig.Key(PhysicalKey.F, Rig.Cmd | RawInputModifiers.Shift);
+            Assert.That(rig.Detail.IsOpen, Is.False, "⇧⌘F again: back to the bar it came from");
             Assert.That(rig.Window.Tabs.IsEffectivelyVisible, Is.True);
 
             rig.Key(PhysicalKey.Digit4, Rig.Cmd);          // docked first
@@ -322,7 +321,7 @@ namespace ReBuzz.Studio.Tests
 
             rig.Click(rig.Detail.MaximiseButton);
             Assert.That(rig.Detail.IsMaximised, Is.True, "the button");
-            rig.Key(PhysicalKey.F4);                 // ⌘1–⌘9 are the focused Tracker's own (the beat's subdivision): the F-keys are the views'
+            rig.Key(PhysicalKey.F4);
             Assert.That(rig.Detail.IsMaximised, Is.False, "F4: the arrangement is back");
             Assert.That(((TabItem)rig.Window.Tabs.SelectedItem!).Header, Is.EqualTo("Arrangement"));
             Assert.That(rig.Window.Tabs.IsEffectivelyVisible, Is.True);
@@ -389,34 +388,25 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(640, 400);
             rig.Browser.Open();
-            rig.Window.Inspector.Open();
             rig.Detail.Open();
             Settle();
             Assert.That(rig.Window.Tabs.Bounds.Width, Is.GreaterThanOrEqualTo(MainWindow.MinMainWidth - 2), "the panels give way to the view");
             Assert.That(rig.Window.Tabs.Bounds.Height + rig.Window.Switcher.Bounds.Height, Is.GreaterThanOrEqualTo(MainWindow.MinMainHeight - 2), "the switcher is part of the view's room");
-            var inspector = rig.Window.Inspector;
-            Assert.That(inspector.IsSqueezed, Is.False, "the inspector keeps what it needs to show its header and buttons");
-            Assert.That(inspector.Bounds.Width, Is.InRange(Views.Inspector.InspectorPanel.MinPanelWidth - 1, Views.Inspector.InspectorPanel.DefaultWidth + 1));
             Assert.That(rig.Browser.IsOpen, Is.True, "the setting is as it was");
-            Assert.That(rig.Browser.IsSqueezed, Is.True, "but with no room it is a rail");
-            Assert.That(rig.Browser.Bounds.Width, Is.EqualTo(BrowserPanel.RailWidth).Within(1));
-            Assert.That(rig.Browser.RailButton.IsEffectivelyVisible, Is.True, "with its button");
+            Assert.That(rig.Browser.Bounds.Width, Is.LessThanOrEqualTo(640 - MainWindow.MinMainWidth + 2), "browser gives way to MinMainWidth");
             Assert.That(rig.Browser.PanelWidth, Is.EqualTo(BrowserPanel.DefaultWidth), "the fit doesn't change the width setting");
 
             rig.Window.Width = 900;
             Settle();
-            Assert.That(rig.Browser.IsSqueezed, Is.False, "900 wide has room for both");
-            // BR1: the browser is 400 wide by default (two columns); with the room three panels leave it, it takes what is left and shows one column.
+            Assert.That(rig.Browser.IsSqueezed, Is.False, "900 wide has room for browser and main view");
             Assert.That(rig.Browser.Bounds.Width, Is.InRange(BrowserPanel.MinPanelWidth - 1, BrowserPanel.DefaultWidth + 1));
             Assert.That(rig.Browser.IsOneColumn, Is.EqualTo(rig.Browser.Bounds.Width < BrowserPanel.NarrowWidth));
-            Assert.That(inspector.Bounds.Width, Is.EqualTo(Views.Inspector.InspectorPanel.DefaultWidth).Within(1));
             Assert.That(rig.Window.Tabs.Bounds.Width, Is.GreaterThanOrEqualTo(MainWindow.MinMainWidth - 2));
 
             rig.Window.Width = 1280;
             rig.Window.Height = 800;
             Settle();
             Assert.That(rig.Browser.Bounds.Width, Is.EqualTo(BrowserPanel.DefaultWidth).Within(1), "wide again: as set");
-            Assert.That(inspector.Bounds.Width, Is.EqualTo(Views.Inspector.InspectorPanel.DefaultWidth).Within(1));
         }
 
         [AvaloniaTest]
@@ -437,7 +427,7 @@ namespace ReBuzz.Studio.Tests
             rig.Browser.Open();
             rig.Detail.Open();
             Settle();
-            Assert.That(((Avalonia.Media.ISolidColorBrush)rig.Detail.TrackerButton.Foreground!).Color, Is.EqualTo(StudioTokens.TextPrimary));
+            Assert.That(((Avalonia.Media.ISolidColorBrush)rig.Detail.ClipButton.Foreground!).Color, Is.EqualTo(StudioTokens.TextPrimary));
             var header = rig.Browser.List.Items.OfType<ListBoxItem>().First(i => ((string)i.Tag!).StartsWith("#"));
             Assert.That(((Avalonia.Media.ISolidColorBrush)((TextBlock)header.Content!).Foreground!).Color, Is.EqualTo(StudioTokens.TextSecondary));
         }

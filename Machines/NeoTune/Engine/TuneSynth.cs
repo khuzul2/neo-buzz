@@ -13,6 +13,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Tune
@@ -155,26 +158,69 @@ namespace NeoBuzz.Tune
         /// normalised correlation of the next period of the input against the same period displaced by the jump is searched within +-12 % of it (whole samples, then a parabola),
         /// and the jump that makes the two segments equal is used: the join is then a splice of the same phase of the cycle, as the method needs.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         double AlignedJump(double r, double nominal, out double corr)
         {
             int j = (int)Math.Round(Math.Abs(nominal));
             int span = Math.Max(2, (int)(0.12 * j));
+            span = Math.Min(span, (scoreJ.Length - 1) / 2);
+            if (span <= 0) { corr = 0; return nominal; }
             int w = Math.Max(24, Math.Min(j, (int)(0.012 * sr)));
             long a0 = (long)Math.Floor(r) - w / 4;
             double sign = nominal < 0 ? -1 : 1;
             int n = 2 * span + 1;
+            double ea = 0;
+            for (int k = 0; k < w; k++)
+            {
+                float a = X(a0 + k);
+                ea += (double)a * a;
+            }
             double best = double.MinValue; int bi = span;
-            for (int di = 0; di < n; di++)
+            int di = 0;
+            long loValid = Math.Max(0, inCount - ring.Length + 4);
+            long minOff = nominal < 0 ? -(j + span) : (j - span);
+            long maxOff = nominal < 0 ? -(j - span) : (j + span);
+            long minT = Math.Min(a0, a0 + minOff), maxT = Math.Max(a0 + w - 1, a0 + w - 1 + maxOff);
+            if (Vector128.IsHardwareAccelerated && minT >= loValid && maxT < inCount)
+            {
+                ref float ringRef = ref MemoryMarshal.GetArrayDataReference(ring);
+                int mask = ringMask;
+                bool neg = nominal < 0;
+                for (; di + 4 <= n; di += 4)
+                {
+                    long baseB = neg ? a0 - (j + di - span) - 3 : a0 + (j + di - span);
+                    Vector128<double> cLo = default, cHi = default, ebLo = default, ebHi = default;
+                    for (int k = 0; k < w; k++)
+                    {
+                        double a = ring[(int)((a0 + k) & mask)];
+                        int idx = (int)((baseB + k) & mask);
+                        Vector128<float> vb = idx <= mask - 3
+                            ? Vector128.LoadUnsafe(ref ringRef, (nuint)idx)
+                            : Vector128.Create(ring[idx], ring[(idx + 1) & mask], ring[(idx + 2) & mask], ring[(idx + 3) & mask]);
+                        if (neg) vb = Vector128.Shuffle(vb, Vector128.Create(3, 2, 1, 0));
+                        var (bLo, bHi) = Vector128.Widen(vb);
+                        var va = Vector128.Create(a);
+                        cLo += va * bLo;
+                        cHi += va * bHi;
+                        ebLo += bLo * bLo;
+                        ebHi += bHi * bHi;
+                    }
+                    RecordJump(di, ea, cLo.GetElement(0), ebLo.GetElement(0), ref best, ref bi);
+                    RecordJump(di + 1, ea, cLo.GetElement(1), ebLo.GetElement(1), ref best, ref bi);
+                    RecordJump(di + 2, ea, cHi.GetElement(0), ebHi.GetElement(0), ref best, ref bi);
+                    RecordJump(di + 3, ea, cHi.GetElement(1), ebHi.GetElement(1), ref best, ref bi);
+                }
+            }
+            for (; di < n; di++)
             {
                 long off = (long)(sign * (j + di - span));
-                double c = 0, ea = 0, eb = 0;
+                double c = 0, eb = 0;
                 for (int k = 0; k < w; k++)
                 {
                     float a = X(a0 + k), b = X(a0 + k + off);
-                    c += (double)a * b; ea += (double)a * a; eb += (double)b * b;
+                    c += (double)a * b; eb += (double)b * b;
                 }
-                scoreJ[di] = c / Math.Sqrt(ea * eb + 1e-18);
-                if (scoreJ[di] > best) { best = scoreJ[di]; bi = di; }
+                RecordJump(di, ea, c, eb, ref best, ref bi);
             }
             double frac = 0;
             if (bi > 0 && bi < n - 1)
@@ -186,6 +232,14 @@ namespace NeoBuzz.Tune
             // a weak correlation (a transient, noise): keep the marks' spacing
             if (best < 0.5) return nominal;
             return sign * (j + bi - span + frac);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        void RecordJump(int di, double ea, double c, double eb, ref double best, ref int bi)
+        {
+            double sc = c / Math.Sqrt(ea * eb + 1e-18);
+            scoreJ[di] = sc;
+            if (sc > best) { best = sc; bi = di; }
         }
 
         // ------------------------------------------------------------------ PSOLA

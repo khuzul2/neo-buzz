@@ -142,10 +142,11 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void NoCardTitleCarriesACounterAndTheLaterCardsSayContinued()
+        public void FirstCardTitleIsTheSectionAndSplitCardsNumberTheirParts()
         {
-            Assert.That(DeviceCard.TitleOf("Osc A", 0), Is.EqualTo("Osc A"));
-            Assert.That(DeviceCard.TitleOf("Osc A", 3), Is.EqualTo("Osc A (continued)"));
+            Assert.That(DeviceCard.TitleOf("Osc A", 0, 4), Is.EqualTo("Osc A"));
+            Assert.That(DeviceCard.TitleOf("Osc A", 1, 4), Is.EqualTo("Osc A (2/4)"));
+            Assert.That(DeviceCard.TitleOf("Osc A", 3, 4), Is.EqualTo("Osc A (4/4)"));
             var m = Add("Dye Essence", "UX39 Titles");
             try
             {
@@ -154,8 +155,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(cards.Any(c => c.Count > 1), "Dye Essence has sections that split");
                 foreach (var c in cards)
                 {
-                    Assert.That(Regex.IsMatch(c.Title, @"\d+/\d+"), Is.False, c.Title + " has no counter");
-                    Assert.That(c.Title, Is.EqualTo(c.Index == 0 ? c.Section.Name : c.Section.Name + " (continued)"));
+                    Assert.That(c.Title, Is.EqualTo(c.Index == 0 ? c.Section.Name : $"{c.Section.Name} ({c.Index + 1}/{c.Count})"));
                 }
             }
             finally { Remove(m); }
@@ -164,7 +164,8 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 Assert.That(view.Cards.Shown.Any(s => s.Card.Index > 0), "docked at 280 a section splits");
-                foreach (var (card, _) in view.Cards.Shown) Assert.That(Regex.IsMatch(card.Title, @"\d+/\d+"), Is.False, card.Title);
+                foreach (var (card, _) in view.Cards.Shown)
+                    Assert.That(card.Title, Is.EqualTo(card.Index == 0 ? card.Section.Name : $"{card.Section.Name} ({card.Index + 1}/{card.Count})"));
             }
             finally { window.Close(); Remove(m); }
         }

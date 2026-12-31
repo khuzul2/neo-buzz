@@ -120,7 +120,7 @@ namespace ReBuzz.Studio.Tests
             window.Close();
         }
 
-        /// <summary>MX1: the same 40 tracks in the Detail panel's mixer, Compact docked and Full over the window, and the meters' tick.</summary>
+        /// <summary>MX1 / Option 7A: 40 tracks in the dedicated Full MixerWindow and the meters' tick.</summary>
         [AvaloniaTest]
         public void FortyTrackMixerFrameTimes()
         {
@@ -129,25 +129,21 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 window.ShowView("Machines");
-                using var target = new RenderTargetBitmap(new PixelSize(1440, 900));
-                window.Detail.ShowMixer();
-                Settle();
-                var mixer = window.Detail.MixerPage;
-                for (int round = 1; round <= 2; round++)
+                var mixerWin = ReBuzz.Studio.Views.Mixer.MixerWindow.Open(Studio.Host, window);
+                try
                 {
+                    using var target = new RenderTargetBitmap(new PixelSize(1440, 900));
                     Settle();
-                    lines.Add($"draw Detail > Mixer, Compact, {mixer.Strips.Count} strips (round {round}): {Median(30, () => { window.UpdateLayout(); target.Render(window); }):0.00} ms  (load {Load()})");
+                    var mixer = mixerWin.Mixer;
+                    for (int round = 1; round <= 2; round++)
+                    {
+                        Settle();
+                        lines.Add($"draw MixerWindow, Full, {mixer.Strips.Count} strips (round {round}): {Median(30, () => { mixerWin.UpdateLayout(); target.Render(mixerWin); }):0.00} ms  (load {Load()})");
+                    }
+                    lines.Add($"mixer poll + meters, Full: {Median(200, () => { mixer.Refresh(); mixer.RefreshMeters(); }):0.000} ms");
+                    lines.Add($"rebuild of the strips, Full: {Median(10, () => mixer.Rebuild(true)):0.00} ms");
                 }
-                lines.Add($"mixer poll + meters, Compact: {Median(200, () => { mixer.Refresh(); mixer.RefreshMeters(); }):0.000} ms");
-                window.Detail.ShowMixer(maximise: true);
-                Settle();
-                for (int round = 1; round <= 2; round++)
-                {
-                    Settle();
-                    lines.Add($"draw Detail > Mixer, Full, {mixer.Strips.Count} strips (round {round}): {Median(30, () => { window.UpdateLayout(); target.Render(window); }):0.00} ms  (load {Load()})");
-                }
-                lines.Add($"mixer poll + meters, Full: {Median(200, () => { mixer.Refresh(); mixer.RefreshMeters(); }):0.000} ms");
-                lines.Add($"rebuild of the strips, Full: {Median(10, () => mixer.Rebuild(true)):0.00} ms");
+                finally { mixerWin.Close(); }
             }
             finally { Finish(window); }
             foreach (var l in lines) TestContext.Out.WriteLine("[ux-measure] " + l);

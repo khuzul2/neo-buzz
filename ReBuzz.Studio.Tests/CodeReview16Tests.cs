@@ -261,7 +261,7 @@ namespace ReBuzz.Studio.Tests
             var m = Add("Neo Verb", null, "CR16 Split Probe");
             try
             {
-                var split = m.ManagedMachine.GetType().BaseType!.GetMethod("Split", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!;
+                var split = m.ManagedMachine.GetType().BaseType!.GetMethod("Split", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public, null, new[] { typeof(Sample[]), typeof(float[]), typeof(float[]), typeof(int) }, null)!;
                 const int N = 4096;
                 var rng = new Random(16);
                 var input = new Sample[N];

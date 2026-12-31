@@ -286,7 +286,41 @@ namespace NeoBuzz.Editor
             base.OnDetachedFromVisualTree(e);
             Detach();
         }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property != IsVisibleProperty) return;
+            if (IsVisible)
+            {
+                if (attached && shown) poll.Start();
+            }
+            else
+            {
+                StopAllNotes();
+                poll.Stop();
+            }
+        }
+
+        protected override void OnLostFocus(FocusChangedEventArgs e)
+        {
+            base.OnLostFocus(e);
+            if (!IsKeyboardFocusWithin) StopAllNotes();
+        }
+
+        protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+        {
+            base.OnPointerCaptureLost(e);
+            StopAllNotes();
+        }
 #endif
+
+        /// <summary>Ends every note held by this keyboard (pointer or keyboard) and resets the visual key state.</summary>
+        public void StopAllNotes()
+        {
+            player.AllOff();
+            keys.Released();
+        }
 
         void Attach()
         {
@@ -299,6 +333,7 @@ namespace NeoBuzz.Editor
             NoteNames.Changed += NamingChanged;
 #if AVALONIA
             window = TopLevel.GetTopLevel(this) as Window;
+            if (window != null) window.PropertyChanged += WindowPropertyChanged;
 #else
             window = Window.GetWindow(this);
 #endif
@@ -329,15 +364,28 @@ namespace NeoBuzz.Editor
             if (general != null) general.PropertyChanged -= GeneralChanged;
             NoteNames.Changed -= NamingChanged;
             general = null;
-            if (window != null) window.Deactivated -= WindowDeactivated;
+            if (window != null)
+            {
+                window.Deactivated -= WindowDeactivated;
+#if AVALONIA
+                window.PropertyChanged -= WindowPropertyChanged;
+#endif
+            }
             window = null;
         }
+
+#if AVALONIA
+        void WindowPropertyChanged(object sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == WindowBase.IsActiveProperty && window is { IsActive: false })
+                StopAllNotes();
+        }
+#endif
 
         void WindowDeactivated(object sender, EventArgs e)
         {
             // Losing focus ends every note (the release would go to another window).
-            player.AllOff();
-            keys.Released();
+            StopAllNotes();
         }
 
         void GearChanged(string gear)
@@ -636,11 +684,12 @@ namespace NeoBuzz.Editor
             owner.ShowReadout(-1, 0);
         }
 
-        /// <summary>Whatever the pointer held ends (capture lost, focus gone, the range moved, hidden).</summary>
+        /// <summary>Whatever the pointer or keyboard held ends (capture lost, focus gone, the range moved, hidden).</summary>
         internal void LetGo()
         {
             pressing = false;
             if (current >= 0) Play(-1, 0);
+            if (owner.Player.Keys.Count > 0) owner.StopAllNotes();
         }
 
         /// <summary>The player let go of everything: nothing is held by the pointer.</summary>
@@ -1148,19 +1197,45 @@ namespace NeoBuzz.Editor
             e.Handled = true;
         }
 
-        /// <summary>The keys showed or hid: a window that doesn't size to its content grows or shrinks by them.</summary>
+        /// <summary>The keys showed or hid: a window that doesn't size to its content grows or shrinks to hold content + keyboard, clamped to MaxHeight.</summary>
         void Grow(double delta)
         {
 #if AVALONIA
             var w = TopLevel.GetTopLevel(this) as Window;
             if (w == null || (w.SizeToContent & SizeToContent.Height) != 0) return;
-            double height = double.IsNaN(w.Height) ? w.Bounds.Height : w.Height;
-            w.Height = Math.Max(KeyboardLayout.BarHeight, height + delta);
+            double current = double.IsNaN(w.Height) ? w.Bounds.Height : w.Height;
+            double maxH = double.IsFinite(w.MaxHeight) && w.MaxHeight > 0 ? w.MaxHeight : double.PositiveInfinity;
+            double target = current + delta;
+            if (Top is ScrollViewer sv)
+            {
+                double contentH = Math.Max(sv.Extent.Height, content.DesiredSize.Height);
+                if (contentH > 0)
+                {
+                    double desired = contentH + (Keyboard?.ExtraHeight ?? 0);
+                    if (delta < 0 && desired >= current - 1)
+                        target = Math.Min(maxH, desired);
+                    else
+                        target = Math.Min(maxH, Math.Max(KeyboardLayout.BarHeight, target));
+                }
+            }
+            w.Height = Math.Min(maxH, Math.Max(KeyboardLayout.BarHeight, target));
 #else
             var w = Window.GetWindow(this);
             if (w == null || w.SizeToContent == SizeToContent.Height || w.SizeToContent == SizeToContent.WidthAndHeight) return;
-            double height = double.IsNaN(w.Height) ? w.ActualHeight : w.Height;
-            w.Height = Math.Max(KeyboardLayout.BarHeight, height + delta);
+            double current = double.IsNaN(w.Height) ? w.ActualHeight : w.Height;
+            double maxH = double.IsFinite(w.MaxHeight) && w.MaxHeight > 0 ? w.MaxHeight : double.PositiveInfinity;
+            double target = current + delta;
+            if (Top is ScrollViewer sv)
+            {
+                double contentH = Math.Max(sv.ExtentHeight, content.DesiredSize.Height);
+                if (contentH > 0)
+                {
+                    double desired = contentH + (Keyboard?.ExtraHeight ?? 0);
+                    if (delta < 0 && desired >= current - 1)
+                        target = Math.Min(maxH, desired);
+                }
+            }
+            w.Height = Math.Min(maxH, Math.Max(KeyboardLayout.BarHeight, target));
 #endif
         }
     }

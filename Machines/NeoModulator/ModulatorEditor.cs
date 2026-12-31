@@ -105,10 +105,21 @@ namespace NeoBuzz.Modulator
             items.AddRange(machines.Select(m => m.Name));
             PickerPopup.Show(owner, 0, 0, items, i =>
             {
-                mod.ListenMachine = i == 0 ? "" : machines[i - 1].Name;
-                listenButton.Text = ListenText();
-                listenButton.InvalidateVisual();
+                BeginGesture();
+                try
+                {
+                    mod.ListenMachine = i == 0 ? "" : machines[i - 1].Name;
+                    RefreshListenUi();
+                }
+                finally { EndGesture(); }
             }, items.Count > 12);
+        }
+
+        void RefreshListenUi()
+        {
+            if (listenButton == null) return;
+            listenButton.Text = ListenText();
+            listenButton.InvalidateVisual();
         }
 
         // ------------------------------------------------------------------ IModTargetHost
@@ -162,36 +173,190 @@ namespace NeoBuzz.Modulator
             }
             PickerPopup.Show(tableView, x, y, choices.Select(c => c.Label).ToList(), i =>
             {
-                var (parameter, track, _) = choices[i];
-                var old = slot >= 0 ? Rows.FirstOrDefault(r => r.Slot == slot) : null;
-                var info = old ?? new ModulationInfo { Bipolar = mod.Kind == "LFO" };
-                string refusal = mod.SetTarget(slot, machine, parameter, track, info, out _);
-                if (refusal != null) System.Diagnostics.Debug.WriteLine("Neo modulator: " + refusal);
-                rowsAt = long.MinValue;
+                BeginGesture();
+                try
+                {
+                    var (parameter, track, _) = choices[i];
+                    var old = slot >= 0 ? Rows.FirstOrDefault(r => r.Slot == slot) : null;
+                    var info = old ?? new ModulationInfo { Bipolar = mod.Kind == "LFO" };
+                    string refusal = mod.SetTarget(slot, machine, parameter, track, info, out _);
+                    if (refusal != null) System.Diagnostics.Debug.WriteLine("Neo modulator: " + refusal);
+                    rowsAt = long.MinValue;
+                    tableView?.InvalidateVisual();
+                }
+                finally { EndGesture(); }
             }, true);
         }
 
         public void Edit(int slot, Action<ModulationInfo> change)
         {
+            rowsAt = long.MinValue;
             var row = Rows.FirstOrDefault(r => r.Slot == slot);
             if (row == null || mod == null) return;
-            var copy = new ModulationInfo
+            bool single = gestureDepth == 0;
+            if (single) BeginGesture();
+            try
             {
-                Slot = row.Slot, Depth = row.Depth, Bipolar = row.Bipolar, Curve = row.Curve, RangeMin = row.RangeMin, RangeMax = row.RangeMax,
-                Min = row.Min, Max = row.Max, SafeMin = row.SafeMin, SafeMax = row.SafeMax,
-            };
-            change(copy);
-            mod.EditTarget(slot, copy);
-            rowsAt = long.MinValue;
+                var copy = CloneRow(row);
+                change(copy);
+                mod.EditTarget(slot, copy);
+                rowsAt = long.MinValue;
+                tableView?.InvalidateVisual();
+            }
+            finally
+            {
+                if (single) EndGesture();
+            }
         }
 
         public void Remove(int slot)
         {
-            mod?.RemoveTarget(slot);
-            rowsAt = long.MinValue;
+            if (mod == null) return;
+            BeginGesture();
+            try
+            {
+                mod.RemoveTarget(slot);
+                rowsAt = long.MinValue;
+                tableView?.InvalidateVisual();
+            }
+            finally { EndGesture(); }
         }
 
-        public void BeginGesture() { }
-        public void EndGesture() { }
+        int gestureDepth;
+        ModSnapshot gestureBefore;
+
+        public void BeginGesture()
+        {
+            if (gestureDepth++ == 0) gestureBefore = CaptureSnapshot();
+        }
+
+        public void EndGesture()
+        {
+            if (gestureDepth == 0) return;
+            if (--gestureDepth > 0) return;
+            var before = gestureBefore;
+            gestureBefore = null;
+            var after = CaptureSnapshot();
+            if (before == null || after == null || before.SameAs(after)) return;
+            context?.Machine?.Graph?.Do(new ModTargetsAction(context.Machine, this, before, after));
+        }
+
+        static ModulationInfo CloneRow(ModulationInfo row) => new ModulationInfo
+        {
+            Slot = row.Slot, Machine = row.Machine, Param = row.Param, ParamIndex = row.ParamIndex,
+            Track = row.Track, IsTrack = row.IsTrack, Depth = row.Depth, Bipolar = row.Bipolar,
+            Curve = row.Curve, RangeMin = row.RangeMin, RangeMax = row.RangeMax,
+            Min = row.Min, Max = row.Max, SafeMin = row.SafeMin, SafeMax = row.SafeMax,
+        };
+
+        ModSnapshot CaptureSnapshot()
+        {
+            if (mod == null) return null;
+            try
+            {
+                return new ModSnapshot(mod.ListenMachine ?? "", mod.Targets.Select(CloneRow).OrderBy(r => r.Slot).ToArray());
+            }
+            catch (Exception) { return null; }
+        }
+
+        sealed class ModSnapshot
+        {
+            public readonly string ListenMachine;
+            public readonly ModulationInfo[] Rows;
+
+            public ModSnapshot(string listenMachine, ModulationInfo[] rows)
+            {
+                ListenMachine = listenMachine ?? "";
+                Rows = rows ?? Array.Empty<ModulationInfo>();
+            }
+
+            public bool SameAs(ModSnapshot other)
+            {
+                if (other == null || ListenMachine != other.ListenMachine || Rows.Length != other.Rows.Length) return false;
+                for (int i = 0; i < Rows.Length; i++)
+                {
+                    var a = Rows[i]; var b = other.Rows[i];
+                    if (a.Slot != b.Slot || a.Machine != b.Machine || a.Param != b.Param || a.ParamIndex != b.ParamIndex
+                        || a.IsTrack != b.IsTrack || a.Track != b.Track || a.Depth != b.Depth || a.Bipolar != b.Bipolar
+                        || a.Curve != b.Curve || a.RangeMin != b.RangeMin || a.RangeMax != b.RangeMax) return false;
+                }
+                return true;
+            }
+        }
+
+        [BuzzGUI.Common.HistoryName("Edit modulation")]
+        sealed class ModTargetsAction : IAction
+        {
+            readonly IMachine hostMachine;
+            readonly IMachineGraph graph;
+            readonly string hostName;
+            readonly WeakReference<ModulatorEditor> editorRef;
+            readonly ModSnapshot before, after;
+            bool skipFirstDo = true;
+
+            public ModTargetsAction(IMachine hostMachine, ModulatorEditor editor, ModSnapshot before, ModSnapshot after)
+            {
+                this.hostMachine = hostMachine;
+                graph = hostMachine.Graph;
+                hostName = hostMachine.Name;
+                editorRef = new WeakReference<ModulatorEditor>(editor);
+                this.before = before;
+                this.after = after;
+            }
+
+            public void Do()
+            {
+                if (skipFirstDo) { skipFirstDo = false; return; }
+                Apply(after);
+            }
+
+            public void Undo() => Apply(before);
+
+            void Apply(ModSnapshot snap)
+            {
+                var machines = graph?.Machines;
+                var owner = machines == null || machines.Contains(hostMachine)
+                    ? hostMachine
+                    : machines.FirstOrDefault(m => m.Name == hostName);
+                if (owner?.ManagedMachine is not IModulator targetMod) return;
+                if ((targetMod.ListenMachine ?? "") != snap.ListenMachine)
+                    targetMod.ListenMachine = snap.ListenMachine;
+                var current = targetMod.Targets.ToDictionary(r => r.Slot);
+                var wanted = snap.Rows.ToDictionary(r => r.Slot);
+                for (int slot = 0; slot < 8; slot++)
+                {
+                    if (!wanted.TryGetValue(slot, out var row))
+                    {
+                        if (current.ContainsKey(slot)) targetMod.RemoveTarget(slot);
+                        continue;
+                    }
+                    if (current.TryGetValue(slot, out var cur) && cur.Machine == row.Machine && cur.Param == row.Param && cur.ParamIndex == row.ParamIndex && cur.IsTrack == row.IsTrack && cur.Track == row.Track)
+                    {
+                        targetMod.EditTarget(slot, row);
+                        continue;
+                    }
+                    if (current.ContainsKey(slot)) targetMod.RemoveTarget(slot);
+                    var targetMachine = machines?.FirstOrDefault(m => m.Name == row.Machine && !ReferenceEquals(m, owner));
+                    if (targetMachine == null) continue;
+                    var groupType = row.IsTrack ? ParameterGroupType.Track : ParameterGroupType.Global;
+                    var group = targetMachine.ParameterGroups.FirstOrDefault(g => g.Type == groupType);
+                    IParameter param = null;
+                    if (group != null)
+                    {
+                        if (row.ParamIndex >= 0 && row.ParamIndex < group.Parameters.Count && group.Parameters[row.ParamIndex].Name == row.Param)
+                            param = group.Parameters[row.ParamIndex];
+                        else
+                            param = group.Parameters.FirstOrDefault(p => p.Name == row.Param);
+                    }
+                    if (param != null) targetMod.SetTarget(slot, targetMachine, param, row.Track, row, out _);
+                }
+                if (editorRef.TryGetTarget(out var ed))
+                {
+                    ed.rowsAt = long.MinValue;
+                    ed.RefreshListenUi();
+                    ed.tableView?.InvalidateVisual();
+                }
+            }
+        }
     }
 }

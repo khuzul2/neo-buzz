@@ -209,7 +209,7 @@ namespace ReBuzz.Core
         {
             // CU3: what the song file gave the editor (its stamp is the store's, a derived blob), else what the editor holds now.
             if (machine.EditorMachine != null) return machine.EditorMachine.LoadedEditorData ?? machine.ClipEditorData;
-            return machine.PlaceholderEditor?.Data;
+            return machine.LoadedEditorData ?? machine.PlaceholderEditor?.Data;
         }
 
         /// <summary>

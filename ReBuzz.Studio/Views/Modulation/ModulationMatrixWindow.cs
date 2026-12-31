@@ -17,6 +17,7 @@ using Avalonia.Threading;
 using BuzzGUI.Interfaces;
 using ReBuzz.Agent;
 using ReBuzz.Core;
+using ReBuzz.FileOps;
 using ReBuzz.Studio.Shell;
 using ReBuzz.Studio.Shell.Design;
 
@@ -26,6 +27,7 @@ namespace ReBuzz.Studio.Views.Modulation
 
     internal sealed class ModulationMatrixWindow : Window
     {
+        public const string PlacementName = "ModulationMatrix";
         static ModulationMatrixWindow current;
 
         readonly ComboBox source = new ComboBox { MinWidth = 120 };
@@ -45,6 +47,13 @@ namespace ReBuzz.Studio.Views.Modulation
         string signature = "\0";
         bool filling;
         readonly Action refresh;
+        readonly Action onReset;
+        readonly Action<string> onOpenFile;
+        readonly Action<FileEventType, string, object> onFileEvent;
+        readonly Action<IMachine> onMachineChanged;
+        ReBuzzCore subscribedCore;
+        ISong subscribedSong;
+        ReBuzz.Core.Session.SessionLayout subscribedLayout;
 
         /// <summary>Opens the matrix (or brings it to the front), the given source chosen for "+ Add".</summary>
         public static ModulationMatrixWindow Open(IModulator preselect = null, Window owner = null)
@@ -73,6 +82,8 @@ namespace ReBuzz.Studio.Views.Modulation
             MinHeight = 300;
             Background = StudioTokens.SurfaceViewBrush;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            if (StudioHost.Current?.Registry is { } registry) WindowBounds.Restore(this, registry, PlacementName);
+            WindowBounds.KeepOnScreen(this);
             AutomationProperties.SetName(this, "Modulation Matrix");
 
             AutomationProperties.SetName(source, "Source");
@@ -124,8 +135,80 @@ namespace ReBuzz.Studio.Views.Modulation
             KeyDown += (s, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
 
             refresh = () => Dispatcher.UIThread.Post(Refill);
-            Opened += (s, e) => { ModulationBoard.Changed += refresh; Refill(); FillSources(); };
-            Closed += (s, e) => ModulationBoard.Changed -= refresh;
+            onReset = () => Dispatcher.UIThread.Post(OnSongChanged, DispatcherPriority.Background);
+            onOpenFile = _ => Dispatcher.UIThread.Post(OnSongChanged, DispatcherPriority.Background);
+            onFileEvent = (type, _, _) =>
+            {
+                if (type is FileEventType.Open or FileEventType.Close)
+                    Dispatcher.UIThread.Post(OnSongChanged, DispatcherPriority.Background);
+            };
+            onMachineChanged = _ => Dispatcher.UIThread.Post(() =>
+            {
+                if (!IsVisible) return;
+                signature = "\0";
+                Refill();
+            });
+            Opened += (s, e) =>
+            {
+                ModulationBoard.Changed += refresh;
+                BindEngine();
+                signature = "\0";
+                Refill();
+            };
+            Closed += (s, e) =>
+            {
+                ModulationBoard.Changed -= refresh;
+                UnbindEngine();
+            };
+        }
+
+        void BindEngine()
+        {
+            UnbindEngine();
+            subscribedCore = Core;
+            if (subscribedCore == null) return;
+            subscribedCore.OpenFile += onOpenFile;
+            subscribedCore.FileEvent += onFileEvent;
+            subscribedLayout = subscribedCore.SessionLayout;
+            if (subscribedLayout != null) subscribedLayout.Resetting += onReset;
+            subscribedSong = subscribedCore.Song;
+            if (subscribedSong != null)
+            {
+                subscribedSong.MachineAdded += onMachineChanged;
+                subscribedSong.MachineRemoved += onMachineChanged;
+            }
+        }
+
+        void UnbindEngine()
+        {
+            if (subscribedSong != null)
+            {
+                subscribedSong.MachineAdded -= onMachineChanged;
+                subscribedSong.MachineRemoved -= onMachineChanged;
+                subscribedSong = null;
+            }
+            if (subscribedLayout != null) { subscribedLayout.Resetting -= onReset; subscribedLayout = null; }
+            if (subscribedCore != null)
+            {
+                subscribedCore.OpenFile -= onOpenFile;
+                subscribedCore.FileEvent -= onFileEvent;
+                subscribedCore = null;
+            }
+        }
+
+        void OnSongChanged()
+        {
+            if (!IsVisible) return;
+            if (subscribedSong != Core?.Song) BindEngine();
+            Say("");
+            signature = "\0";
+            Refill();
+        }
+
+        protected override void OnClosing(WindowClosingEventArgs e)
+        {
+            base.OnClosing(e);
+            if (!e.Cancel && StudioHost.Current?.Registry is { } registry) WindowBounds.Save(this, registry, PlacementName);
         }
 
         static ColumnDefinitions Columns => new ColumnDefinitions("140,140,*,110,90,80");
@@ -150,11 +233,11 @@ namespace ReBuzz.Studio.Views.Modulation
             int at = keep == null ? -1 : sources.IndexOf(keep);
             source.SelectedIndex = at >= 0 ? at : sources.Count > 0 ? 0 : -1;
 
-            var graph = sources.FirstOrDefault()?.Machine?.Graph;
+            var graph = sources.FirstOrDefault()?.Machine?.Graph ?? Core?.Song;
             var chosen = SelectedSource;
             string keepMachine = SelectedMachine?.Name;
             machines = (graph?.Machines ?? Enumerable.Empty<IMachine>())
-                .Where(m => !ReferenceEquals(m, chosen?.Machine) && ModulationBoard.Of(m) == null)
+                .Where(m => m != null && !ReferenceEquals(m, chosen?.Machine) && ModulationBoard.Of(m) == null)
                 .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
             machine.ItemsSource = machines.Select(m => m.Name).ToList();
             int mi = keepMachine == null ? -1 : machines.FindIndex(m => m.Name == keepMachine);

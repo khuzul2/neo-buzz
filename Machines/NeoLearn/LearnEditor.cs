@@ -44,13 +44,31 @@ namespace NeoBuzz.Learn
             LearnPictureGraph.Draw(g, r, scope, scopeCount, cutoff, reso, handle, dragging, accent);
         }
 
+        /// <summary>Optional machine-specific header controls (e.g. Load WAV… or Granular's Source picker), placed at the right of the header bar.</summary>
+        protected virtual UIElement BuildHeaderExtra(EditorContext ctx) => null;
+
+        static UIElement BuildDeckControl(EditorContext ctx, int index)
+        {
+            var def = ctx.Table[index];
+            if (def.Kind == MapKind.Enum && def.Names is { Length: > 0 })
+            {
+                UIElement ctrl = def.Names.Length <= 2
+                    ? new ParamChoice(ctx, index)
+                    : new ParamDropdown(ctx, index, width: 88);
+                return Layout.Column(Layout.Gap(1, 14), ctrl);
+            }
+            return new ParamKnob(ctx, index, diameter: 50);
+        }
+
         internal override UIElement BuildBody(EditorContext ctx)
         {
             var host = HostOf(ctx);
             var accent = Accent;
 
             // Header zone.
-            var header = new GraphView(BodyWidth, 22, (g, r) => DrawHeader(g, r, host, accent, Category), animate: true) { Stretch = true };
+            var extra = BuildHeaderExtra(ctx);
+            var header = new GraphView(extra != null ? BodyWidth - 260 : BodyWidth, 22, (g, r) => DrawHeader(g, r, host, accent, Category), animate: true) { Stretch = true };
+            UIElement headerRow = extra != null ? Layout.Row(header, Layout.Gap(6), extra) : header;
 
             // Picture zone.
             var target = new PadTarget(ctx, PadX, PadY);
@@ -70,18 +88,20 @@ namespace NeoBuzz.Learn
             var global = new UIElement[6];
             for (int i = 0; i < 6; i++)
             {
-                core[i] = new ParamKnob(ctx, i, diameter: 50);
-                global[i] = new ParamKnob(ctx, 6 + i, diameter: 50);
+                core[i] = BuildDeckControl(ctx, i);
+                global[i] = BuildDeckControl(ctx, 6 + i);
             }
+            var coreRow = Layout.Row(core);
+            coreRow.Spacing = 4;
             var deck = Layout.Row(
-                new Section("Core", accent, Layout.Row(core)) { Stretch = true },
+                new Section("Core", accent, coreRow) { Stretch = true },
                 new Section("Global", accent, Layout.Row(global)) { Stretch = true });
 
             // Explain strip.
             var strip = new ExplainStrip(ctx, BodyWidth) { Stretch = true };
 
             // Layout.Rows (UX62): the picture, the deck and the strip are as wide as the widest, the picture and the strip fill their panels.
-            return Layout.Rows(header, new Section("Picture", accent, picture), deck, new Section("Explain", accent, strip));
+            return Layout.Rows(headerRow, new Section("Picture", accent, picture), deck, new Section("Explain", accent, strip));
         }
 
         static void DrawHeader(INeoCanvas g, NeoRect r, LearnHost host, NeoColor accent, string category)

@@ -24,26 +24,38 @@ namespace ReBuzz.Studio.Shell
 
         MainWindow Main => MainWindow.OpenWindows.LastOrDefault() ?? throw new ToolError("The studio window isn't open.");
 
-        public bool Recording => studio.Core is { } c && (c.Recording || c.SessionLayout?.IsSessionRecording == true);
+        public bool Recording => studio.Core is { } c && (c.Recording || c.SessionLayout?.IsSessionRecording == true || c.Arrangement?.Takes.IsRecording == true);
 
         public ViewState State()
         {
             var w = Main;
             var sel = StudioSelection.For(Core);
             var browser = w.Browser;
-            var inspector = w.Inspector;
             var detail = w.Detail;
+            bool notesOpen = Views.Notes.SongNotesWindow.IsOpenNow;
+            bool historyOpen = Views.Inspector.HistoryWindow.IsOpenNow;
+            bool clipPropsOpen = detail?.IsOpen == true && detail.IsClipPropertiesVisible;
+            bool inspectorCompatOpen = notesOpen || historyOpen || clipPropsOpen;
+            string inspectorCompatTab = notesOpen ? "Song" : historyOpen ? "History" : "Selection";
+            double inspectorCompatWidth = notesOpen
+                ? Views.Notes.SongNotesWindow.Current?.Bounds.Width ?? 0
+                : historyOpen
+                    ? Views.Inspector.HistoryWindow.Current?.Bounds.Width ?? 0
+                    : clipPropsOpen
+                        ? Views.Session.SessionView.ClipPanel.DetailWidth
+                        : 0;
+            string detailPage = detail?.IsDevice == true ? "device" : detail?.IsAudio == true ? "audio" : "piano_roll";
             return new ViewState(
                 View: (w.Tabs.SelectedItem as TabItem)?.Header as string ?? "",
                 BrowserOpen: browser?.IsOpen == true,
                 BrowserWidth: browser?.PanelWidth ?? 0,
-                InspectorOpen: inspector?.IsOpen == true,
-                InspectorWidth: inspector?.PanelWidth ?? 0,
-                InspectorTab: inspector?.CurrentTab ?? "Selection",
+                InspectorOpen: inspectorCompatOpen,
+                InspectorWidth: inspectorCompatWidth,
+                InspectorTab: inspectorCompatTab,
                 DetailOpen: detail?.IsOpen == true,
                 DetailHeight: detail?.PanelHeight ?? 0,
                 DetailMaximised: detail?.IsMaximised == true,
-                DetailPage: detail?.IsPianoRoll == true ? "piano_roll" : "tracker",
+                DetailPage: detailPage,
                 Machine: sel.Machine?.Name,
                 Clip: sel.Clip?.Name,
                 Scene: sel.Scene,
@@ -72,13 +84,18 @@ namespace ReBuzz.Studio.Shell
             throw new ToolError($"{machine.Name} has no clip \"{name}\"." + (near.Count > 0 ? $" Did you mean \"{near[0]}\"?" : "") + $" clip_list(machine=\"{machine.Name}\") lists them.");
         }
 
-        public void ShowClip(string machine, string clip, bool pianoRoll)
+        public void ShowClip(string machine, string clip)
         {
             var p = Clip(Machine(machine), clip);
             var w = Main;
+            StudioSelection.For(Core).Set(p.Machine, p, this);
+            if (Core.SessionLayout?.IsAudioClip(p) == true)
+            {
+                w.ShowAudioPage();
+                return;
+            }
             ClipView.Edit(p);
-            if (pianoRoll) w.ShowPianoRoll();
-            else w.ShowView("Clip");
+            w.ShowPianoRoll();
         }
 
         public bool OpenMachineWindow(string machine, string window)
@@ -121,12 +138,43 @@ namespace ReBuzz.Studio.Shell
                     else if (open == false) b.Close();
                     if (size != null) b.PanelWidth = size.Value;
                     break;
+                case "notes":
+                    if (open == false) Views.Notes.SongNotesWindow.Current?.Close();
+                    else w.ShowSongNotes();
+                    break;
+                case "history":
+                    if (open == false) Views.Inspector.HistoryWindow.Current?.Close();
+                    else w.ShowHistory();
+                    break;
+                case "mixer":
+                    if (open == false) Views.Mixer.MixerWindow.Current?.Close();
+                    else w.ShowMixer();
+                    break;
                 case "inspector":
-                    if (w.Inspector is not { } i) throw new ToolError("The inspector isn't ready yet.");
-                    if (tab != null) i.ShowTab(tab);
-                    else if (open == true) i.Open();
-                    if (open == false) i.Close();
-                    if (size != null) i.PanelWidth = size.Value;
+                    if (string.Equals(tab, "Song", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (open == false) Views.Notes.SongNotesWindow.Current?.Close();
+                        else w.ShowSongNotes();
+                    }
+                    else if (string.Equals(tab, "History", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (open == false) Views.Inspector.HistoryWindow.Current?.Close();
+                        else w.ShowHistory();
+                    }
+                    else if (open == false)
+                    {
+                        Views.Notes.SongNotesWindow.Current?.Close();
+                        Views.Inspector.HistoryWindow.Current?.Close();
+                        if (w.Detail != null && w.Detail.IsClipPropertiesVisible) w.Detail.IsClipPropertiesCollapsed = true;
+                    }
+                    else
+                    {
+                        var sel = StudioSelection.For(Core);
+                        if (sel.FromSession || (w.Tabs.SelectedItem as TabItem)?.Header as string == "Session")
+                            w.OpenSessionClipView();
+                        else
+                            w.ShowDevice();
+                    }
                     break;
                 default:
                     if (w.Detail is not { } d) throw new ToolError("The detail panel isn't ready yet.");

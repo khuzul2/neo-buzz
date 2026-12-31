@@ -190,7 +190,7 @@ namespace ReBuzz.Audio
                 int reminingBuffer = count;
                 workBufferOffset = offset;
 
-                while (reminingBuffer > 0)
+                while (reminingBuffer >= 2)
                 {   
                     int framesToProcess = Math.Min(reminingBuffer / 2, 256);
 
@@ -249,13 +249,22 @@ namespace ReBuzz.Audio
                     }
 
                     // Ensure we don't go over subtick
-                    if (engineSettings.SubTickTiming && 
-                        subTickInfo.PosInSubTick + framesToProcess > subTickInfo.SamplesPerSubTick)
+                    if (engineSettings.SubTickTiming)
                     {
-                        // Make sure tick will be zero
-                        framesToProcess = subTickInfo.SamplesPerSubTick - subTickInfo.PosInSubTick;
-                        if (framesToProcess < 0)
-                            return 0;
+                        if (subTickInfo.SamplesPerSubTick <= 0)
+                            subTickInfo.SamplesPerSubTick = Math.Max(1, masterInfo.SamplesPerTick);
+                        if (subTickInfo.PosInSubTick + framesToProcess > subTickInfo.SamplesPerSubTick)
+                        {
+                            framesToProcess = subTickInfo.SamplesPerSubTick - subTickInfo.PosInSubTick;
+                            if (framesToProcess <= 0)
+                            {
+                                // Mirror tick-boundary recovery: a tempo/TPB increase shortened SamplesPerSubTick
+                                // under PosInSubTick. Never return 0 mid-buffer (which left already-rendered chunks
+                                // unscaled at ±32768f) or spin on 0 frames; end the subtick and continue.
+                                EndSubTick();
+                                continue;
+                            }
+                        }
                     }
 
                     // Fork (FU2b): a block ends where a note on an exact sample starts, so the next one begins on it.
@@ -337,10 +346,7 @@ namespace ReBuzz.Audio
                     masterInfo.PosInTick += framesToProcess;
 
                     if (subTickInfo.PosInSubTick >= subTickInfo.SamplesPerSubTick)
-                    {
-                        subTickInfo.PosInSubTick = 0;
-                        subTickInfo.CurrentSubTick++;
-                    }
+                        EndSubTick();
 
                     if (masterInfo.PosInTick >= masterInfo.SamplesPerTick)
                         EndTick(sync);
@@ -354,6 +360,9 @@ namespace ReBuzz.Audio
                     unchecked { ReBuzzCore.GlobalState.AudioFrame += framesToProcess; }
                     sync.OnFrames(framesToProcess);
                 }
+
+                if (reminingBuffer == 1)
+                    buffer[workBufferOffset] = 0f;
 
                 float audioOutMul = 1 / 32768.0f;
                 // Vectorised scale to audio output range. Each lane computes the identical
@@ -395,6 +404,13 @@ namespace ReBuzz.Audio
             }
         }
 
+        void EndSubTick()
+        {
+            var subTickInfo = ReBuzzCore.subTickInfo;
+            subTickInfo.PosInSubTick = 0;
+            subTickInfo.CurrentSubTick++;
+        }
+
         /// <summary>
         /// Audio thread, AudioLock held: the tick ends. The position goes back to 0, the subtick counter too, the song
         /// position moves on and the session clock ticks (a start following a clock waits for the tick that ends on its bar line).
@@ -404,8 +420,11 @@ namespace ReBuzz.Audio
             var masterInfo = ReBuzzCore.masterInfo;
             masterInfo.PosInTick = 0;
 
-            // Reset subtick counter at tick boundary
-            ReBuzzCore.subTickInfo.CurrentSubTick = 0;
+            // Reset subtick phase and remainder counter at tick boundary so subticks stay phase-aligned to tick downbeats.
+            var subTickInfo = ReBuzzCore.subTickInfo;
+            subTickInfo.CurrentSubTick = 0;
+            subTickInfo.PosInSubTick = 0;
+            subTickInfo.SubTickReminderCounter = 0;
 
             // Advance song position (Buzz behavior). Fork (0.8): a start following
             // a clock waits for the tick that ends on its bar line.
@@ -487,7 +506,7 @@ namespace ReBuzz.Audio
             {
                 var subTickRemainder = masterInfo.SamplesPerTick % subTickInfo.SubTicksPerTick;
 
-                subTickInfo.SamplesPerSubTick = (int)subTickInfo.AverageSamplesPerSubTick;
+                subTickInfo.SamplesPerSubTick = Math.Max(1, (int)subTickInfo.AverageSamplesPerSubTick);
                 subTickInfo.SubTickReminderCounter += subTickRemainder;
 
                 if (subTickInfo.SubTickReminderCounter >= subTickInfo.SubTicksPerTick)
@@ -546,7 +565,8 @@ namespace ReBuzz.Audio
                 var song = buzzCore.SongCore;
                 var session = buzzCore.SessionCore;
                 int songPlayPosition = song.PlayPosition;
-                int posInTickOffset = masterInfo.PosInTick * ClipEvent.TimeBase / masterInfo.SamplesPerTick;
+                int spt = Math.Max(1, masterInfo.SamplesPerTick);
+                int posInTickOffset = (int)((long)masterInfo.PosInTick * ClipEvent.TimeBase / spt);
                 var sequences = buzzCore.SongCore.SequencesList;
 
                 // Session View (fork): a launched clip plays from where it was launched (not
@@ -561,7 +581,8 @@ namespace ReBuzz.Audio
                     int clipTick = session.GetClipPosition(seq);
                     if (clipTick >= 0)
                     {
-                        clip.PlayPosition = clipTick * ClipEvent.TimeBase + posInTickOffset;
+                        long sessionPos = (long)clipTick * ClipEvent.TimeBase + posInTickOffset;
+                        clip.PlayPosition = sessionPos > int.MaxValue ? int.MaxValue : (int)sessionPos;
                         clip.SessionTrack = seq;
                         AddActiveClip(clip);
                     }
@@ -602,16 +623,16 @@ namespace ReBuzz.Audio
                                 // Hack. Clip editor needs to get adjusted position if play position moved by user or control machine
                                 if (song.AdjustPositionOnTick && masterInfo.PosInTick == 0)
                                 {
-                                    newClipPos = startTick * timeBase +
-                                        (ReBuzzCore.masterInfo.PosInTick - 1) * timeBase / masterInfo.SamplesPerTick;
+                                    long rawPos = (long)startTick * timeBase +
+                                        (long)(ReBuzzCore.masterInfo.PosInTick - 1) * timeBase / spt;
 
-                                    if (newClipPos < 0)
-                                        newClipPos = int.MinValue;
+                                    newClipPos = rawPos < 0 ? int.MinValue : (rawPos > int.MaxValue ? int.MaxValue : (int)rawPos);
                                 }
                                 else
                                 {
-                                    newClipPos = startTick * timeBase +
-                                        (masterInfo.PosInTick * timeBase / masterInfo.SamplesPerTick);
+                                    long rawPos = (long)startTick * timeBase +
+                                        ((long)masterInfo.PosInTick * timeBase / spt);
+                                    newClipPos = rawPos < 0 ? int.MinValue : (rawPos > int.MaxValue ? int.MaxValue : (int)rawPos);
                                 }
                                 pc.PlayPosition = newClipPos;
                                 if (newClipPos != int.MinValue)
@@ -714,7 +735,8 @@ namespace ReBuzz.Audio
                 // ended) or jumped back before the note started (loop wrap, relaunch). Upstream
                 // only released notes the play position had passed, so those hung.
                 int pos = pes.Clip.PlayPosition;
-                if (pos == int.MinValue || pe.Time > pos + windowTicks || pe.Time + pe.Duration < pos + windowTicks)
+                long endWindow = (long)pos + windowTicks;
+                if (pos == int.MinValue || pe.Time > endWindow || (long)pe.Time + pe.Duration < endWindow)
                 {
                     buzzCore.MachineManager.SendTrackNoteOff(machine, pes.Channel, pes.MidiNote);
                     playingEvents.RemoveAt(i);
@@ -744,8 +766,8 @@ namespace ReBuzz.Audio
         static int BlockLength(MasterInfoExtended masterInfo, int sampleCount)
         {
             int spt = Math.Max(1, masterInfo.SamplesPerTick);
-            return (masterInfo.PosInTick + sampleCount) * ClipEvent.TimeBase / spt
-                 - masterInfo.PosInTick * ClipEvent.TimeBase / spt;
+            return (int)((long)(masterInfo.PosInTick + sampleCount) * ClipEvent.TimeBase / spt
+                 - (long)masterInfo.PosInTick * ClipEvent.TimeBase / spt);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -760,7 +782,8 @@ namespace ReBuzz.Audio
                 // a dozen times. Ends are computed as UpdateClipPositions computes starts, so
                 // one block's end is the next block's start: every position is sent exactly once.
                 int from = clip.PlayPosition;
-                int to = from + BlockLength(masterInfo, sampleCount);
+                long toLong = (long)from + BlockLength(masterInfo, sampleCount);
+                int to = toLong > int.MaxValue ? int.MaxValue : (int)toLong;
 
                 // Fork (docs/specs/daw-modes.md S3): ramps in engine automation columns move on each
                 // tick and subtick, where machines take parameter values. Columns without ramps

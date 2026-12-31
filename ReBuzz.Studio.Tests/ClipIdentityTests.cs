@@ -59,9 +59,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(lane.Metadata[ClipMeta.Mute], Is.EqualTo("1"), where + ": the tracker's mute");
             Assert.That(lane.GetEvents(int.MinValue, int.MaxValue).Select(e => e.Value), Is.EqualTo(new[] { 5 }), where + ": the lane's events");
 
-            var blob = machine.ClipEditorData;
-            Assert.That(Holds(blob, name), Is.True, where + ": the editor's view is saved under the new name");
-            Assert.That(Holds(blob, gone), Is.False, where + ": and not under the old one");
+            Assert.That(machine.ClipEditorData, Is.Null, where + ": no hidden MPE editor blob is saved");
         }
 
         [AvaloniaTest]

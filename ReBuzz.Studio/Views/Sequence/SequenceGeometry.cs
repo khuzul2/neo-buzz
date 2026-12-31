@@ -75,9 +75,10 @@ namespace ReBuzz.Studio.Views.Sequence
     /// </summary>
     internal sealed class SequenceGeometry
     {
-        /// <summary>The header column (WPF: 140; 160 here, wide enough for its toolbar) and the ruler (WPF's 34 px top row, less its margin).</summary>
+        /// <summary>The header column (160 px, wide enough for its toolbar) and the dual-zone ruler (18 px Loop Brace lane + 18 px Bar/Seek lane).</summary>
         public const double HeaderWidth = 160;      // fork (UX17, A-005): the toolbar above the headers (add, bar length, Follow) is about 154 pt wide
-        public const double RulerHeight = 30;
+        public const double LoopLaneHeight = 18;
+        public const double RulerHeight = 36;
 
         /// <summary>The zoom slider's range and step (pixels per tick), as WPF's.</summary>
         public const double MinTickWidth = 0.25, MaxTickWidth = 7.75, TickWidthStep = 0.25, DefaultTickWidth = 2;
@@ -156,7 +157,9 @@ namespace ReBuzz.Studio.Views.Sequence
 
         public int RowAtPoint(Point p, int rows) => Math.Max(0, Math.Min(rows - 1, RawRowAtPoint(p)));
 
-        public static bool InRuler(Point p) => p.Y < RulerHeight && p.X >= HeaderWidth;
+        public static bool InRuler(Point p) => p.Y >= 0 && p.Y < RulerHeight && p.X >= HeaderWidth;
+        public static bool InLoopLane(Point p) => p.Y >= 0 && p.Y < LoopLaneHeight && p.X >= HeaderWidth;
+        public static bool InSeekLane(Point p) => p.Y >= LoopLaneHeight && p.Y < RulerHeight && p.X >= HeaderWidth;
         public static bool InHeaders(Point p) => p.X < HeaderWidth && p.Y >= RulerHeight;
         public static bool InTracks(Point p) => p.X >= HeaderWidth && p.Y >= RulerHeight;
 

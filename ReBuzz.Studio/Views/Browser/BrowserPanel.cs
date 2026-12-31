@@ -497,7 +497,7 @@ namespace ReBuzz.Studio.Views.Browser
                 if (machine != null)
                 {
                     rows.Add(new MachineBrowserModel.Row("#Clips of " + machine.Name, "Clips of " + machine.Name, null, true));
-                    if (clips.Count == 0 && query.Length == 0) rows.Add(new MachineBrowserModel.Row("none:", "No clips yet: make one in the Tracker", null, true));
+                    if (clips.Count == 0 && query.Length == 0) rows.Add(new MachineBrowserModel.Row("none:", "No clips yet: double-click a lane or slot to create one", null, true));
                     foreach (var p in clips)
                     {
                         rows.Add(new MachineBrowserModel.Row("clip:" + p.Name, $"{p.Name}   {p.Length}", null, false));

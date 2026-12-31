@@ -64,8 +64,6 @@ namespace ReBuzz.Studio.Tests
                 tab.IsSelected = true;
                 Settle();
                 View = (SequenceView)tab.Content!;
-                Click(Of(View.ArrangementModeButton));       // the mode switch, by mouse
-                Assert.That(View.IsArrangementMode, Is.True, "the Arrange button switches to the arrangement");
                 Settle();
             }
 
@@ -170,10 +168,6 @@ namespace ReBuzz.Studio.Tests
             Assert.That(Core.Arrangement.IsFolded("Lead"), Is.True);
             Assert.That(c.Rows.Count(r => r.Machine?.Name == "Lead"), Is.EqualTo(1), "a folded track is one row");
             Assert.That(rig.View.Headers.Find<ToggleButton>("Mute Bass"), Is.Not.Null, "the header's icon buttons have names");
-            // Back to the tracker mode: the old editor is as it was.
-            rig.Click(rig.Of(rig.View.TrackerModeButton));
-            Assert.That(rig.View.IsArrangementMode, Is.False);
-            Assert.That(rig.View.Canvas.IsVisible && !rig.Canvas.IsVisible, Is.True);
         }
 
         [AvaloniaTest]
@@ -483,21 +477,16 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void NoButtonOfTheRightColumnIsTrimmedAndEachSitsOnARowOfItsOwn()
+        public void NoButtonOfTheTopBarIsTrimmed()
         {
             using var rig = new Rig("Lead");
+            Assert.That(rig.View.TopBar.IsVisible, Is.True, "32 px top toolbar is visible");
             var names = new[] { "Record arrangement", "Loop recording", "Overdub", "Envelopes on clips", "Back to arrangement" };
-            var tops = new List<double>();
             foreach (var name in names)
             {
                 var b = Named<Avalonia.Controls.Control>(rig.View, name).Single();
                 AssertNotTrimmed(b, name);
-                tops.Add(b.TranslatePoint(new Point(0, 0), rig.View)!.Value.Y);
-                Assert.That(b.Bounds.Width, Is.GreaterThan(SequenceView.RightPanelWidth - 16), name + " is a full-width button");
             }
-            Assert.That(tops.Distinct().Count(), Is.EqualTo(names.Length), "one button a row");
-            AssertNotTrimmed(rig.View.TrackerModeButton, "Tracker");
-            AssertNotTrimmed(rig.View.ArrangementModeButton, "Arrange");
         }
 
         [AvaloniaTest]
@@ -513,16 +502,11 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void BarOneIsVisibleAtScrollZeroInBothModes()
+        public void BarOneIsVisibleAtScrollZero()
         {
             using var rig = new Rig("Lead", "Bass");
             Assert.That(rig.Canvas.Geometry.ScrollX, Is.EqualTo(0), "the arrangement opens at the start");
             Assert.That(rig.Canvas.Geometry.XOf(0), Is.EqualTo(SequenceGeometry.HeaderWidth), "bar 1 starts at the header's right edge");
-            rig.Click(rig.Of(rig.View.TrackerModeButton));
-            Settle();
-            var geo = rig.View.Canvas.Geometry;
-            Assert.That(geo.ScrollX, Is.EqualTo(0), "the tracker opens at the start");
-            Assert.That(geo.XOf(0), Is.EqualTo(SequenceGeometry.HeaderWidth));
         }
 
         [AvaloniaTest]
@@ -532,8 +516,6 @@ namespace ReBuzz.Studio.Tests
             Rig.Machine("Lead");
             Settle();
             var view = new SequenceView(Core);       // no window: its canvas has no size, a 1 px viewport
-            view.Canvas.MoveCursor(24, 0);
-            Assert.That(view.Canvas.Geometry.ScrollX, Is.EqualTo(0), "the cursor's block is not scrolled into a view that is not there");
             view.Arrangement.MoveCursor(40, null);
             Assert.That(view.Arrangement.Geometry.ScrollX, Is.EqualTo(0));
         }
@@ -559,13 +541,9 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void TheRightColumnsGroupsHaveHeadingsAndTheZoomHasItsEnds()
+        public void TheZoomSliderHasItsEnds()
         {
             using var rig = new Rig("Lead");
-            var texts = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(rig.View).OfType<TextBlock>().Where(t => t.IsVisible && t.Text != null).Select(t => t.Text).ToList();
-            foreach (var heading in new[] { "View", "Recording", "Clips" }) Assert.That(texts, Does.Contain(heading));
-            Assert.That(rig.View.TrackerModeButton.Content, Is.EqualTo("Tracker"), "D7: the mode names stay");
-            Assert.That(rig.View.ArrangementModeButton.Content, Is.EqualTo("Arrange"));
             var zoom = rig.View.ZoomSlider;
             double before = zoom.Value;
             rig.Click(rig.Of(rig.View.ZoomInButton));

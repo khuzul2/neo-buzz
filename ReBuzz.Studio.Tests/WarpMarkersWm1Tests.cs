@@ -981,7 +981,10 @@ namespace ReBuzz.Studio.Tests
                 {
                     var item = rig.SelectInArrangement();
                     var r = rig.Sequence.Arrangement.ClipRect(item);
-                    rig.Click(rig.Sequence.Arrangement.TranslatePoint(new Point(r.X + r.Width * 0.3, r.Y + r.Height * 0.8), rig.Window)!.Value, MouseButton.Right);
+                    double y = r.Y + r.Height * 0.8;
+                    if (rig.Sequence.Arrangement.Bounds.Height > r.Y + 8 && y >= rig.Sequence.Arrangement.Bounds.Height - 4)
+                        y = Math.Max(r.Y + 8, rig.Sequence.Arrangement.Bounds.Height - 12);
+                    rig.Click(rig.Sequence.Arrangement.TranslatePoint(new Point(r.X + r.Width * 0.3, y), rig.Window)!.Value, MouseButton.Right);
                     Assert.That(rig.Sequence.OpenMenu?.IsOpen, Is.True, "the clip's menu opens");
                     root = rig.Sequence.OpenMenu!.Items.OfType<MenuItem>().Single(i => i.Tag as string == "Auto-warp");
                 }

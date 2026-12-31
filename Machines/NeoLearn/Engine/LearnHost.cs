@@ -48,10 +48,12 @@ namespace NeoBuzz.Learn
             map.Base(sink);
             Read();
             map.Map(c, sink);
-            Engine = new DyeEngine(dyeValues);
+            Engine = new DyeEngine(dyeValues, LaneKind.Auto, maxNotes: 16, maxExtOscillators: 1, maxExtUnison: 5, useFxRack: false);
             sink.Push(Engine);
             if (map.TickSamples > 0) { pieceL = new float[DyeEngine.MaxBlock]; pieceR = new float[DyeEngine.MaxBlock]; }
             SetSampleRate(48000);
+            Engine.Bank.BuildChosenSlabs();
+            Engine.Bank.EnableAsyncSlabs();
             map.Post(c, fx);
             gain = TargetGain();
             controls.Clean();

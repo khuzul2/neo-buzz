@@ -243,13 +243,10 @@ namespace ReBuzz.Studio.Tests
             PlayIntoBar(rig);
             using var restore = Studio.AfterTest(() => SnapshotTests.Silence(core));
             var r = core.Snapshots.Restore(snap);
-            Assert.That(r.Mode, Is.EqualTo("deferred"));
-            Assert.That(r.Reason, Does.Contain("clip editor"));
-            Assert.That(r.Text, Does.StartWith("The restore waits until the transport stops"));
-            Assert.That(rig.Machine("Lead").ClipsList.Single(x => x.Name == "P0").Length, Is.EqualTo(32), "unchanged while it plays");
-            SnapshotTests.Silence(core);
-            core.Snapshots.Pump();
-            Assert.That(rig.Machine("Lead").ClipsList.Single(x => x.Name == "P0").Length, Is.EqualTo(16));
+            // With MPE removed, clips live natively in ClipStore and restore live at the bar boundary without deferring on EditorMachine data.
+            Assert.That(r.Mode, Is.EqualTo("live"));
+            Finish(rig);
+            Assert.That(rig.Machine("Lead").ClipsList.Single(x => x.Name == "P0").Length, Is.EqualTo(16), "restored live at bar boundary");
         }
 
         [AvaloniaTest]

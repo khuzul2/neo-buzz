@@ -16,6 +16,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Avalonia.Platform.Storage;
@@ -33,14 +34,27 @@ namespace ReBuzz.Studio.Views.Detail
 {
     using Control = Avalonia.Controls.Control;
 
-    internal sealed class TrackerRoll : DockPanel
+    internal enum RollGridMode { Adaptive, Whole, Half, Quarter, Eighth, Sixteenth, ThirtySecond, SixtyFourth, Off }
+
+    internal sealed class TrackerRoll : DockPanel, IStudioEditTarget
     {
+        internal const double ClipBoxWidth = 240;
+
         readonly ReBuzzCore core;
         readonly ScrollViewer scroll;
         readonly TextBlock summary, message;
         readonly RollToolbar toolbar = new RollToolbar();
+        readonly ToggleButton clipBoxToggle, tripletBox;
         readonly ComboBox gridBox;
         readonly Panel body;
+        readonly Border clipBoxBorder, clipBoxSwatch, sessionDivider, sessionHost;
+        readonly TextBlock clipBoxTitle, clipBoxMeta, loopStartLabel, loopLengthLabel;
+        readonly StackPanel clipFieldsBody;
+        readonly CheckBox clipLoopCheck;
+        readonly TextBox lengthBox, startBox, endBox, loopStartBox, loopLengthBox;
+        readonly Button halveButton, doubleButton;
+        bool loadingClipBox;
+        string clipBoxSig;
         readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(80) };
         PianoRoll roll;
         RollRuler ruler;
@@ -49,7 +63,7 @@ namespace ReBuzz.Studio.Views.Detail
         readonly DispatcherTimer playTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(33) };
         readonly ToggleButton followBox;
         readonly Grid rollGrid = new Grid();
-        readonly EnvelopeStack envelopes;          // EV1: the clip's envelope lanes under the roll (the Detail panel's page and the Arrangement's roll panel alike)
+        readonly EnvelopeStack envelopes;          // EV1: the clip's envelope lanes under the roll
         readonly RollAxis axis;
         int shownPlay = int.MinValue;
         bool loopUndoable, loopRedoable;
@@ -74,6 +88,9 @@ namespace ReBuzz.Studio.Views.Detail
         (int Count, long Sum) seen;
         int rowTime = ClipNotes.TimeBase;
 
+        /// <summary>Raised when rows above or below the note grid (such as envelope lanes) change height and may require the host panel to grow.</summary>
+        public event Action HeightNeeded;
+
         public TrackerRoll(ReBuzzCore core, bool songOnly = false)
         {
             this.core = core;
@@ -81,30 +98,38 @@ namespace ReBuzz.Studio.Views.Detail
             Background = StudioTokens.SurfaceViewBrush;
             AutomationProperties.SetName(this, songOnly ? "Arrangement piano roll" : "Piano roll");
 
+            clipBoxToggle = StudioButtons.KeepFocus(new ToggleButton { Content = "Clip", IsChecked = true });
+            AutomationProperties.SetName(clipBoxToggle, "Clip Box");
+            ToolTip.SetTip(clipBoxToggle, "Show or hide the left Clip Box (Loop, Length, ÷2 / ×2, Start, End)");
+            clipBoxToggle.IsCheckedChanged += (s, e) => { clipBoxBorder.IsVisible = clipBoxToggle.IsChecked == true; roll?.Focus(); };
+
             gridBox = new ComboBox { FontSize = StudioTokens.FontBody };
             AutomationProperties.SetName(gridBox, "Grid");
             foreach (var label in GridLabels) gridBox.Items.Add(label);
             RollToolbar.FitWidth(gridBox);
-            gridBox.SelectedIndex = 0;
+            gridBox.SelectedIndex = (int)RollGridMode.Sixteenth;
             gridBox.SelectionChanged += (s, e) => { ApplyGrid(); roll?.Focus(); };
 
-            // UX19: the status text sits right-aligned in the ruler's row, over the ruler (it takes no hits), not in the toolbar.
+            tripletBox = StudioButtons.KeepFocus(new ToggleButton { Content = "T", MinWidth = 26, HorizontalContentAlignment = HorizontalAlignment.Center });
+            AutomationProperties.SetName(tripletBox, "Triplet grid");
+            ToolTip.SetTip(tripletBox, "Triplet grid: divide each musical step into triplets (3 per division)");
+            tripletBox.IsCheckedChanged += (s, e) => { ApplyGrid(); roll?.Focus(); };
+
+            // UX19: the status text sits right-aligned in the upper Loop lane of the dual-zone ruler (no hits, never overlaps lower Bar labels).
             summary = new TextBlock
             {
-                VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, IsHitTestVisible = false,
-                Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(6, 1), FontSize = StudioTokens.FontBody,
+                VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Right, IsHitTestVisible = false,
+                Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 1, 8, 0), Padding = new Thickness(6, 0), FontSize = StudioTokens.FontCaption,
                 Background = StudioTokens.SurfaceViewBrush, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
             };
             AutomationProperties.SetName(summary, "Piano roll summary");
             string mod = Views.Session.SessionView.ModName;
             var tools = toolbar;
-            // UX19: one fixed row: Grid, Snap, Quantize, Key and scale, Fold, Ghosts, the lane chooser; the rest under the overflow.
             slideButton = Tool("Slide", "Slide: the selected notes glide into their pitch from the note before (L). Neo Poly glides at its Slide time, whatever its Slide mode but Never; other machines play them as plain notes", () => roll?.ToggleSlide(), closeAfter: true);
             followBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Follow", IsChecked = true });
             ToolTip.SetTip(followBox, "Scroll with the playhead while the clip plays");
             Avalonia.Automation.AutomationProperties.SetName(followBox, "Follow playhead");
 
-            // Fork (AR2): the second row, the roll's help for the notes: key and scale, fold, step input, ghosts, the lane under the roll.
             keyBox = Combo("Key", "Key: Off", "Key: C", "Key: C#", "Key: D", "Key: D#", "Key: E", "Key: F", "Key: F#", "Key: G", "Key: G#", "Key: A", "Key: A#", "Key: B");
             scaleBox = Combo("Scale", Scale.All.Select(sc => sc.Name).ToArray());
             scaleBox.SelectedIndex = 0;
@@ -121,7 +146,7 @@ namespace ReBuzz.Studio.Views.Detail
             ToolTip.SetTip(stepBox, "Step input: the piano keys (Z S X D C…) write notes at the cursor and step on by the grid; hold keys for a chord, Right (or Space) rests, Left (or Backspace) steps back, * and / change the octave");
             AutomationProperties.SetName(stepBox, "Step input");
             ghostBox = Combo("Ghosts", "Ghosts: Off", "Ghosts: This Track", "Ghosts: All Tracks");
-            ghostBox.SelectedIndex = songOnly ? 1 : 0;
+            ghostBox.SelectedIndex = 1;
             lowerBox = Combo("Lane under the roll", "Velocity");
             keyBox.SelectionChanged += (s, e) => ApplyScale();
             scaleBox.SelectionChanged += (s, e) => ApplyScale();
@@ -130,7 +155,9 @@ namespace ReBuzz.Studio.Views.Detail
             stepBox.IsCheckedChanged += (s, e) => { if (roll != null) roll.StepInput = stepBox.IsChecked == true; roll?.Focus(); };
             ghostBox.SelectionChanged += (s, e) => { RefreshGhosts(force: true); roll?.Focus(); };
             lowerBox.SelectionChanged += (s, e) => { if (!settingLower) ChooseLower(); roll?.Focus(); };
+            tools.Add(clipBoxToggle);
             tools.Add(gridBox);
+            tools.Add(tripletBox);
             tools.Add(snapBox);
             tools.Add(Tool("Quantize", "Quantize the selected notes (or all) to the grid (Q)", () => roll?.Quantize()));
             tools.Add(keyBox);
@@ -154,6 +181,90 @@ namespace ReBuzz.Studio.Views.Detail
             tools.AddMore(colourBox);
             SetDock(tools, Dock.Top);
             Children.Add(tools);
+
+            // Option 6A: collapsible left Clip Box (Loop, Length + ÷2 / ×2, Start, End, Loop Start, Loop Length) + unified Session properties slot.
+            clipBoxSwatch = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+            clipBoxTitle = new TextBlock { Text = "No clip", FontWeight = FontWeight.SemiBold, FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            clipBoxMeta = new TextBlock { Text = "", FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var clipHeader = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 6) };
+            DockPanel.SetDock(clipBoxSwatch, Dock.Left);
+            DockPanel.SetDock(clipBoxMeta, Dock.Right);
+            clipHeader.Children.Add(clipBoxSwatch);
+            clipHeader.Children.Add(clipBoxMeta);
+            clipHeader.Children.Add(clipBoxTitle);
+
+            clipLoopCheck = new CheckBox { Content = "Loop", FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextPrimaryBrush, Margin = new Thickness(0, 0, 0, 4) };
+            AutomationProperties.SetName(clipLoopCheck, "Clip loop");
+            ToolTip.SetTip(clipLoopCheck, "Repeat the clip's loop region continuously");
+            clipLoopCheck.IsCheckedChanged += (s, e) =>
+            {
+                if (loadingClipBox || clip == null) return;
+                ClipBoxEdits.SetRegion(core, clip, loop: clipLoopCheck.IsChecked == true);
+                loopUndoable = true;
+                loopRedoable = false;
+                RefreshBars();
+            };
+
+            lengthBox = ClipField("Clip length", "Clip length in bars.beats.ticks (e.g. 2.0.0 = 2 bars, 4b = 4 beats, 16t = 16 ticks)", 56, CommitClipBoxLength);
+            halveButton = StudioButtons.KeepFocus(new Button { Content = "÷2", VerticalAlignment = VerticalAlignment.Center });
+            AutomationProperties.SetName(halveButton, "Halve clip length");
+            ToolTip.SetTip(halveButton, "Halve clip length (÷2)");
+            halveButton.Click += (s, e) => { HalveClipLength(); roll?.Focus(); };
+
+            doubleButton = StudioButtons.KeepFocus(new Button { Content = "×2", VerticalAlignment = VerticalAlignment.Center });
+            AutomationProperties.SetName(doubleButton, "Double clip length");
+            ToolTip.SetTip(doubleButton, "Double clip length and duplicate notes and envelopes (×2)");
+            doubleButton.Click += (s, e) => { DoubleClipLength(); roll?.Focus(); };
+
+            var lengthGroup = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = { lengthBox, halveButton, doubleButton } };
+            startBox = ClipField("Clip start", "Start marker in bar.beat.tick (1.1.1 is the clip start)", 76, CommitClipBoxMarkers);
+            endBox = ClipField("Clip end", "End / Loop End marker in bar.beat.tick", 76, CommitClipBoxMarkers);
+            loopStartBox = ClipField("Loop start", "Loop start position in bar.beat.tick", 76, CommitClipBoxMarkers);
+            loopLengthBox = ClipField("Loop length", "Loop length in bars.beats.ticks (e.g. 1.0.0 = 1 bar)", 76, CommitClipBoxLoopLength);
+            loopStartLabel = ClipFieldLabel("Loop Start");
+            loopLengthLabel = ClipFieldLabel("Loop Len");
+
+            clipFieldsBody = new StackPanel
+            {
+                Spacing = 3,
+                Children =
+                {
+                    new TextBlock { Text = "CLIP", FontSize = StudioTokens.FontCaption, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 2, 0, 2) },
+                    clipLoopCheck,
+                    ClipRow(ClipFieldLabel("Length"), lengthGroup),
+                    ClipRow(ClipFieldLabel("Start"), startBox),
+                    ClipRow(ClipFieldLabel("End"), endBox),
+                    ClipRow(loopStartLabel, loopStartBox),
+                    ClipRow(loopLengthLabel, loopLengthBox),
+                },
+            };
+
+            sessionDivider = new Border { Height = 1, Background = StudioTokens.SurfaceBorderBrush, Margin = new Thickness(0, 8, 0, 4), IsVisible = false };
+            sessionHost = new Border { IsVisible = false };
+
+            var clipBoxScroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Focusable = false,
+                Content = new StackPanel
+                {
+                    Margin = new Thickness(10, 8, 10, 8),
+                    Children = { clipHeader, clipFieldsBody, sessionDivider, sessionHost },
+                },
+            };
+            clipBoxBorder = new Border
+            {
+                Width = ClipBoxWidth,
+                Background = StudioTokens.SurfacePanelBrush,
+                BorderBrush = StudioTokens.SurfaceBorderBrush,
+                BorderThickness = new Thickness(0, 0, 1, 0),
+                Child = clipBoxScroll,
+                IsVisible = true,
+            };
+            AutomationProperties.SetName(clipBoxBorder, "Clip Box");
+            SetDock(clipBoxBorder, Dock.Left);
+            Children.Add(clipBoxBorder);
 
             scroll = new ScrollViewer
             {
@@ -189,14 +300,13 @@ namespace ReBuzz.Studio.Views.Detail
             rollGrid.RowDefinitions.Add(new RowDefinition(GridLength.Star));
             rollGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             Grid.SetRow(body, 1);
-            // UX19 (A-007): the Arrangement's panel keeps a note grid of at least 120 pt.
-            if (songOnly) rollGrid.RowDefinitions[1].MinHeight = MinGridHeight;
+            rollGrid.RowDefinitions[1].MinHeight = MinGridHeight;
             rollGrid.Children.Add(body);
             {
-                // Fork (daw-modes.md EV1; FU2b: the Arrangement's panel too): under the roll (and its velocity or controller lane), the clip's envelopes on the roll's time axis.
                 axis = new RollAxis(this);
                 envelopes = new EnvelopeStack(core, axis);
                 envelopes.LaneEdited += OnEnvelopeEdited;
+                envelopes.LanesChanged += () => HeightNeeded?.Invoke();
                 rollGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
                 Grid.SetRow(envelopes, 3);
                 rollGrid.Children.Add(envelopes);
@@ -206,17 +316,87 @@ namespace ReBuzz.Studio.Views.Detail
 
             timer.Tick += (s, e) => Poll();
             playTimer.Tick += (s, e) => UpdatePlayhead();
-            // A change of note names redraws the keys and the summary (ux-overhaul.md §3.5).
             Action names = () => Dispatcher.UIThread.Post(() => { roll?.InvalidateVisual(); UpdateSummary(); });
-            AttachedToVisualTree += (s, e) => { timer.Start(); playTimer.Start(); BuzzGUI.Common.NoteNames.Changed += names; };
-            DetachedFromVisualTree += (s, e) => { timer.Stop(); playTimer.Stop(); BuzzGUI.Common.NoteNames.Changed -= names; };
+            AttachedToVisualTree += (s, e) => { attached = true; WatchClip(clip); SyncTimers(); BuzzGUI.Common.NoteNames.Changed += names; };
+            DetachedFromVisualTree += (s, e) => { attached = false; UnwatchClip(); SyncTimers(); BuzzGUI.Common.NoteNames.Changed -= names; };
+            PropertyChanged += (s, e) => { if (e.Property == IsVisibleProperty) SyncTimers(); };
+        }
+
+        static TextBlock ClipFieldLabel(string text) => new TextBlock
+        {
+            Text = text,
+            FontSize = StudioTokens.FontCaption,
+            Foreground = StudioTokens.TextSecondaryBrush,
+            VerticalAlignment = VerticalAlignment.Center,
+            Width = 66,
+        };
+
+        static DockPanel ClipRow(TextBlock label, Control control)
+        {
+            var row = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 1, 0, 1) };
+            DockPanel.SetDock(label, Dock.Left);
+            row.Children.Add(label);
+            DockPanel.SetDock(control, Dock.Left);
+            row.Children.Add(control);
+            return row;
+        }
+
+        TextBox ClipField(string name, string tip, double width, Action commit)
+        {
+            var box = new TextBox
+            {
+                Width = width,
+                MinHeight = 24,
+                FontSize = StudioTokens.FontBody,
+                Padding = new Thickness(4, 2, 4, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            AutomationProperties.SetName(box, name);
+            ToolTip.SetTip(box, tip);
+            box.AddHandler(KeyDownEvent, (s, e) =>
+            {
+                if (e.Key == Key.Enter) { commit(); roll?.Focus(); e.Handled = true; }
+                else if (e.Key == Key.Escape) { RefreshClipBox(force: true); roll?.Focus(); e.Handled = true; }
+            }, RoutingStrategies.Tunnel);
+            box.LostFocus += (s, e) => commit();
+            return box;
+        }
+
+        bool attached, hostActive = true;
+
+        /// <summary>Pauses or wakes the roll's polling and playhead timers when its host panel hides or shows it.</summary>
+        internal void SetActive(bool active)
+        {
+            if (hostActive == active) return;
+            hostActive = active;
+            SyncTimers();
+            if (active && attached && IsVisible) { Poll(); UpdatePlayhead(); }
+        }
+
+        internal bool TimersRunning => timer.IsEnabled || playTimer.IsEnabled;
+
+        void SyncTimers()
+        {
+            bool run = attached && IsVisible && hostActive;
+            if (run) { if (!timer.IsEnabled) timer.Start(); if (!playTimer.IsEnabled) playTimer.Start(); }
+            else { if (timer.IsEnabled) timer.Stop(); if (playTimer.IsEnabled) playTimer.Stop(); }
         }
 
         /// <summary>The least height of the note grid in the Arrangement's roll panel.</summary>
         public const double MinGridHeight = 120;
 
-        // The first four are the roll's own (tests pick them by index); the fine steps are the ones the Session's old roll window offered (UX45).
-        static readonly string[] GridLabels = { "Grid: row", "Grid: beat", "Grid: bar", "Grid: off", "Grid: 1/8", "Grid: 1/16", "Grid: 1/32" };
+        static readonly string[] GridLabels =
+        {
+            "Grid: Adaptive",
+            "Grid: 1/1",
+            "Grid: 1/2",
+            "Grid: 1/4",
+            "Grid: 1/8",
+            "Grid: 1/16",
+            "Grid: 1/32",
+            "Grid: 1/64",
+            "Grid: Off",
+        };
 
         ComboBox Combo(string name, params string[] items)
         {
@@ -250,7 +430,7 @@ namespace ReBuzz.Studio.Views.Detail
 
         public ScrollViewer Scroll => scroll;
 
-        /// <summary>Scrolls the grid so the clip's notes are in view (UX19: the Arrangement's panel does it again once it has its size).</summary>
+        /// <summary>Scrolls the grid so the clip's notes are in view.</summary>
         public void ScrollToNotes()
         {
             if (roll == null || scroll.Viewport.Height <= 0) return;
@@ -260,9 +440,22 @@ namespace ReBuzz.Studio.Views.Detail
         /// <summary>The height the roll needs to show everything and still keep its note grid at MinGridHeight: toolbar, ruler, lanes (each row's tallest), envelopes.</summary>
         public double NeededHeight()
         {
-            double need = toolbar.Bounds.Height + MinGridHeight;
+            double barH = toolbar.Bounds.Height > 0 ? toolbar.Bounds.Height : RollToolbar.RowHeight;
+            double sbH = scroll.Bounds.Height > 0 && scroll.Viewport.Height > 0
+                ? Math.Max(0, scroll.Bounds.Height - scroll.Viewport.Height)
+                : 16;
+            double need = barH + MinGridHeight + sbH;
+            double availW = Math.Max(rollGrid.Bounds.Width, 600);
             foreach (var group in rollGrid.Children.OfType<Control>().Where(c => c.IsVisible && Grid.GetRow(c) != 1).GroupBy(c => Grid.GetRow(c)))
-                need += group.Max(c => c.DesiredSize.Height);
+            {
+                double rowH = 0;
+                foreach (var c in group)
+                {
+                    if (c == envelopes) c.Measure(new Size(availW, double.PositiveInfinity));
+                    rowH = Math.Max(rowH, Math.Max(c.DesiredSize.Height, c.Bounds.Height));
+                }
+                need += rowH;
+            }
             return need;
         }
 
@@ -270,25 +463,100 @@ namespace ReBuzz.Studio.Views.Detail
         internal RollToolbar Toolbar => toolbar;
 
         public ComboBox GridBox => gridBox;
+        public ToggleButton TripletBox => tripletBox;
+        public ToggleButton ClipBoxToggle => clipBoxToggle;
+        internal CheckBox ClipLoopBox => clipLoopCheck;
+        internal TextBox ClipLengthBox => lengthBox;
+        internal Button HalveLengthButton => halveButton;
+        internal Button DoubleLengthButton => doubleButton;
+        internal TextBox ClipStartBox => startBox;
+        internal TextBox ClipEndBox => endBox;
+        internal TextBox ClipLoopStartBox => loopStartBox;
+        internal TextBox ClipLoopLengthBox => loopLengthBox;
+        internal ContextMenu OpenRollMenu { get; private set; }
+
+        public bool IsClipBoxOpen
+        {
+            get => clipBoxBorder.IsVisible;
+            set
+            {
+                clipBoxBorder.IsVisible = value;
+                if (clipBoxToggle.IsChecked != value) clipBoxToggle.IsChecked = value;
+            }
+        }
+
+        internal bool IsSessionPanelVisible => sessionHost.Child != null && sessionHost.IsVisible && clipBoxBorder.IsVisible;
+
+        /// <summary>Mounts or detaches the Session Clip Properties (Launch / Follow Action / Scene) cleanly inside the unified left sidebar.</summary>
+        internal void SetSessionPanel(SessionView.ClipPanel panel, bool show)
+        {
+            if (panel == null || !show)
+            {
+                if (sessionHost.Child is SessionView.ClipPanel old)
+                {
+                    old.SetHideRegion(false);
+                    sessionHost.Child = null;
+                }
+                sessionDivider.IsVisible = false;
+                sessionHost.IsVisible = false;
+                return;
+            }
+            if (!ReferenceEquals(sessionHost.Child, panel))
+            {
+                if (panel.Parent is Decorator parentDecorator && !ReferenceEquals(parentDecorator, sessionHost))
+                    parentDecorator.Child = null;
+                panel.SetHideRegion(true);
+                sessionHost.Child = panel;
+            }
+            sessionDivider.IsVisible = true;
+            sessionHost.IsVisible = true;
+        }
 
         /// <summary>What the roll says instead of notes (no clip, no Note column), or null.</summary>
         public string Message => message.IsVisible ? message.Text : null;
 
         public string SummaryText => summary.Text;
 
-        /// <summary>Shows a clip's notes (the Tracker's clip), or says why there are none.</summary>
+        IClip watchedClip;
+
+        void WatchClip(IClip p)
+        {
+            if (ReferenceEquals(watchedClip, p)) return;
+            UnwatchClip();
+            if (p == null) return;
+            watchedClip = p;
+            watchedClip.PropertyChanged += OnClipPropertyChanged;
+        }
+
+        void UnwatchClip()
+        {
+            if (watchedClip == null) return;
+            watchedClip.PropertyChanged -= OnClipPropertyChanged;
+            watchedClip = null;
+        }
+
+        void OnClipPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(IClip.Length) or nameof(IClip.Name) or null or "")
+                Dispatcher.UIThread.Post(() => { if (attached && ReferenceEquals(clip, sender)) RefreshBars(); });
+        }
+
+        /// <summary>Shows a clip's notes in the Piano Roll, or explains when its machine takes no notes.</summary>
         public void Show(IClip p)
         {
             if (roll != null && ReferenceEquals(clip, p) && source?.IsLive == true)
             {
+                WatchClip(p);
                 Poll();
                 return;
             }
             clip = p;
+            if (attached) WatchClip(p);
             DropRoll();
+            RefreshClipBox(force: true);
             if (p == null)
             {
-                Say("No clip. Choose one above, or make one with New clip.");
+                Say("No clip. Choose one above, or double-click an empty slot or lane to create one.");
                 ShowEnvelopes();
                 return;
             }
@@ -296,12 +564,7 @@ namespace ReBuzz.Studio.Views.Detail
             if (source == null)
             {
                 ShowEnvelopes();
-                if (songOnly)
-                {
-                    Say($"{p.Machine?.Name} takes no notes, so there is no piano roll for its clips.");
-                    return;
-                }
-                Say($"{p.Machine?.Name} has no Note column and takes no MIDI notes, so there are no notes to draw here. Its clip still plays what the Tracker holds.");
+                Say($"{p.Machine?.Name} takes no notes, so there is no piano roll for its clips.");
                 return;
             }
             message.IsVisible = false;
@@ -312,6 +575,7 @@ namespace ReBuzz.Studio.Views.Detail
             AutomationProperties.SetName(roll, songOnly ? "Arrangement piano roll notes" : "Piano roll");
             roll.Changed += UpdateSummary;
             roll.MapChanged += OnMapChanged;
+            roll.ContextMenuRequested += OpenRollContextMenu;
             UpdatePlayable();
             roll.StepOctave = Math.Clamp(p.Machine?.BaseOctave ?? 4, 0, 9);
             roll.SnapToScale = snapBox.IsChecked == true;
@@ -328,6 +592,176 @@ namespace ReBuzz.Studio.Views.Detail
             UpdateViewport();
             RefreshGhosts(force: true);
             ShowEnvelopes();
+        }
+
+        // ---- Option 6A: Left Clip Box (Loop, Length, ÷2 / ×2, Start, End, Loop Start, Loop Length) & Roll Context Menu
+
+        int BeatsPerBar => Math.Max(1, core.Session?.BeatsPerBar ?? 4);
+        int TicksPerBeat => Math.Max(1, core.TPB);
+
+        void RefreshClipBox(bool force = false)
+        {
+            if (clip == null)
+            {
+                clipBoxSwatch.IsVisible = false;
+                clipBoxTitle.Text = "No clip";
+                clipBoxMeta.Text = "";
+                clipFieldsBody.IsVisible = false;
+                clipBoxSig = null;
+                return;
+            }
+            var reg = ClipBoxEdits.ReadRegion(core, clip);
+            string sig = $"{clip.Machine?.Name}|{clip.Name}|{reg.Length}|{reg.Loop}|{reg.Start}|{reg.LoopStart}|{reg.LoopEnd}|{TicksPerBeat}|{BeatsPerBar}";
+            if (!force && sig == clipBoxSig) return;
+            clipBoxSig = sig;
+            loadingClipBox = true;
+            try
+            {
+                clipFieldsBody.IsVisible = true;
+                var swatchBrush = SessionPalette.ColorBrush(ClipColors.Get(clip)) ?? SessionPalette.DefaultFill(clip.Machine);
+                clipBoxSwatch.Background = swatchBrush;
+                clipBoxSwatch.IsVisible = swatchBrush != null;
+                clipBoxTitle.Text = clip.Name;
+                clipBoxMeta.Text = Shell.TimeText.Length(reg.Length, TicksPerBeat, BeatsPerBar);
+                clipLoopCheck.IsChecked = reg.Loop;
+                if (!lengthBox.IsFocused) lengthBox.Text = ClipBoxEdits.FormatLength(reg.Length, TicksPerBeat, BeatsPerBar);
+                if (!startBox.IsFocused) startBox.Text = Shell.TimeText.Position(reg.Start, TicksPerBeat, BeatsPerBar);
+                if (!endBox.IsFocused) endBox.Text = Shell.TimeText.Position(reg.LoopEnd, TicksPerBeat, BeatsPerBar);
+                if (!loopStartBox.IsFocused) loopStartBox.Text = Shell.TimeText.Position(reg.LoopStart, TicksPerBeat, BeatsPerBar);
+                int loopLen = Math.Max(1, reg.LoopEnd - reg.LoopStart);
+                if (!loopLengthBox.IsFocused) loopLengthBox.Text = ClipBoxEdits.FormatLength(loopLen, TicksPerBeat, BeatsPerBar);
+                loopStartBox.IsEnabled = reg.Loop;
+                loopLengthBox.IsEnabled = reg.Loop;
+                loopStartLabel.Opacity = reg.Loop ? 1.0 : 0.45;
+                loopLengthLabel.Opacity = reg.Loop ? 1.0 : 0.45;
+                halveButton.IsEnabled = reg.Length > ClipBoxEdits.MinLengthTicks;
+                doubleButton.IsEnabled = reg.Length < ClipBoxEdits.MaxLengthTicks;
+            }
+            finally { loadingClipBox = false; }
+        }
+
+        internal void CommitClipBoxLength()
+        {
+            if (loadingClipBox || clip == null) return;
+            if (!ClipBoxEdits.TryParseLength(lengthBox.Text, TicksPerBeat, BeatsPerBar, out int ticks))
+            {
+                RefreshClipBox(force: true);
+                return;
+            }
+            if (ticks != clip.Length)
+            {
+                ClipBoxEdits.SetLength(core, clip, ticks);
+                loopUndoable = true;
+                loopRedoable = false;
+                AfterClipLengthChanged();
+            }
+            else RefreshClipBox(force: true);
+        }
+
+        internal void HalveClipLength()
+        {
+            if (clip == null) return;
+            ClipBoxEdits.HalveLength(core, clip);
+            loopUndoable = true;
+            loopRedoable = false;
+            AfterClipLengthChanged();
+        }
+
+        internal void DoubleClipLength()
+        {
+            if (clip == null) return;
+            ClipBoxEdits.DoubleLength(core, clip);
+            loopUndoable = true;
+            loopRedoable = false;
+            AfterClipLengthChanged();
+        }
+
+        internal void CommitClipBoxMarkers()
+        {
+            if (loadingClipBox || clip == null) return;
+            bool okStart = Shell.TimeText.TryParsePosition(startBox.Text, TicksPerBeat, BeatsPerBar, out int s);
+            bool okEnd = Shell.TimeText.TryParsePosition(endBox.Text, TicksPerBeat, BeatsPerBar, out int end);
+            bool okLoopStart = Shell.TimeText.TryParsePosition(loopStartBox.Text, TicksPerBeat, BeatsPerBar, out int ls);
+            if (!okStart || !okEnd || !okLoopStart)
+            {
+                RefreshClipBox(force: true);
+                return;
+            }
+            ClipBoxEdits.SetRegion(core, clip, start: s, loopStart: ls, loopEnd: Math.Max(1, end));
+            loopUndoable = true;
+            loopRedoable = false;
+            RefreshBars();
+        }
+
+        internal void CommitClipBoxLoopLength()
+        {
+            if (loadingClipBox || clip == null) return;
+            if (!ClipBoxEdits.TryParseLength(loopLengthBox.Text, TicksPerBeat, BeatsPerBar, out int span))
+            {
+                RefreshClipBox(force: true);
+                return;
+            }
+            var reg = ClipBoxEdits.ReadRegion(core, clip);
+            int targetEnd = Math.Clamp(reg.LoopStart + span, reg.LoopStart + 1, Math.Max(1, clip.Length));
+            ClipBoxEdits.SetRegion(core, clip, loopEnd: targetEnd);
+            loopUndoable = true;
+            loopRedoable = false;
+            RefreshBars();
+        }
+
+        void OpenRollContextMenu(Point p)
+        {
+            if (roll == null) return;
+            var gridMenu = new MenuItem { Header = "Grid" };
+            int currentGrid = gridBox.SelectedIndex;
+            for (int i = 0; i < GridLabels.Length; i++)
+            {
+                int idx = i;
+                string label = GridLabels[i].StartsWith("Grid: ", StringComparison.Ordinal) ? GridLabels[i][6..] : GridLabels[i];
+                var item = new MenuItem
+                {
+                    Header = label,
+                    ToggleType = MenuItemToggleType.Radio,
+                    IsChecked = currentGrid == idx,
+                };
+                item.Click += (_, _) => { gridBox.SelectedIndex = idx; };
+                gridMenu.Items.Add(item);
+            }
+            gridMenu.Items.Add(new Separator());
+            var tripletItem = new MenuItem
+            {
+                Header = "Triplet Grid",
+                ToggleType = MenuItemToggleType.CheckBox,
+                IsChecked = tripletBox.IsChecked == true,
+                IsEnabled = tripletBox.IsEnabled,
+            };
+            tripletItem.Click += (_, _) => { tripletBox.IsChecked = !(tripletBox.IsChecked == true); };
+            gridMenu.Items.Add(tripletItem);
+
+            var doubleItem = new MenuItem { Header = "Double Clip Length (×2)", IsEnabled = clip != null };
+            doubleItem.Click += (_, _) => DoubleClipLength();
+            var halveItem = new MenuItem { Header = "Halve Clip Length (÷2)", IsEnabled = clip != null && clip.Length > 1 };
+            halveItem.Click += (_, _) => HalveClipLength();
+            var quantizeItem = new MenuItem { Header = "Quantize" };
+            quantizeItem.Click += (_, _) => roll?.Quantize();
+            var selectAllItem = new MenuItem { Header = "Select All" };
+            selectAllItem.Click += (_, _) => roll?.SelectAll();
+            var deleteItem = new MenuItem { Header = "Delete", IsEnabled = roll.Selection.Count > 0 };
+            deleteItem.Click += (_, _) => roll?.DeleteSelected();
+
+            var menu = new ContextMenu();
+            menu.Items.Add(gridMenu);
+            menu.Items.Add(new Separator());
+            menu.Items.Add(doubleItem);
+            menu.Items.Add(halveItem);
+            menu.Items.Add(new Separator());
+            menu.Items.Add(quantizeItem);
+            menu.Items.Add(selectAllItem);
+            menu.Items.Add(deleteItem);
+
+            OpenRollMenu?.Close();
+            OpenRollMenu = menu;
+            menu.Open(roll);
         }
 
         // ---- Fork (daw-modes.md EV1): the envelope lanes
@@ -502,7 +936,13 @@ namespace ReBuzz.Studio.Views.Detail
         void DropRoll()
         {
             picker.Close();
-            if (roll != null) { roll.Changed -= UpdateSummary; roll.MapChanged -= OnMapChanged; roll.PickerRequested -= OnPickerRequested; }
+            if (roll != null)
+            {
+                roll.Changed -= UpdateSummary;
+                roll.MapChanged -= OnMapChanged;
+                roll.PickerRequested -= OnPickerRequested;
+                roll.ContextMenuRequested -= OpenRollContextMenu;
+            }
             if (source != null) source.Changed -= OnSourceEdited;
             ClearFurniture();
             slideButton.IsEnabled = false;
@@ -519,20 +959,55 @@ namespace ReBuzz.Studio.Views.Detail
             summary.Text = "";
         }
 
+        internal static int ComputeGridStep(RollGridMode mode, bool triplet, int beatUnits, int barUnits, double tickWidth)
+        {
+            if (mode == RollGridMode.Off) return 1;
+            int step;
+            if (mode == RollGridMode.Adaptive)
+            {
+                int[] candidates =
+                {
+                    Math.Max(1, beatUnits / 16), // 1/64
+                    Math.Max(1, beatUnits / 8),  // 1/32
+                    Math.Max(1, beatUnits / 4),  // 1/16
+                    Math.Max(1, beatUnits / 2),  // 1/8
+                    Math.Max(1, beatUnits),      // 1/4
+                    Math.Max(1, beatUnits * 2),  // 1/2
+                    Math.Max(1, barUnits),       // 1/1
+                };
+                step = candidates[^1];
+                double pxPerUnit = Math.Max(0.01, tickWidth) / ClipNotes.TimeBase;
+                foreach (int c in candidates)
+                {
+                    int s = triplet && c < barUnits ? Math.Max(1, c * 2 / 3) : c;
+                    if (s * pxPerUnit >= 14.0) { step = s; break; }
+                }
+                return Math.Max(1, step);
+            }
+            step = mode switch
+            {
+                RollGridMode.Whole => Math.Max(1, barUnits),
+                RollGridMode.Half => Math.Max(1, beatUnits * 2),
+                RollGridMode.Quarter => Math.Max(1, beatUnits),
+                RollGridMode.Eighth => Math.Max(1, beatUnits / 2),
+                RollGridMode.Sixteenth => Math.Max(1, beatUnits / 4),
+                RollGridMode.ThirtySecond => Math.Max(1, beatUnits / 8),
+                RollGridMode.SixtyFourth => Math.Max(1, beatUnits / 16),
+                _ => Math.Max(1, beatUnits / 4),
+            };
+            if (triplet && mode != RollGridMode.Whole)
+                step = Math.Max(1, step * 2 / 3);
+            return step;
+        }
+
         void ApplyGrid()
         {
+            var mode = (RollGridMode)Math.Clamp(gridBox.SelectedIndex, 0, GridLabels.Length - 1);
+            tripletBox.IsEnabled = mode != RollGridMode.Off && mode != RollGridMode.Whole;
             if (roll == null) return;
-            int beat = ClipEvent.TimeBase * 4;
-            roll.Grid = gridBox.SelectedIndex switch
-            {
-                1 => beat,
-                2 => roll.BarTime,
-                3 => 1,
-                4 => beat / 2,
-                5 => beat / 4,
-                6 => beat / 8,
-                _ => rowTime,
-            };
+            int beat = Math.Max(1, core.TPB) * ClipEvent.TimeBase;
+            roll.Grid = ComputeGridStep(mode, tripletBox.IsChecked == true, beat, roll.BarTime, roll.TickWidth);
+            roll.InvalidateVisual();
             axis?.Raise();
         }
 
@@ -540,6 +1015,8 @@ namespace ReBuzz.Studio.Views.Detail
         {
             if (roll == null) return;
             roll.TickWidth = Math.Clamp(roll.TickWidth * factor, 3, 160);
+            if ((RollGridMode)Math.Clamp(gridBox.SelectedIndex, 0, GridLabels.Length - 1) == RollGridMode.Adaptive)
+                ApplyGrid();
             roll.InvalidateMeasure();
             roll.InvalidateVisual();
             UpdateViewport();
@@ -565,7 +1042,7 @@ namespace ReBuzz.Studio.Views.Detail
             axis?.Raise();
         }
 
-        /// <summary>Follows what the Tracker (or an undo, or the agent) changed.</summary>
+        /// <summary>Follows external edits (undo, Session View, agent) to notes, controllers, and clip length/markers.</summary>
         internal void Poll()
         {
             if (envelopes != null && IsEffectivelyVisible) envelopes.Refresh();
@@ -785,13 +1262,29 @@ namespace ReBuzz.Studio.Views.Detail
         internal Func<System.Collections.Generic.IReadOnlyList<string>> LoadChooser { get; set; }
 
         // The Edit commands, when the keyboard is in the roll.
-        internal bool Delete() { if (envelopes?.OwnsFocus == true) return envelopes.Delete(); if (roll == null) return false; roll.DeleteSelected(); return true; }
-        internal bool SelectAll() { if (envelopes?.OwnsFocus == true) return envelopes.SelectAll(); if (roll == null) return false; roll.SelectAll(); return true; }
-        internal bool DeselectAll() { if (envelopes?.OwnsFocus == true) return envelopes.DeselectAll(); if (roll == null) return false; roll.DeselectAll(); return true; }
-        internal bool Duplicate() { if (roll == null) return false; roll.DuplicateSelected(); return true; }
-        internal bool Cut() { if (envelopes?.OwnsFocus == true) return envelopes.Cut(); if (roll == null) return false; roll.CutSelected(); return true; }
-        internal bool Copy() { if (envelopes?.OwnsFocus == true) return envelopes.Copy(); if (roll == null) return false; roll.CopySelected(); return true; }
-        internal bool Paste() { if (envelopes?.OwnsFocus == true) return envelopes.Paste(); if (roll == null) return false; roll.Paste(); return true; }
+        public bool Delete() { if (envelopes?.OwnsFocus == true) return envelopes.Delete(); if (roll == null) return false; roll.DeleteSelected(); return true; }
+        public bool SelectAll() { if (envelopes?.OwnsFocus == true) return envelopes.SelectAll(); if (roll == null) return false; roll.SelectAll(); return true; }
+        public bool DeselectAll() { if (envelopes?.OwnsFocus == true) return envelopes.DeselectAll(); if (roll == null) return false; roll.DeselectAll(); return true; }
+        public bool Duplicate() { if (roll == null) return false; roll.DuplicateSelected(); return true; }
+        public bool Undo()
+        {
+            var stack = core.SongCore?.ActionStack;
+            if (stack?.CanUndo != true) return false;
+            stack.Undo();
+            Poll();
+            return true;
+        }
+        public bool Redo()
+        {
+            var stack = core.SongCore?.ActionStack;
+            if (stack?.CanRedo != true) return false;
+            stack.Redo();
+            Poll();
+            return true;
+        }
+        public bool Cut() { if (envelopes?.OwnsFocus == true) return envelopes.Cut(); if (roll == null) return false; roll.CutSelected(); return true; }
+        public bool Copy() { if (envelopes?.OwnsFocus == true) return envelopes.Copy(); if (roll == null) return false; roll.CopySelected(); return true; }
+        public bool Paste() { if (envelopes?.OwnsFocus == true) return envelopes.Paste(); if (roll == null) return false; roll.Paste(); return true; }
 
         // ---- Fork (P3b2): the ruler, the loop brace, the playhead and the velocity lane
 
@@ -803,7 +1296,11 @@ namespace ReBuzz.Studio.Views.Detail
         void BuildFurniture()
         {
             ruler = new RollRuler(roll);
-            ruler.LoopSet += SetLoop;
+            ruler.LoopSet += OnRulerLoopSet;
+            ruler.LoopToggled += OnRulerLoopToggled;
+            ruler.StartSet += OnRulerStartSet;
+            ruler.EndSet += OnRulerEndSet;
+            ruler.LengthSet += OnRulerLengthSet;
             Grid.SetRow(summary, 0);
             lane = new VelocityLane(roll);
             Grid.SetRow(ruler, 0);
@@ -826,7 +1323,15 @@ namespace ReBuzz.Studio.Views.Detail
 
         void ClearFurniture()
         {
-            if (ruler != null) { ruler.LoopSet -= SetLoop; rollGrid.Children.Remove(ruler); }
+            if (ruler != null)
+            {
+                ruler.LoopSet -= OnRulerLoopSet;
+                ruler.LoopToggled -= OnRulerLoopToggled;
+                ruler.StartSet -= OnRulerStartSet;
+                ruler.EndSet -= OnRulerEndSet;
+                ruler.LengthSet -= OnRulerLengthSet;
+                rollGrid.Children.Remove(ruler);
+            }
             rollGrid.Children.Remove(summary);
             if (lane != null) rollGrid.Children.Remove(lane);
             if (sampleLane != null) { rollGrid.Children.Remove(sampleLane); sampleLane = null; }
@@ -845,7 +1350,7 @@ namespace ReBuzz.Studio.Views.Detail
         /// <summary>The song's tick where this clip's first tick lies: its event that plays now, else its first in the song; null if it isn't in the song.</summary>
         internal int? Anchor() => AnchorOf(core, clip);
 
-        /// <summary>Anchor for any clip (the Tracker's bar rules use it too).</summary>
+        /// <summary>Anchor for any clip.</summary>
         internal static int? AnchorOf(ReBuzzCore core, IClip clip)
         {
             var song = core.Song;
@@ -872,65 +1377,103 @@ namespace ReBuzz.Studio.Views.Detail
 
         internal static int BarLengthOf(ReBuzzCore core, IClip clip) => Math.Max(1, core.SongMeter.GetBarLengthAt(Math.Max(0, AnchorOf(core, clip) ?? 0)));
 
-        /// <summary>The bars, the loop and the length the ruler shows, read from the song again.</summary>
+        /// <summary>The bars, clip markers, loop brace and clip length the ruler and Clip Box show.</summary>
         internal void RefreshBars()
         {
+            RefreshClipBox();
             if (roll == null || ruler == null) return;
             int tpb = Math.Max(1, core.TPB);
             int bar = BarLength();
             roll.BarTicks = bar;
             ruler.BarTicks = bar;
             ruler.Tpb = tpb;
-            ruler.LengthTicks = roll.Source.Length / ClipNotes.TimeBase;
-            int? a = Anchor();
-            ruler.CanSetLoop = a != null;
-            int s = -1, e = -1;
-            if (a != null)
+            var reg = ClipBoxEdits.ReadRegion(core, clip);
+            int lenTicks = Math.Max(1, clip?.Length ?? (roll.Source.Length / ClipNotes.TimeBase));
+            bool changed = ruler.LengthTicks != lenTicks
+                || ruler.ClipStartTick != reg.Start
+                || ruler.LoopStartTick != reg.LoopStart
+                || ruler.LoopEndTick != reg.LoopEnd
+                || ruler.LoopOn != reg.Loop
+                || !ruler.CanSetLoop;
+            ruler.LengthTicks = lenTicks;
+            ruler.ClipStartTick = reg.Start;
+            ruler.LoopStartTick = reg.LoopStart;
+            ruler.LoopEndTick = reg.LoopEnd;
+            ruler.LoopOn = reg.Loop;
+            ruler.CanSetLoop = clip != null;
+            if (roll.ActiveStartTick != reg.Start || roll.ActiveEndTick != reg.LoopEnd)
             {
-                int ls = core.SongCore.LoopStart - a.Value, le = core.SongCore.LoopEnd - a.Value;
-                if (le > 0 && ls < ruler.LengthTicks && le > ls)
-                {
-                    s = Math.Max(0, ls);
-                    e = Math.Min(ruler.LengthTicks, le);
-                }
+                roll.ActiveStartTick = reg.Start;
+                roll.ActiveEndTick = reg.LoopEnd;
+                roll.InvalidateVisual();
             }
-            bool looping = core.Looping;
-            if (s != ruler.LoopStartTick || e != ruler.LoopEndTick || looping != ruler.LoopOn)
+            if (changed)
             {
-                ruler.LoopStartTick = s;
-                ruler.LoopEndTick = e;
-                ruler.LoopOn = looping;
+                roll.InvalidateMeasure();
                 ruler.InvalidateVisual();
             }
-            if (gridBox.SelectedIndex == 2) roll.Grid = roll.BarTime;
+            if ((RollGridMode)Math.Clamp(gridBox.SelectedIndex, 0, GridLabels.Length - 1) is RollGridMode.Whole or RollGridMode.Adaptive)
+                ApplyGrid();
             axis?.Raise();
         }
 
-        /// <summary>The loop brace was dragged: the song's loop is these ticks of the clip, one step on the song's history.</summary>
-        void SetLoop(int startTick, int endTick)
+        void OnRulerLoopSet(int startTick, int endTick, bool enableLoop)
         {
-            int? a = Anchor();
-            var song = core.SongCore;
-            if (a == null || song == null) return;
-            int start = a.Value + startTick, end = a.Value + endTick;
-            if (start < 0 || (start == song.LoopStart && end == song.LoopEnd)) return;
-            var stack = song.ActionStack;
-            stack.BeginActionGroup();
-            try
-            {
-                stack.Do(new SetMarkerAction(song, SongMarkers.LoopStart, start));
-                stack.Do(new SetMarkerAction(song, SongMarkers.LoopEnd, end));
-            }
-            finally
-            {
-                stack.EndActionGroup();
-            }
+            if (clip == null) return;
+            ClipBoxEdits.SetRegion(core, clip, loop: enableLoop ? true : null, loopStart: startTick, loopEnd: endTick);
             loopUndoable = true;
             loopRedoable = false;
             RefreshBars();
         }
 
-        /// <summary>Undoes the loop drag when it is the last thing done in the roll (the song's history holds it); false otherwise.</summary>
+        void OnRulerLoopToggled(bool on)
+        {
+            if (clip == null) return;
+            ClipBoxEdits.SetRegion(core, clip, loop: on);
+            loopUndoable = true;
+            loopRedoable = false;
+            RefreshBars();
+        }
+
+        void OnRulerStartSet(int startTick)
+        {
+            if (clip == null) return;
+            ClipBoxEdits.SetRegion(core, clip, start: startTick);
+            loopUndoable = true;
+            loopRedoable = false;
+            RefreshBars();
+        }
+
+        void OnRulerEndSet(int endTick)
+        {
+            if (clip == null) return;
+            ClipBoxEdits.SetRegion(core, clip, loopEnd: endTick);
+            loopUndoable = true;
+            loopRedoable = false;
+            RefreshBars();
+        }
+
+        void OnRulerLengthSet(int newLengthTicks)
+        {
+            if (clip == null) return;
+            ClipBoxEdits.SetLength(core, clip, newLengthTicks);
+            loopUndoable = true;
+            loopRedoable = false;
+            AfterClipLengthChanged();
+        }
+
+        void AfterClipLengthChanged()
+        {
+            roll?.Reload();
+            roll?.InvalidateMeasure();
+            roll?.InvalidateVisual();
+            RefreshBars();
+            UpdateViewport();
+            UpdateSummary();
+            envelopes?.Refresh();
+        }
+
+        /// <summary>Undoes the last clip/loop edit when it is the last thing done in the roll; false otherwise.</summary>
         internal bool UndoLoop()
         {
             var stack = core.SongCore?.ActionStack;
@@ -938,7 +1481,7 @@ namespace ReBuzz.Studio.Views.Detail
             stack.Undo();
             loopUndoable = false;
             loopRedoable = true;
-            RefreshBars();
+            AfterClipLengthChanged();
             return true;
         }
 
@@ -949,7 +1492,7 @@ namespace ReBuzz.Studio.Views.Detail
             stack.Redo();
             loopRedoable = false;
             loopUndoable = true;
-            RefreshBars();
+            AfterClipLengthChanged();
             return true;
         }
 
@@ -1094,13 +1637,25 @@ namespace ReBuzz.Studio.Views.Detail
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             roll = new TrackerRoll(core);
             Content = roll;
+            ReBuzz.Studio.Shell.Tools.StudioWindowShortcuts.Attach(this, () => core, () => roll);
             roll.Show(clip);
             Opened += (s, e) => roll.FocusRoll();
-            // A new or opened song ends the old one's clips, and its undo: close.
+            // A new or opened song, or deleting the clip or its machine, closes the window.
             Action reset = () => Dispatcher.UIThread.Post(Close);
             var layout = core.SessionLayout;
+            var song = core.Song;
+            var machine = clip.Machine;
+            Action<IMachine> onMachineRemoved = m => { if (ReferenceEquals(m, machine)) reset(); };
+            Action<IClip> onClipRemoved = p => { if (ReferenceEquals(p, clip)) reset(); };
             if (layout != null) layout.Resetting += reset;
-            Closed += (s, e) => { if (layout != null) layout.Resetting -= reset; };
+            if (song != null) song.MachineRemoved += onMachineRemoved;
+            if (machine != null) machine.ClipRemoved += onClipRemoved;
+            Closed += (s, e) =>
+            {
+                if (layout != null) layout.Resetting -= reset;
+                if (song != null) song.MachineRemoved -= onMachineRemoved;
+                if (machine != null) machine.ClipRemoved -= onClipRemoved;
+            };
         }
 
         internal TrackerRoll Roll => roll;

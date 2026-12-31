@@ -14,10 +14,12 @@ namespace NeoBuzz.Patch
         public const int MaxBlock = 256;
         readonly ParamValues values;
         readonly PatchRuntime rt;
+        readonly object graphLock = new object();
         PatchGraph graph = new PatchGraph();
         string error;
         float meanSquare, peakReading;
-        int lastNotes;
+        int lastNotes, quietSamples;
+        volatile bool hasGlobalGenerator;
 
         public PatchEngine(ParamValues values, float sampleRate = 48000f, LaneKind lanes = LaneKind.Auto)
         {
@@ -28,12 +30,14 @@ namespace NeoBuzz.Patch
         }
 
         public PatchRuntime Runtime => rt;
+        /// <summary>Lock guarding <see cref="Graph"/> mutations and off-audio-thread reads such as <see cref="Busy"/>.</summary>
+        public object GraphLock => graphLock;
         /// <summary>Ends the runtime's compiler thread.</summary>
         public void Dispose() => rt.Dispose();
         /// <summary>The patch's CPU, percent of one core (the editor's readout) and its recent peak.</summary>
         public float CpuPercent => rt.CpuLoad * 100f;
         public float CpuPeakPercent => rt.CpuPeak * 100f;
-        public PatchGraph Graph => graph;
+        public PatchGraph Graph => System.Threading.Volatile.Read(ref graph);
         /// <summary>The last compile's error (null: it compiled).</summary>
         public string Error => error;
 
@@ -47,11 +51,32 @@ namespace NeoBuzz.Patch
 
         public string SetGraph(PatchGraph g)
         {
-            graph = g;
-            return error = rt.SetGraph(g);
+            bool globalGen = false;
+            if (g != null)
+            {
+                for (int i = 0; i < g.Nodes.Count; i++)
+                {
+                    var n = g.Nodes[i];
+                    if (n.Global && n.Kind is NodeKind.Osc or NodeKind.WavetableOsc or NodeKind.Noise or NodeKind.Sample or NodeKind.Lfo or NodeKind.Feedback or NodeKind.Delay)
+                    {
+                        globalGen = true;
+                        break;
+                    }
+                }
+            }
+            lock (graphLock)
+            {
+                System.Threading.Volatile.Write(ref graph, g);
+                hasGlobalGenerator = globalGen;
+                quietSamples = 0;
+                return error = rt.SetGraph(g);
+            }
         }
 
-        public string Text() => PatchText.Save(graph);
+        public string Text()
+        {
+            lock (graphLock) return PatchText.Save(graph);
+        }
 
         public void SetSampleRate(float sr)
         {
@@ -78,7 +103,13 @@ namespace NeoBuzz.Patch
             meanSquare += ((float)(ms / Math.Max(1, n)) - meanSquare) * k;
             peakReading = Math.Max(peak, peakReading * (float)PortableMath.Pow(0.1, n / (double)rt.SampleRateNow));
             lastNotes = rt.ActiveVoices;
-            return true;
+            if (lastNotes > 0 || peak > 1e-7f || rt.Compiling || hasGlobalGenerator)
+            {
+                quietSamples = 0;
+                return true;
+            }
+            quietSamples += n;
+            return quietSamples < (int)(0.5f * rt.SampleRateNow);
         }
 
         /// <summary>The parameters (Voices above the compiled slots asks for a background compile) taken now, before any block has run.</summary>
@@ -101,13 +132,19 @@ namespace NeoBuzz.Patch
             get
             {
                 if (rt.Compiling) return true;
-                foreach (var n in graph.Nodes)
+                lock (graphLock)
                 {
-                    if (n.Kind == NodeKind.WavetableOsc && TableBank.Get((int)(n.Controls[NodeInfo.WtTable] + 0.5f)) == null) return true;
-                    if (n.Kind == NodeKind.Sample)
+                    var g = graph;
+                    if (g == null) return false;
+                    for (int i = 0; i < g.Nodes.Count; i++)
                     {
-                        int s = (int)(n.Controls[NodeInfo.SampleSource] + 0.5f);
-                        if (s >= 0 && s < SampleSources.Count && SampleSources.Get(s) == null) return true;
+                        var n = g.Nodes[i];
+                        if (n.Kind == NodeKind.WavetableOsc && TableBank.Get((int)(n.Controls[NodeInfo.WtTable] + 0.5f)) == null) return true;
+                        if (n.Kind == NodeKind.Sample)
+                        {
+                            int s = (int)(n.Controls[NodeInfo.SampleSource] + 0.5f);
+                            if (s >= 0 && s < SampleSources.Count && SampleSources.Get(s) == null) return true;
+                        }
                     }
                 }
                 return false;

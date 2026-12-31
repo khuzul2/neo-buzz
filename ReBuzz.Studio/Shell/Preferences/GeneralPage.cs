@@ -41,11 +41,12 @@ namespace ReBuzz.Studio.Shell.Preferences
         }
 
         /// <summary>
-        /// The installed machines the double-click choice is offered for (UX43, D8): the ones that have a manifest to make an editor from. Tests
-        /// put their own list; the default is the running engine's.
+        /// The installed machines the double-click choice is offered for (UX43, D8): machines that have a manifest editor and no custom GUI of their own
+        /// (machines with their own GUI always open it on double click). Tests may substitute their own list.
         /// </summary>
         internal static Func<IEnumerable<IMachineDLL>> EditorGear = () =>
-            StudioHost.Current?.Core?.MachineDLLs.Values ?? Enumerable.Empty<IMachineDLL>();
+            (StudioHost.Current?.Core?.MachineDLLs.Values ?? Enumerable.Empty<IMachineDLL>())
+            .Where(d => !ReBuzz.Agent.ManifestEditorSettings.HasOwnGui(d));
 
         readonly ComboBox editorMachine = Choices(260);
         readonly CheckBox editorOnDoubleClick = new CheckBox { Content = "Double-click opens the editor" };

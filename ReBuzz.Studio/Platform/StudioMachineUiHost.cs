@@ -96,6 +96,14 @@ namespace ReBuzz.Studio.Platform
         /// <summary>Fork (ux-overhaul.md, the parameter panel): the parameter window is retired; its place is the Device page, floating.</summary>
         public void OpenParameterWindow(IMachine machine, WindowPlacement? at) => Views.Device.DeviceDock.OpenFloating(machine, at);
 
+        static void FocusMidiIfUnlocked(IMachine machine)
+        {
+            if (machine?.DLL?.Info == null) return;
+            if (machine.DLL.Info.Type != MachineType.Generator && !machine.IsControlMachine) return;
+            if (machine.Graph?.Buzz is ReBuzzCore core && !core.MIDIFocusLocked && core.MIDIFocusMachine != machine)
+                core.MIDIFocusMachine = machine;
+        }
+
         public void OpenGui(IMachine machine, WindowPlacement? at)
         {
             // A hosted plug-in's own editor comes first (one window per machine; none here: the device view or parameters, as before).
@@ -103,7 +111,11 @@ namespace ReBuzz.Studio.Platform
             var mode = PluginEditors.Open(machine, at);
             if (mode == PluginEditorMode.Floating)
                 StudioHost.Current?.Log($"{machine.Name}: its editor could not be embedded; it opens in a window of its own");
-            if (mode != PluginEditorMode.None) return;
+            if (mode != PluginEditorMode.None)
+            {
+                FocusMidiIfUnlocked(machine);
+                return;
+            }
             var w = windows.GetValue(machine, _ => new Windows());
             if (w.Gui == null)
             {
@@ -121,6 +133,7 @@ namespace ReBuzz.Studio.Platform
                 // A GUI of a fixed layout (the factory says so: the Neo editors) scrolls where the screen can't hold it.
                 w.Gui = Make(machine, machine.Name, content, () => w.Gui = null, scroll: !MachineGuis.Resizable(machine), fixedSize: !MachineGuis.Resizable(machine));
             }
+            FocusMidiIfUnlocked(machine);
             Show(w.Gui, at);
         }
 
@@ -133,6 +146,7 @@ namespace ReBuzz.Studio.Platform
                 if (editor == null) return false;
                 w.Editor = Make(machine, $"{machine.Name} — editor", editor, () => w.Editor = null, scroll: true, fixedSize: true);
             }
+            FocusMidiIfUnlocked(machine);
             Show(w.Editor, null);
             return true;
         }
@@ -180,6 +194,7 @@ namespace ReBuzz.Studio.Platform
             // A GUI window is a fixed size; the parameter window and a machine's own resizable GUI stay resizable.
             if (fixedSize) MachineWindowFit.Fix(window);
             else MachineWindowFit.Clamp(window);
+            window.Activated += (s, e) => FocusMidiIfUnlocked(machine);
             window.Closed += (s, e) => closed();
             return window;
         }

@@ -400,7 +400,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(fileMenu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Open Recent").Menu, Is.Not.Null);
                 var viewMenu = bar.Items.OfType<NativeMenuItem>().Single(i => i.Header == "View").Menu;
                 var views = viewMenu.Items.OfType<NativeMenuItem>().Take(5).ToList();
-                Assert.That(views.Select(i => i.Header), Is.EqualTo(new[] { "Arrangement", "Session", "Machines", "Tracker", "Song Notes" }));
+                Assert.That(views.Select(i => i.Header), Is.EqualTo(new[] { "Machines", "Arrangement", "Session", "Clip", "Song Notes" }));
                 Assert.That(views.Select(i => i.Gesture), Is.EqualTo(Enumerable.Range(0, 5).Select(i => new KeyGesture(Key.D1 + i, KeyModifiers.Meta))),
                     "⌘1–⌘5 in tab order (ux-overhaul.md §4); Buzz's F-keys stay the window's");
                 var windowMenu = bar.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Window").Menu;
@@ -449,38 +449,35 @@ namespace ReBuzz.Studio.Tests
                 window.Focus();
                 window.KeyPressQwerty(PhysicalKey.F4, RawInputModifiers.None);
                 Assert.That(Selected(), Is.EqualTo("Arrangement"));
-                window.KeyPressQwerty(PhysicalKey.F2, RawInputModifiers.None);
-                Assert.That(window.Detail.IsMaximised, Is.True, "F2: the Tracker over the whole window (P3a)");
-                Assert.That(Selected(), Is.EqualTo("Arrangement"), "the view behind it stays");
                 window.KeyPressQwerty(PhysicalKey.F3, RawInputModifiers.None);
                 Assert.That(Selected(), Is.EqualTo("Machines"));
-                Assert.That(window.Detail.IsMaximised, Is.False, "a view's key brings the views back");
                 window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Control);
                 Assert.That(Selected(), Is.EqualTo("Session"), "Ctrl+Tab: the Session View");
                 window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Control);
                 Assert.That(Selected(), Is.EqualTo("Arrangement"), "and back to the arrangement");
 
-                // ⌘1–⌘5 (Ctrl elsewhere), in tab order (ux-overhaul.md §4).
-                string[] order = { "Arrangement", "Session", "Machines", "Clip" };
+                // ⌘1–⌘4 (Ctrl elsewhere), in tab order: Machines | Arrangement | Session, then Clip.
+                string[] order = { "Machines", "Arrangement", "Session", "Clip" };
                 for (int i = 3; i >= 0; i--)
                 {
                     window.KeyPressQwerty(PhysicalKey.Digit1 + i, Cmd);
-                    if (order[i] == "Clip") Assert.That(window.Detail.IsOpen, Is.True, "⌘4: the Tracker, in the detail panel (P3a)");
+                    if (order[i] == "Clip") Assert.That(window.Detail.IsOpen && window.Detail.IsClip, Is.True, "⌘4: Detail ▸ Clip");
                     else Assert.That(Selected(), Is.EqualTo(order[i]), $"⌘{i + 1}");
                 }
 
                 // The View menu's check follows.
                 var view = AppMenu.Find(window.MenuModel(mac: false), "View").Items().ToList();
-                Assert.That(view.Take(5).Where(e => e.IsChecked()).Select(e => e.Text), Is.EquivalentTo(new[] { "Arrangement", "Tracker" }), "the view shown, and the Tracker open");
+                Assert.That(view.Take(5).Where(e => e.IsChecked()).Select(e => e.Text), Is.EquivalentTo(new[] { "Machines", "Clip" }), "the view shown, and Clip open");
 
                 window.KeyPressQwerty(PhysicalKey.Digit5, Cmd);
-                Assert.That(window.Inspector.CurrentTab, Is.EqualTo("Song"), "⌘5: Song Notes, the inspector's Song tab (P3a)");
-                Assert.That(Selected(), Is.EqualTo("Arrangement"), "no tab of its own: the view stays");
+                Assert.That(ReBuzz.Studio.Views.Notes.SongNotesWindow.IsOpenNow, Is.True, "⌘5: Song Notes window");
+                Assert.That(Selected(), Is.EqualTo("Machines"), "no tab of its own: the view stays");
                 view = AppMenu.Find(window.MenuModel(mac: false), "View").Items().ToList();
-                Assert.That(view.Take(5).Where(e => e.IsChecked()).Select(e => e.Text), Is.EquivalentTo(new[] { "Arrangement", "Tracker", "Song Notes" }));
+                Assert.That(view.Take(5).Where(e => e.IsChecked()).Select(e => e.Text), Is.EquivalentTo(new[] { "Machines", "Clip", "Song Notes" }));
             }
             finally
             {
+                ReBuzz.Studio.Views.Notes.SongNotesWindow.Current?.Close();
                 window.Close();
             }
         }

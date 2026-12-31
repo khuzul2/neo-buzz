@@ -1,6 +1,7 @@
-// Fork (docs/specs/ux-overhaul.md P3a, decisions 31-34): the detail panel under the main view. Its one page today is the Tracker
-// (the clip editor); the piano roll, Device and Mixer come in later steps. A 28 pt bar when closed and a panel of a height
-// the user drags when open (both remembered in the settings); the Tracker button maximises it over the whole window.
+// Fork (UX pass 2, Options 5A & 7A): the unified bottom Detail panel.
+// Strictly two tabs: "Clip" (auto-switching between Piano Roll for note clips and Audio editor
+// for audio clips) and "Device" (the selected machine's controls). No Tracker tab, no Mixer tab
+// (Session owns its inline mixer; Full Mixer opens in MixerWindow).
 
 using System;
 using Avalonia;
@@ -16,49 +17,41 @@ namespace ReBuzz.Studio.Views.Detail
 {
     internal sealed class DetailPanel : Border
     {
-        public const string TrackerTab = "Tracker";
-        public const string RollTab = "Piano Roll";      // UX44 (A-070): one spelling, the menu's
+        public const string ClipTab = "Clip";
         public const string DeviceTab = "Device";
-        public const string AudioTab = "Audio";
-        public const string MixerTab = "Mixer";
 
         internal const string RegistrySection = "Studio";
         internal const string OpenKey = "DetailOpen";
         internal const string HeightKey = "DetailHeight";
-        internal const string RollKey = "DetailPianoRoll";       // the Piano roll page is the one shown (P3b)
-        internal const string DeviceKey = "DetailDevice";        // the Device page is the one shown (P3e)
-        internal const string AudioKey = "DetailAudio";          // the Audio page is the one shown (NA3)
-        internal const string MixerKey = "DetailMixer";          // the Mixer page is the one shown (MX1)
+        internal const string DeviceKey = "DetailDevice";
 
-        public const double DefaultHeight = 340;
+        public const double DefaultHeight = 370;
         public const double MinPanelHeight = 120;
         public const double MaxPanelHeight = 1200;
-        public const double BarHeight = 28;
+        public const double BarHeight = 30;
 
         readonly IRegistryEx registry;
         readonly Avalonia.Controls.Control page;
-        readonly Border grip;
+        readonly Border grip, gripPill;
         readonly Avalonia.Controls.Control device;
         readonly Avalonia.Controls.Control audio;
-        readonly Mixer.MixerView mixer;
-        readonly Button trackerButton, rollButton, deviceButton, audioButton, mixerButton, maximiseButton, collapseButton, floatButton;
+        readonly Button clipButton, deviceButton, clipPropsButton, maximiseButton, collapseButton, floatButton;
+        readonly Border clipPropsBorder;
+        readonly DockPanel bodyDock;
         readonly Panel content;
-        bool open, maximised, rollPage, devicePage, audioPage, mixerPage;
+        Session.SessionView.ClipPanel clipPanel;
+        bool open, maximised, devicePage, audioMode, sessionClipContext, clipPropsCollapsed, gripDragging;
         double height;
 
-        public DetailPanel(IRegistryEx registry, Avalonia.Controls.Control tracker, Avalonia.Controls.Control deviceView = null, Avalonia.Controls.Control audioView = null, Mixer.MixerView mixerView = null)
+        public DetailPanel(IRegistryEx registry, Avalonia.Controls.Control clipView, Avalonia.Controls.Control deviceView = null, Avalonia.Controls.Control audioView = null)
         {
             this.registry = registry;
-            page = tracker;
+            page = clipView;
             device = deviceView;
             audio = audioView;
-            mixer = mixerView;
             open = Read(OpenKey, false);
             height = Math.Clamp(Read(HeightKey, DefaultHeight), MinPanelHeight, MaxPanelHeight);
-            rollPage = Read(RollKey, false);
             devicePage = device != null && Read(DeviceKey, false);
-            audioPage = audio != null && !devicePage && Read(AudioKey, false);
-            mixerPage = mixer != null && !devicePage && !audioPage && Read(MixerKey, false);
 
             Background = StudioTokens.SurfacePanelBrush;
             BorderBrush = StudioTokens.SurfaceBorderBrush;
@@ -66,140 +59,186 @@ namespace ReBuzz.Studio.Views.Detail
             ClipToBounds = true;
             AutomationProperties.SetName(this, "Detail");
 
-            trackerButton = StudioButtons.KeepFocus(new Button { Content = TrackerTab, BorderThickness = new Thickness(1) });
-            AutomationProperties.SetName(trackerButton, TrackerTab);
-            ToolTip.SetTip(trackerButton, Shell.Commands.StudioKeymap.Tip("view.pattern"));
-            trackerButton.Click += (s, e) => Choose(false);
+            clipButton = StudioButtons.KeepFocus(TabButton(ClipTab));
+            AutomationProperties.SetName(clipButton, ClipTab);
+            ToolTip.SetTip(clipButton, Shell.Commands.StudioKeymap.Tip("view.clip"));
+            clipButton.Click += (s, e) => ChooseClip();
 
-            // Fork (ux-overhaul.md P3b): Tracker | Piano roll, two views of the one clip the page's choosers name.
-            rollButton = StudioButtons.KeepFocus(new Button { Content = RollTab, BorderThickness = new Thickness(1) });
-            AutomationProperties.SetName(rollButton, RollTab);
-            ToolTip.SetTip(rollButton, Shell.Commands.StudioKeymap.Tip("view.pianoroll"));
-            rollButton.Click += (s, e) => Choose(true);
-
-            // Fork (ux-overhaul.md P3e): Tracker | Piano roll | Device; the Device page follows the selected machine.
-            deviceButton = StudioButtons.KeepFocus(new Button { Content = DeviceTab, BorderThickness = new Thickness(1), IsVisible = device != null });
+            deviceButton = StudioButtons.KeepFocus(TabButton(DeviceTab));
+            deviceButton.IsVisible = device != null;
             AutomationProperties.SetName(deviceButton, DeviceTab);
             ToolTip.SetTip(deviceButton, Shell.Commands.StudioKeymap.Tip("view.device"));
             deviceButton.Click += (s, e) => ChooseDevice();
 
-            // Fork (neo-audio.md NA3): the Audio page, the clip panel of an audio clip selected in the Session or the Arrangement.
-            audioButton = StudioButtons.KeepFocus(new Button { Content = AudioTab, BorderThickness = new Thickness(1), IsVisible = audio != null });
-            AutomationProperties.SetName(audioButton, AudioTab);
-            ToolTip.SetTip(audioButton, "The selected audio clip: warp, tempo, pitch, gain, fades, loop and the warp markers");
-            audioButton.Click += (s, e) => ChooseAudio();
+            clipPropsButton = StudioButtons.KeepFocus(new Button { Content = "Launch", BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, IsVisible = false });
+            AutomationProperties.SetName(clipPropsButton, "Toggle Session Clip Properties");
+            ToolTip.SetTip(clipPropsButton, "Show or hide the Session clip Launch, Region, Follow Action, and Scene properties pane");
+            clipPropsButton.Click += (s, e) => { IsClipPropertiesCollapsed = !IsClipPropertiesCollapsed; };
 
-            // Fork (ux-overhaul.md §11, MX1): the Mixer page: the one mixer, Compact in the panel and Full when the panel is maximised.
-            mixerButton = StudioButtons.KeepFocus(new Button { Content = MixerTab, BorderThickness = new Thickness(1), IsVisible = mixer != null });
-            AutomationProperties.SetName(mixerButton, MixerTab);
-            ToolTip.SetTip(mixerButton, Shell.Commands.StudioKeymap.Tip("view.detailmixer"));
-            mixerButton.Click += (s, e) => ChooseMixer();
-
-            maximiseButton = Glyph("⤢", Shell.Commands.StudioKeymap.Tip(Shell.Commands.StudioKeymap.MaximizeId), "Maximize Tracker", ToggleMaximised);
-            collapseButton = Glyph("⌄", "Hide the detail (" + Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel() + ")", "Hide detail", Close);
-            // UX45: the piano roll can float in a window of its own (the one roll, not a second one); its button shows on that page only.
+            maximiseButton = Glyph("⤢", Shell.Commands.StudioKeymap.Tip(Shell.Commands.StudioKeymap.MaximizeId), "Maximize Detail Panel", ToggleMaximised);
+            collapseButton = Glyph("⌄", "Hide the detail (" + Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel() + ")", "Hide detail", Toggle);
             floatButton = StudioButtons.KeepFocus(new Button { Content = "Float", BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, IsVisible = false });
             AutomationProperties.SetName(floatButton, "Float Piano Roll");
             ToolTip.SetTip(floatButton, "Open this piano roll in a window of its own");
             floatButton.Click += (s, e) => FloatRoll();
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { floatButton, maximiseButton, collapseButton } };
-            var bar = new DockPanel { Height = BarHeight, Margin = new Thickness(8, 0, 6, 0), LastChildFill = true };
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { clipPropsButton, floatButton, maximiseButton, collapseButton } };
+            var bar = new DockPanel { Height = BarHeight, Margin = new Thickness(8, 0, 6, 0), LastChildFill = true, Background = Brushes.Transparent };
+            bar.PointerPressed += (s, e) =>
+            {
+                if (e.ClickCount == 2 && e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed && ReferenceEquals(e.Source, bar))
+                {
+                    Toggle();
+                    e.Handled = true;
+                }
+            };
             DockPanel.SetDock(buttons, Dock.Right);
             bar.Children.Add(buttons);
-            var tabsRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { trackerButton, rollButton, deviceButton, audioButton, mixerButton } };
+            var tabsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Stretch, Children = { clipButton, deviceButton } };
             bar.Children.Add(tabsRow);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(tabsRow, 0);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(buttons, 1);
-            DockPanel.SetDock(bar, Dock.Top);
+            var barBorder = new Border
+            {
+                BorderBrush = StudioTokens.SurfaceBorderBrush,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Child = bar,
+            };
+            DockPanel.SetDock(barBorder, Dock.Top);
+
+            // Session Clip Properties pane (~230 px, collapsible), docked left beside the Clip editor in Session context.
+            clipPropsBorder = new Border
+            {
+                Width = Session.SessionView.ClipPanel.DetailWidth,
+                Background = StudioTokens.SurfacePanelBrush,
+                BorderBrush = StudioTokens.SurfaceBorderBrush,
+                BorderThickness = new Thickness(0, 0, 1, 0),
+                IsVisible = false,
+            };
+            AutomationProperties.SetName(clipPropsBorder, "Session Clip Properties");
+            DockPanel.SetDock(clipPropsBorder, Dock.Left);
 
             content = new Panel { Children = { page } };
-            if (device != null) content.Children.Add(device);
-            if (audio != null) content.Children.Add(audio);
-            if (mixer != null) content.Children.Add(mixer);
-            var frame = new DockPanel { LastChildFill = true };
-            frame.Children.Add(bar);
-            frame.Children.Add(content);
+            bodyDock = new DockPanel { LastChildFill = true };
+            bodyDock.Children.Add(clipPropsBorder);
+            bodyDock.Children.Add(content);
 
-            grip = new Border { Height = 5, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.SizeNorthSouth), VerticalAlignment = VerticalAlignment.Top };
+            var frame = new DockPanel { LastChildFill = true };
+            frame.Children.Add(barBorder);
+            frame.Children.Add(bodyDock);
+
+            gripPill = new Border
+            {
+                Width = 36, Height = 3, CornerRadius = new CornerRadius(1.5),
+                Background = StudioTokens.TextSecondaryBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false,
+            };
+            grip = new Border
+            {
+                Height = 7,
+                Background = Brushes.Transparent,
+                BorderBrush = StudioTokens.SurfaceBorderBrush,
+                BorderThickness = new Thickness(0, 1, 0, 0),
+                Cursor = new Cursor(StandardCursorType.SizeNorthSouth),
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = gripPill,
+            };
+            ToolTip.SetTip(grip, "Drag up or down to resize the bottom panel · double-click to collapse");
             AutomationProperties.SetName(grip, "Resize detail");
+            grip.PointerEntered += (s, e) => UpdateGripVisual(hover: true);
+            grip.PointerExited += (s, e) => UpdateGripVisual(hover: false);
             grip.PointerPressed += GripPressed;
             grip.PointerMoved += GripMoved;
             grip.PointerReleased += GripReleased;
             Child = new Grid { Children = { frame, grip } };
-            if (page is ClipPage pp) pp.SetRollMode(rollPage);
+            if (page is ClipPage initCp) initCp.Roll.HeightNeeded += EnsureRoomForRoll;
             Apply();
         }
 
-        /// <summary>A page's button: shows that page; clicking the page that is shown hides the panel.</summary>
-        void Choose(bool roll)
+        void EnsureRoomForRoll()
         {
-            if (open && !devicePage && !audioPage && !mixerPage && rollPage == roll) Close();
-            else ShowPage(roll, maximised);
+            if (!open || maximised || devicePage || audioMode) return;
+            if (page is not ClipPage cp) return;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (!open || maximised || devicePage || audioMode) return;
+                double headerH = BarHeight + 34; // Detail bar + ClipPage Machine/Clip chooser bar
+                double need = Math.Ceiling(headerH + cp.Roll.NeededHeight() + 6);
+                double maxAllowed = TopLevel.GetTopLevel(this) is { Bounds.Height: > 260 } top
+                    ? Math.Min(MaxPanelHeight, top.Bounds.Height - 160)
+                    : MaxPanelHeight;
+                double target = Math.Min(need, maxAllowed);
+                if (target > height + 0.5)
+                {
+                    height = target;
+                    Apply();
+                }
+            }, Avalonia.Threading.DispatcherPriority.Render);
         }
 
-        void ChooseMixer()
+        sealed class DetailTabButton : Button
         {
-            if (open && mixerPage) Close();
-            else ShowMixer(maximised);
+            protected override Type StyleKeyOverride => typeof(Button);
         }
 
-        /// <summary>Opens the panel on the Mixer page: Compact docked, Full when maximised.</summary>
-        public void ShowMixer(bool maximise = false)
+        static Button TabButton(string text) => new DetailTabButton
         {
-            if (mixer == null) return;
-            SetMixerPage(true);
-            Set(true, maximise);
-        }
+            Content = text,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0, 0, 0, 2),
+            CornerRadius = new CornerRadius(0),
+            VerticalAlignment = VerticalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
 
-        void SetMixerPage(bool on)
+        /// <summary>Mounts the Session Clip Properties pane beside the clip editor in the Detail panel.</summary>
+        internal void SetClipProperties(Session.SessionView.ClipPanel panel)
         {
-            if (mixerPage == on || on && mixer == null) return;
-            mixerPage = on;
-            if (on) { if (devicePage) { devicePage = false; Write(DeviceKey, false); } if (audioPage) { audioPage = false; Write(AudioKey, false); } }
-            Write(MixerKey, on);
+            if (ReferenceEquals(clipPanel, panel)) return;
+            if (page is ClipPage oldCp) oldCp.Roll.SetSessionPanel(null, false);
+            clipPropsBorder.Child = null;
+            clipPanel = panel;
+            if (panel != null) panel.UseInDetail();
             Apply();
         }
 
-        /// <summary>Whether the Mixer page is the one shown.</summary>
-        public bool IsMixer => mixerPage;
-
-        public Mixer.MixerView MixerPage => mixer;
-
-        internal Button MixerButton => mixerButton;
-
-        void ChooseAudio()
+        /// <summary>True when a Session clip or scene is active; false hides the Session Launch pane so Arrangement clips get full width.</summary>
+        internal void SetSessionClipContext(bool active)
         {
-            if (open && audioPage) Close();
-            else ShowAudio(maximised);
-        }
-
-        /// <summary>Opens the panel on the Audio page (the selected audio clip), docked or maximised.</summary>
-        public void ShowAudio(bool maximise = false)
-        {
-            if (audio == null) return;
-            SetAudioPage(true);
-            Set(true, maximise);
-        }
-
-        void SetAudioPage(bool on)
-        {
-            if (audioPage == on || on && audio == null) return;
-            audioPage = on;
-            if (on && devicePage) { devicePage = false; Write(DeviceKey, false); }
-            if (on && mixerPage) { mixerPage = false; Write(MixerKey, false); }
-            Write(AudioKey, on);
+            if (sessionClipContext == active) return;
+            sessionClipContext = active;
             Apply();
         }
 
-        /// <summary>Back to the Tracker or the piano roll, whichever was shown before the Audio page.</summary>
-        public void LeaveAudio() => SetAudioPage(false);
+        internal bool IsSessionClipContext => sessionClipContext;
+        internal Session.SessionView.ClipPanel ClipProperties => clipPanel;
+        internal Button ClipPropertiesButton => clipPropsButton;
+        internal bool IsClipPropertiesVisible => clipPropsBorder.IsVisible || (page is ClipPage cp && cp.Roll.IsSessionPanelVisible);
 
-        /// <summary>Whether the Audio page is the one shown.</summary>
-        public bool IsAudio => audioPage;
+        internal bool IsClipPropertiesCollapsed
+        {
+            get => clipPropsCollapsed;
+            set
+            {
+                if (clipPropsCollapsed == value) return;
+                clipPropsCollapsed = value;
+                if (!value && page is ClipPage cp) cp.Roll.IsClipBoxOpen = true;
+                Apply();
+            }
+        }
 
-        public Avalonia.Controls.Control AudioPage => audio;
+        /// <summary>Number of secondary pages (Device, Audio) currently mounted in the visual tree.</summary>
+        internal int MountedSecondaryPages =>
+            (device != null && content.Children.Contains(device) ? 1 : 0)
+            + (audio != null && content.Children.Contains(audio) ? 1 : 0);
 
-        internal Button AudioButton => audioButton;
+        void ChooseClip()
+        {
+            if (open && !devicePage) Close();
+            else ShowClip(maximised);
+        }
 
         void ChooseDevice()
         {
@@ -207,7 +246,35 @@ namespace ReBuzz.Studio.Views.Detail
             else ShowDevice(maximised);
         }
 
-        /// <summary>Opens the panel on the Device page (the selected machine's parameters), docked or maximised.</summary>
+        /// <summary>Opens the panel on the Clip tab (auto-showing Piano Roll or Audio editor depending on the selected clip).</summary>
+        public void ShowClip(bool maximise = false)
+        {
+            SetDevice(false);
+            Set(true, maximise);
+            if (!audioMode && page is ClipPage cp && (cp.Roll.Envelopes?.Lanes.Count ?? 0) > 0) EnsureRoomForRoll();
+        }
+
+        /// <summary>Opens the Clip tab in Audio mode for the selected audio clip.</summary>
+        public void ShowAudio(bool maximise = false)
+        {
+            if (audio == null) return;
+            SetDevice(false);
+            SetAudioMode(true);
+            Set(true, maximise);
+        }
+
+        /// <summary>Switches the Clip tab between Audio editor and Piano Roll without opening/closing the panel.</summary>
+        public void SetAudioMode(bool on)
+        {
+            if (audioMode == on || (on && audio == null)) return;
+            audioMode = on;
+            Apply();
+        }
+
+        /// <summary>Back to the Piano Roll inside the Clip tab when leaving an audio clip.</summary>
+        public void LeaveAudio() => SetAudioMode(false);
+
+        /// <summary>Opens the panel on the Device tab.</summary>
         public void ShowDevice(bool maximise = false)
         {
             if (device == null) return;
@@ -217,58 +284,44 @@ namespace ReBuzz.Studio.Views.Detail
 
         void SetDevice(bool on)
         {
-            if (devicePage == on || on && device == null) return;
+            if (devicePage == on || (on && device == null)) return;
             devicePage = on;
-            if (on && audioPage) { audioPage = false; Write(AudioKey, false); }
-            if (on && mixerPage) { mixerPage = false; Write(MixerKey, false); }
             Write(DeviceKey, on);
             Apply();
         }
 
-        /// <summary>Whether the Device page is the one shown.</summary>
+        /// <summary>True when the Clip tab is selected (showing either Piano Roll or Audio editor).</summary>
+        public bool IsClip => !devicePage;
+
+        /// <summary>True when the Clip tab is showing the Piano Roll (not Audio or Device).</summary>
+        public bool IsPianoRoll => !devicePage && !audioMode;
+
+        /// <summary>True when the Clip tab is showing the Audio editor.</summary>
+        public bool IsAudio => !devicePage && audioMode && audio != null;
+
+        /// <summary>True when the Device tab is selected.</summary>
         public bool IsDevice => devicePage;
 
+        public Avalonia.Controls.Control Page => page;
         public Avalonia.Controls.Control DevicePage => device;
+        public Avalonia.Controls.Control AudioPage => audio;
 
+        internal Button ClipButton => clipButton;
         internal Button DeviceButton => deviceButton;
-
-        /// <summary>Opens the panel on the Tracker (false) or the piano roll (true), docked or maximised.</summary>
-        public void ShowPage(bool roll, bool maximise)
-        {
-            SetPage(roll);
-            Set(true, maximise);
-        }
-
-        /// <summary>Which page is shown: the piano roll (true) or the Tracker. Remembered.</summary>
-        public void SetPage(bool roll)
-        {
-            SetDevice(false);
-            SetAudioPage(false);
-            SetMixerPage(false);
-            if (rollPage == roll) return;
-            rollPage = roll;
-            Write(RollKey, roll);
-            if (page is ClipPage pp) pp.SetRollMode(roll);
-            Apply();
-        }
-
-        public bool IsPianoRoll => rollPage && !devicePage && !audioPage && !mixerPage;
-
-        /// <summary>The roll of the clip the page shows, in a window of its own (UX45); null when there is no clip.</summary>
-        public FloatingRoll FloatRoll() => page is ClipPage { Clip: not null } cp ? cp.Roll.Float(TopLevel.GetTopLevel(this) as Window) : null;
-
         internal Button FloatButton => floatButton;
+        internal Button MaximiseButton => maximiseButton;
+        internal Button CollapseButton => collapseButton;
+        internal Avalonia.Controls.Control Grip => grip;
+
+        /// <summary>Floats the Piano Roll in its own window when a note clip is shown.</summary>
+        public FloatingRoll FloatRoll() => page is ClipPage { Clip: not null } cp ? cp.Roll.Float(TopLevel.GetTopLevel(this) as Window) : null;
 
         /// <summary>The layout around it changed (shown, hidden, maximised, sized): the window rearranges its rows.</summary>
         public event Action Changed;
 
         public bool IsOpen => open;
-
         public bool IsMaximised => open && maximised;
 
-        public Avalonia.Controls.Control Page => page;
-
-        /// <summary>The height when open and docked; remembered.</summary>
         public double PanelHeight
         {
             get => height;
@@ -282,29 +335,17 @@ namespace ReBuzz.Studio.Views.Detail
             }
         }
 
-        internal Button TrackerButton => trackerButton;
-        internal Button RollButton => rollButton;
-        internal Button MaximiseButton => maximiseButton;
-        internal Button CollapseButton => collapseButton;
-        internal Avalonia.Controls.Control Grip => grip;
-
         public void Open() => Set(true, maximised);
-
         public void Close() => Set(false, false);
-
         public void Toggle() { if (open) Close(); else Open(); }
-
-        /// <summary>Open, over the whole window or docked.</summary>
         public void Show(bool maximise) => Set(true, maximise);
 
-        /// <summary>Maximised, or back to what it was before: docked if it was open, a bar if it was closed.</summary>
         public void ToggleMaximised()
         {
             if (open && maximised) Restore();
             else Show(true);
         }
 
-        /// <summary>Out of the maximised state, back to the bar or the panel it came from; nothing if it isn't maximised.</summary>
         public void Restore()
         {
             if (open && maximised) Set(openBeforeMaximise, false);
@@ -323,33 +364,85 @@ namespace ReBuzz.Studio.Views.Detail
             Apply();
         }
 
+        void Mount(Avalonia.Controls.Control child, bool show)
+        {
+            if (child == null) return;
+            bool mounted = content.Children.Contains(child);
+            if (show)
+            {
+                child.IsVisible = true;
+                if (!mounted) content.Children.Add(child);
+            }
+            else
+            {
+                child.IsVisible = false;
+                if (mounted) content.Children.Remove(child);
+            }
+        }
+
         void Apply()
         {
+            bool showAudio = open && !devicePage && audioMode && audio != null;
+            bool showRoll = open && !devicePage && !showAudio;
+            bool showDevice = open && devicePage && device != null;
+            bool allowSessionClipProps = open && clipPanel != null && sessionClipContext && (showRoll || showAudio);
+
+            bodyDock.IsVisible = open;
             content.IsVisible = open;
-            page.IsVisible = !devicePage && !audioPage && !mixerPage;
-            if (mixer != null)
+            page.IsVisible = showRoll;
+            if (page is ClipPage cp)
             {
-                mixer.IsVisible = mixerPage;
-                mixer.IsShown = mixerPage && open;
-                // The one mixer, Full where there is room for it (the panel maximised), else Compact.
-                mixer.Density = maximised ? Mixer.MixerDensity.Full : Mixer.MixerDensity.Compact;
+                cp.SetPanelActive(showRoll);
+                if (showRoll && allowSessionClipProps)
+                {
+                    if (ReferenceEquals(clipPropsBorder.Child, clipPanel)) clipPropsBorder.Child = null;
+                    clipPropsBorder.IsVisible = false;
+                    cp.Roll.SetSessionPanel(clipPanel, !clipPropsCollapsed);
+                }
+                else
+                {
+                    cp.Roll.SetSessionPanel(null, false);
+                    if (showAudio && allowSessionClipProps)
+                    {
+                        if (!ReferenceEquals(clipPropsBorder.Child, clipPanel))
+                        {
+                            clipPanel.SetHideRegion(false);
+                            clipPropsBorder.Child = clipPanel;
+                        }
+                        clipPropsBorder.IsVisible = !clipPropsCollapsed;
+                    }
+                    else
+                    {
+                        clipPropsBorder.IsVisible = false;
+                    }
+                }
             }
-            if (device != null) device.IsVisible = devicePage;
-            if (audio != null) audio.IsVisible = audioPage;
+            else
+            {
+                if (allowSessionClipProps && !ReferenceEquals(clipPropsBorder.Child, clipPanel))
+                    clipPropsBorder.Child = clipPanel;
+                clipPropsBorder.IsVisible = allowSessionClipProps && !clipPropsCollapsed;
+            }
+            Mount(device, showDevice);
+            Mount(audio, showAudio);
+
+            clipPropsButton.IsVisible = allowSessionClipProps;
+            MarkButton(clipPropsButton, allowSessionClipProps && !clipPropsCollapsed);
+
             grip.IsVisible = open && !maximised;
             Height = !open ? BarHeight : maximised ? double.NaN : height;
             maximiseButton.Content = maximised ? "⤡" : "⤢";
             ToolTip.SetTip(maximiseButton, maximised ? "Back to the panel (" + Shell.Commands.StudioKeymap.Get(Shell.Commands.StudioKeymap.MaximizeId).KeyLabel() + ")" : Shell.Commands.StudioKeymap.Tip(Shell.Commands.StudioKeymap.MaximizeId));
-            string what = mixerPage ? "Mixer" : audioPage ? "Audio" : devicePage ? "Device" : rollPage ? RollTab : "Tracker";
+            string what = devicePage ? DeviceTab : ClipTab;
             AutomationProperties.SetName(maximiseButton, maximised ? "Restore " + what : "Maximize " + what);
-            collapseButton.Content = "⌄";
-            floatButton.IsVisible = open && rollPage && !devicePage && !audioPage && !mixerPage;
-            Mark(floatButton, false);
-            Mark(trackerButton, open && !rollPage && !devicePage && !audioPage && !mixerPage);
-            Mark(rollButton, open && rollPage && !devicePage && !audioPage && !mixerPage);
-            Mark(deviceButton, open && devicePage);
-            Mark(audioButton, open && audioPage);
-            Mark(mixerButton, open && mixerPage);
+            string detailKey = Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel();
+            collapseButton.Content = open ? "⌄" : "⌃";
+            AutomationProperties.SetName(collapseButton, open ? "Hide detail" : "Show detail");
+            ToolTip.SetTip(collapseButton, (open ? "Hide the detail (" : "Show the detail (") + detailKey + ")");
+            floatButton.IsVisible = showRoll;
+            MarkButton(floatButton, false);
+            MarkTab(clipButton, open && !devicePage);
+            MarkTab(deviceButton, showDevice);
             Changed?.Invoke();
         }
 
@@ -369,12 +462,28 @@ namespace ReBuzz.Studio.Views.Detail
 
         double gripStartHeight, gripStartY;
 
+        void UpdateGripVisual(bool hover)
+        {
+            bool active = hover || gripDragging;
+            grip.BorderBrush = active ? StudioTokens.AccentBrush : StudioTokens.SurfaceBorderBrush;
+            gripPill.Background = active ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
+        }
+
         void GripPressed(object sender, PointerPressedEventArgs e)
         {
-            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || Parent is not Visual parent) return;
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+            if (e.ClickCount == 2)
+            {
+                Toggle();
+                e.Handled = true;
+                return;
+            }
+            if (Parent is not Visual parent) return;
+            gripDragging = true;
             gripStartHeight = height;
             gripStartY = e.GetPosition(parent).Y;
             e.Pointer.Capture(grip);
+            UpdateGripVisual(hover: true);
             e.Handled = true;
         }
 
@@ -387,11 +496,21 @@ namespace ReBuzz.Studio.Views.Detail
         void GripReleased(object sender, PointerReleasedEventArgs e)
         {
             if (!ReferenceEquals(e.Pointer.Captured, grip)) return;
+            gripDragging = false;
             e.Pointer.Capture(null);
+            UpdateGripVisual(hover: grip.IsPointerOver);
             e.Handled = true;
         }
 
-        static void Mark(Button b, bool on)
+        static void MarkTab(Button b, bool on)
+        {
+            b.Background = Brushes.Transparent;
+            b.BorderBrush = on ? StudioTokens.AccentBrush : Brushes.Transparent;
+            b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+            b.FontWeight = on ? FontWeight.SemiBold : FontWeight.Normal;
+        }
+
+        static void MarkButton(Button b, bool on)
         {
             b.Background = on ? StudioTokens.SelectionFillBrush : Brushes.Transparent;
             b.BorderBrush = on ? StudioTokens.AccentBrush : Brushes.Transparent;

@@ -68,7 +68,7 @@ namespace ReBuzz.Studio.Tests
 
                 Try("350-clip-envelope-lane", () =>
                 {
-                    window.Detail.ShowPage(true, true);
+                    window.Detail.ShowClip(true);
                     Settle();
                     Assert.That(ReBuzz.Studio.Views.Detail.EnvelopeOpener.Open(hook, param.Key), Is.True);
                     Wait(250);
@@ -80,21 +80,19 @@ namespace ReBuzz.Studio.Tests
                     window.MouseMove(lane.TranslatePoint(lane.PointOf(10 * 240), window)!.Value);
                     Wait(100);
                     Shot(window, "350-clip-envelope-lane", "The Detail panel's envelope lane (EV1) under the piano roll of Bass's Line A clip: the Envelopes header (the parameter chooser, + Envelope, Ramp and Step for the selection, the count), the F1 cutoff curve on the piano roll's own time axis (ramps are circles, steps squares), two points selected, and the value tooltip on the point under the pointer.",
-                        "Double-click a curve on a clip; or Detail > Piano roll, then + Envelope.");
+                        "Double-click a curve on a clip; or Detail > Clip, then + Envelope.");
                 });
 
                 Try("351-arrangement-envelope-curves", () =>
                 {
                     window.Detail.Close();
                     var seq = Tab<SequenceView>(window, "Arrangement");
-                    window.ShowView("Sequence");
-                    seq.SetArrangementMode(true);
+                    window.ShowView("Arrangement");
                     seq.Arrangement.Envelopes = true;
                     Settle();
                     Shot(window, "351-arrangement-envelope-curves", "The Arrangement with the Envelopes toggle on (EV1, key E): each clip of a track draws the parameter its header chose (the ∿ button; here Bass's F1 cutoff, the first parameter with data), read only, the repeats of a looped clip fainter.",
-                        "The Arrangement, then the Envelopes button in the right panel (E).");
+                        "The Arrangement, then the Envelopes button in the toolbar (E).");
                     seq.Arrangement.Envelopes = false;
-                    seq.SetArrangementMode(false);
                 });
 
                 Try("352-session-envelope-curves", () =>
@@ -109,22 +107,20 @@ namespace ReBuzz.Studio.Tests
 
                 Try("353-arrangement-roll-envelope-lanes", () =>
                 {
-                    window.ShowView("Sequence");
+                    window.ShowView("Arrangement");
                     var seq = Tab<SequenceView>(window, "Arrangement");
-                    seq.SetArrangementMode(true);
                     seq.OpenPianoRoll(hook);
                     Settle();
-                    Assert.That(seq.RollPanel.Roll.Envelopes?.Lanes.Count ?? 0, Is.GreaterThan(0), "the panel shows the clip's envelope lanes");
-                    Shot(window, "353-arrangement-roll-envelope-lanes", "The Arrangement's piano roll panel (FU2b) with the envelope lanes the Piano roll view has: the F1 cutoff lane of Bass's Line A under the roll on its time axis, with the parameter chooser, + Envelope, Ramp and Step; one editing core serves it, the Detail panel's lane and the Tracker's lanes (Alt moves a point without snapping).",
+                    Assert.That(ClipView.Page.Roll.Envelopes?.Lanes.Count ?? 0, Is.GreaterThan(0), "Detail > Clip shows the clip's envelope lanes");
+                    Shot(window, "353-arrangement-roll-envelope-lanes", "The unified Detail > Clip piano roll opened from Arrangement (Option 5A) with its envelope lanes under the roll.",
                         "The Arrangement, double-click a clip, then the Envelopes bar under the roll.");
-                    seq.RollPanel.Close();
-                    seq.SetArrangementMode(false);
+                    window.Detail.Close();
                 });
 
                 Try("354-piano-roll-slide-flag", () =>
                 {
                     window.ShowView("Session");
-                    window.Detail.ShowPage(true, true);
+                    window.Detail.ShowClip(true);
                     Settle();
                     Assert.That(ReBuzz.Studio.Views.Detail.EnvelopeOpener.Open(hook, param.Key), Is.True);
                     Wait(250);
@@ -137,8 +133,8 @@ namespace ReBuzz.Studio.Tests
                     roll.SelectOnly(new[] { 1 });
                     Settle();
                     Assert.That(ClipView.Page.Roll.SlideButton.IsEnabled, Is.True);
-                    Shot(window, "354-piano-roll-slide-flag", "The Detail panel's piano roll with the per-note Slide flag (FU2b): Slide under More in the toolbar (or L) toggles it for the selected notes; a flagged note carries a rising wedge at its start (two notes of Bass's Line A here) and, in Neo Poly, glides into its pitch at the Slide time. In the tracker, Ctrl+L does the same in the Notes lanes.",
-                        "Detail > Piano roll, select notes, then Slide (or L).");
+                    Shot(window, "354-piano-roll-slide-flag", "The Detail panel's piano roll with the per-note Slide flag (FU2b): Slide under More in the toolbar (or L) toggles it for the selected notes.",
+                        "Detail > Clip, select notes, then Slide (or L).");
                 });
             }
             finally
@@ -157,9 +153,8 @@ namespace ReBuzz.Studio.Tests
             var window = Open();
             try
             {
-                window.ShowView("Sequence");
+                window.ShowView("Arrangement");
                 var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(true);
                 Settle();
                 var headers = seq.Headers;
                 headers.Rebuild();
@@ -201,7 +196,6 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(word.Text, Is.EqualTo("Pan"), "the word is beside the bar");
                 Assert.That(((StackPanel)strip.PanBar.Parent!).Children.IndexOf(word), Is.EqualTo(((StackPanel)strip.PanBar.Parent!).Children.IndexOf(strip.PanBar) - 1));
                 foreach (var send in strip.Sends) Assert.That(send.Caption, Is.Not.Empty, "a send names its return");
-                seq.SetArrangementMode(false);
             }
             finally
             {
@@ -224,73 +218,22 @@ namespace ReBuzz.Studio.Tests
             Assert.That(ArrangementCanvas.LabelFits(10), Is.False, "room for about one");
             Assert.That(ArrangementCanvas.LabelFits(30), Is.True, "room for a few");
             Assert.That(ArrangementCanvas.LabelFits(200), Is.True);
-
-            // UX55: the same rule in the tracker mode (SequenceCanvas, shot 346: "Bea"): a narrow clip writes no name and its tooltip names it; a wide one writes it.
-            var core = Studio.Host.Core;
-            core.ExecuteCommand(BuzzCommand.Stop);
-            core.Modified = false;
-            core.ExecuteCommand(BuzzCommand.NewFile);
-            var song = core.SongCore;
-            var master = song.MachinesList.First(m => m.DLL.Info.Type == MachineType.Master);
-            song.CreateMachine("Neo Poly", null, "Lead", null, null, null, -1, -0.1f, 0.3f);
-            var lead = song.MachinesList.Last(m => m.Name == "Lead");
-            song.ConnectMachines(lead, master, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
-            song.AddSequence(lead, song.SequencesList.Count);
-            var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
-            window.Show();
-            try
-            {
-                window.ShowView("Sequence");
-                var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(false);
-                Dispatcher.UIThread.RunJobs();
-                var canvas = seq.Canvas;
-                var narrow = canvas.Edits.NewClipAt(0, 0, 1);
-                var wide = canvas.Edits.NewClipAt(0, 64, 64);
-                Dispatcher.UIThread.RunJobs();
-                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-                var geo = canvas.Geometry;
-                var seqOfLead = core.Song.Sequences.First(q => q.Machine.Name == "Lead");
-                var narrowRect = geo.BlockRect(0, 0, seqOfLead.Events[0]);
-                var wideRect = geo.BlockRect(64, 0, seqOfLead.Events[64]);
-                Assert.That(canvas.NameIsHidden(narrowRect), Is.True, "a one-tick clip has no room for 3 characters");
-                Assert.That(canvas.NameIsHidden(wideRect), Is.False, "a 64-tick clip writes its name");
-                Assert.That(canvas.TipAt(narrowRect.Center), Is.EqualTo(narrow.Name), "the tooltip names the clip whose label is hidden");
-                Assert.That(canvas.TipAt(wideRect.Center), Is.Null, "no tooltip for a clip that shows its name");
-            }
-            finally { window.Close(); }
         }
 
         static void ArrangementShots(MainWindow window)
         {
-            Try("030-sequence", () =>
-            {
-                window.ShowView("Sequence");
-                Shot(window, "030-sequence", "Sequence: the 16-bar arrangement of the demo song, one track a generator, coloured clip boxes, the clip list on the right.", "F4, or the Sequence tab.");
-            });
-            Try("031-sequence-cursor", () =>
-            {
-                var seq = Tab<SequenceView>(window, "Arrangement");
-                var geo = seq.Canvas.Geometry;
-                Click(window, seq.Canvas.TranslatePoint(new Point(geo.XOf(8 * 16) + 6, geo.YOf(2) + geo.TrackHeight * 0.6), window)!.Value);
-                Shot(window, "031-sequence-cursor", "Sequence with the cursor on Lead's Hook at bar 9 (selected clip, the clip list follows).", "Click a clip box.");
-            });
             Try("032-sequence-arrangement", () =>
             {
-                var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(true);
-                Shot(window, "032-sequence-arrangement", "Sequence in Arrangement mode (daw-modes.md AR1): the Master's tempo and markers on top, a track for each machine with its lanes (each track header holds the mixer's Header density, MX1: the fader, meter, pan and sends of the same strip), clips with their previews in the track's colour, loop repeats and shared badges, the meter grid.", "The Sequence tab, then Arrange.");
-                seq.SetArrangementMode(false);
+                window.ShowView("Arrangement");
+                Shot(window, "032-sequence-arrangement", "Arrangement view (daw-modes.md AR1): the dual-zone loop ruler and Master's tempo/markers on top, a track for each machine with its lanes, clips with their previews in the track's colour, loop repeats and shared badges, the meter grid.", "The Arrangement tab.");
             });
             Try("033-arrangement-piano-roll", () =>
             {
                 var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(true);
                 var hook = Studio.Host.Core.Song.Machines.First(m => m.Name == "Lead").Clips.First(p => p.Name == "Hook");
                 seq.OpenPianoRoll(hook);
-                Shot(window, "033-arrangement-piano-roll", "A clip opened in the Arrangement mode (daw-modes.md AR2): its notes in the piano roll under the timeline, with the velocity lane (or a CC or pitch bend lane), key and scale, fold, step input and the ghosts of other clips.", "Double-click a clip, or P.");
-                seq.RollPanel.Close();
-                seq.SetArrangementMode(false);
+                Shot(window, "033-arrangement-piano-roll", "A clip opened from Arrangement in the unified Detail > Clip Piano Roll (Option 5A + 6A): Clip Box on the left, dual-lane ruler on top, notes and velocity lane.", "Double-click a clip in Arrangement.");
+                window.Detail.Close();
             });
         }
 

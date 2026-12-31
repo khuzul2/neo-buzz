@@ -277,6 +277,11 @@ namespace NeoExport
         public override void Create(ParamValues values) { v = values; e = Make(); }
         NeoBuzz.Looper.LooperEngine Make() { var x = new NeoBuzz.Looper.LooperEngine(v); x.SetSampleRate(rate); x.StartWorker(); return x; }
         public override void SetSampleRate(float sr) { if (sr == rate) return; rate = sr; e.SetSampleRate(sr); }
+        /// <summary>
+        /// The recording memory is made here, on the host's main thread. The engine's worker makes it when a recording starts, which is in time while the
+        /// song plays, but not in a host's faster-than-real-time export: the take would be lost.
+        /// </summary>
+        public override void Prepare() { if (e.State == NeoBuzz.Looper.LooperState.Empty) e.ApplyLimitsNow(); }
         public override void Reset() { }                 // a host resets its plug-ins when the song stops: the loop stays
         public override void SetClock(in SongClock c) => e.SetTransport(c.Playing, c.Beat, c.SamplesPerBeat, c.BeatsPerBar);
         /// <summary>The trigger values a state holds are the resting state: they press nothing.</summary>

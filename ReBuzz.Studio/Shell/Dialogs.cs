@@ -263,15 +263,39 @@ namespace ReBuzz.Studio.Shell
             return result.Value;
         }
 
-        /// <summary>Runs a dialog to its end on the UI thread, for callers that can't await.</summary>
+        static bool inModal;
+
+        /// <summary>True while a synchronous modal frame is open on the UI thread.</summary>
+        internal static bool IsModalOpen => inModal;
+
+        static T SafeModalDefault<T>() =>
+            typeof(T) == typeof(UserAnswer) ? (T)(object)UserAnswer.Cancel : default;
+
+        /// <summary>
+        /// Runs a dialog to its end on the UI thread, for callers that can't await.
+        /// Guards against re-entrant nested <see cref="DispatcherFrame"/> stacks: while a modal dialog is already open,
+        /// a second synchronous modal call returns the safe default instead of stacking overlapping frames.
+        /// </summary>
         public static T Modal<T>(Func<Task<T>> dialog)
         {
-            var task = dialog();
-            if (task.IsCompleted) return task.Result;
-            var frame = new DispatcherFrame();
-            task.ContinueWith(_ => frame.Continue = false, TaskScheduler.FromCurrentSynchronizationContext());
-            Dispatcher.UIThread.PushFrame(frame);
-            return task.Result;
+            if (dialog == null) return SafeModalDefault<T>();
+            if (!Dispatcher.UIThread.CheckAccess())
+                return Dispatcher.UIThread.Invoke(() => Modal(dialog));
+            if (inModal) return SafeModalDefault<T>();
+            inModal = true;
+            try
+            {
+                var task = dialog();
+                if (task.IsCompleted) return task.GetAwaiter().GetResult();
+                var frame = new DispatcherFrame();
+                task.ContinueWith(_ => Dispatcher.UIThread.Post(() => frame.Continue = false), TaskScheduler.Default);
+                Dispatcher.UIThread.PushFrame(frame);
+                return task.GetAwaiter().GetResult();
+            }
+            finally
+            {
+                inModal = false;
+            }
         }
     }
     /// <summary>

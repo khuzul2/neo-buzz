@@ -19,7 +19,7 @@ namespace ReBuzz.Agent.Mcp
         readonly TextReader input;
         readonly Stream output;
         readonly SemaphoreSlim writeLock = new(1, 1);
-        readonly McpSession session = new();
+        readonly McpSession session = McpSession.ForTransport();
 
         public StdioTransport(McpServer server, Stream input, Stream output)
         {

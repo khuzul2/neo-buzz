@@ -16,8 +16,10 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using BuzzGUI.Common.Actions.SongActions;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
+using ReBuzz.Core.Actions;
 using ReBuzz.Core.Clips;
 using ReBuzz.Studio.Shell.Design;
 
@@ -48,7 +50,9 @@ namespace ReBuzz.Studio.Views.Sequence
         int cursorTime;
         double wheelZoom;
 
-        enum Drag { None, PendingMove, Move, TrimLeft, TrimRight, Comp, FadeIn, FadeOut, Gain, Stretch }
+        internal enum LoopHit { None, Start, End, Body }
+
+        enum Drag { None, PendingMove, Move, TrimLeft, TrimRight, Comp, FadeIn, FadeOut, Gain, Stretch, LoopStart, LoopEnd, LoopMove, LoopDraw, Seek }
         Drag drag;
         Point pressPoint;
         ClipItem dragItem;
@@ -57,6 +61,8 @@ namespace ReBuzz.Studio.Views.Sequence
         ClipEditor.CopyMode ghostMode;
         int compFrom;
         bool compMoved;
+        int loopDragStart, loopDragEnd, loopDragAnchor, loopDragSpan;
+        bool loopDragMoved;
 
         public ArrangementCanvas(ReBuzzCore core, SequenceSongState state)
         {
@@ -229,6 +235,7 @@ namespace ReBuzz.Studio.Views.Sequence
         {
             if (e.PropertyName == "TPB" || e.PropertyName == "BPM") OnUi(Changed);
             else if (e.PropertyName == "Playing") OnUi(() => Overlay.InvalidateVisual());
+            else if (e.PropertyName == "Looping") OnUi(() => { InvalidateVisual(); Overlay.InvalidateVisual(); });
         }
 
         void OnStateChanged() => OnUi(() =>
@@ -560,10 +567,65 @@ namespace ReBuzz.Studio.Views.Sequence
             return $"bar {BarNumberAt(tick)}.{(tick - start) / TicksPerBeat + 1}";
         }
 
+        internal bool IsLoopDrag => drag is Drag.LoopStart or Drag.LoopEnd or Drag.LoopMove or Drag.LoopDraw;
+        internal bool IsLoopActive => core.Looping || (IsLoopDrag && (loopDragMoved || drag != Drag.LoopDraw));
+
+        internal (int Start, int End) EffectiveLoop() =>
+            IsLoopDrag && (drag != Drag.LoopDraw || loopDragMoved)
+                ? (loopDragStart, loopDragEnd)
+                : (Song?.LoopStart ?? 0, Song?.LoopEnd ?? 0);
+
+        internal LoopHit HitLoopBrace(Point p)
+        {
+            if (Song == null || !SequenceGeometry.InLoopLane(p) || Song.LoopEnd <= Song.LoopStart) return LoopHit.None;
+            double x0 = geo.XOf(Song.LoopStart), x1 = geo.XOf(Song.LoopEnd);
+            double mid = (x0 + x1) * 0.5;
+            const double hitRadius = 7;
+            if (Math.Abs(p.X - x0) <= hitRadius && p.X <= mid) return LoopHit.Start;
+            if (Math.Abs(p.X - x1) <= hitRadius && p.X >= mid) return LoopHit.End;
+            if (p.X > x0 && p.X < x1) return LoopHit.Body;
+            return LoopHit.None;
+        }
+
+        internal void CommitLoop(int start, int end, bool enableLoop)
+        {
+            if (Song == null) return;
+            start = Math.Max(0, start);
+            end = Math.Max(start + 1, end);
+            bool markersChanged = start != Song.LoopStart || end != Song.LoopEnd;
+            bool enableChanged = enableLoop && !core.Looping;
+            if (!markersChanged && !enableChanged) return;
+            var stack = core.SongCore.ActionStack;
+            stack.BeginActionGroup();
+            try
+            {
+                if (end > Song.SongEnd) stack.Do(new SetMarkerAction(Song, SongMarkers.SongEnd, end));
+                if (end > Song.LoopEnd)
+                {
+                    stack.Do(new SetMarkerAction(Song, SongMarkers.LoopEnd, end));
+                    if (start != Song.LoopStart) stack.Do(new SetMarkerAction(Song, SongMarkers.LoopStart, start));
+                }
+                else
+                {
+                    if (start != Song.LoopStart) stack.Do(new SetMarkerAction(Song, SongMarkers.LoopStart, start));
+                    if (end != Song.LoopEnd) stack.Do(new SetMarkerAction(Song, SongMarkers.LoopEnd, end));
+                }
+                if (enableChanged) TransportEdits.SetLooping(core, true);
+            }
+            finally { stack.EndActionGroup(); }
+        }
+
         void DrawRuler(DrawingContext ctx, Rect area, List<(int Start, int Length)> bars)
         {
             using var clip = ctx.PushClip(area);
             ctx.FillRectangle(Look.Ruler, area);
+            double lh = SequenceGeometry.LoopLaneHeight;
+
+            // Upper 18 px Loop Brace lane backdrop + crisp divider above the bar/seek lane.
+            using (ctx.PushOpacity(0.22))
+                ctx.FillRectangle(Look.Background, new Rect(area.X, 0, area.Width, lh));
+            ctx.FillRectangle(Look.TrackLine, new Rect(area.X, lh - 1, area.Width, 1));
+
             var tsl = state.TimeSignatures;
             double lastLabelEnd = double.MinValue;
             int number = bars.Count > 0 ? BarNumberAt(bars[0].Start) - 1 : 0;
@@ -571,11 +633,57 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 number++;
                 double x = geo.XOf(bar.Start);
-                if (bar.Start > 0) ctx.FillRectangle(Look.Line, new Rect(Math.Floor(x), 0, 1, area.Height));
+                if (bar.Start > 0)
+                {
+                    using (ctx.PushOpacity(0.35))
+                        ctx.FillRectangle(Look.Line, new Rect(Math.Floor(x), 0, 1, lh - 1));
+                    ctx.FillRectangle(Look.Line, new Rect(Math.Floor(x), lh, 1, area.Height - lh));
+                }
                 if (x + 3 < lastLabelEnd) continue;
-                var ft = Text(number.ToString(CultureInfo.InvariantCulture), Look.RulerText, 12, tsl.TimeSignatureChangesAt(bar.Start));
-                ctx.DrawText(ft, new Point(x + 3, 3));
+                var ft = Text(number.ToString(CultureInfo.InvariantCulture), Look.RulerText, 11, tsl.TimeSignatureChangesAt(bar.Start));
+                ctx.DrawText(ft, new Point(x + 3, lh + 1));
                 lastLabelEnd = x + 3 + ft.Width + 4;
+            }
+
+            // Loop brace in upper 18 px lane (Option 4A).
+            var (ls, le) = EffectiveLoop();
+            if (le > ls)
+            {
+                double x0 = geo.XOf(ls), x1 = geo.XOf(le);
+                if (x1 >= area.X - 6 && x0 <= area.Right + 6)
+                {
+                    double bw = Math.Max(6, x1 - x0);
+                    var brace = new Rect(x0, 2, bw, lh - 5);
+                    bool activeLoop = IsLoopActive;
+                    IBrush edgeBrush = activeLoop ? StudioTokens.AccentBrush : Look.ControlBorder;
+                    using (ctx.PushOpacity(activeLoop ? 0.28 : 0.16))
+                        ctx.FillRectangle(activeLoop ? StudioTokens.AccentBrush : Look.HeaderText, brace);
+                    ctx.FillRectangle(edgeBrush, new Rect(brace.X, brace.Y, brace.Width, 2));
+                    ctx.DrawRectangle(null, PenFor(edgeBrush, 1), brace.Deflate(0.5));
+
+                    double capW = Math.Min(6, Math.Max(2, bw * 0.25));
+                    ctx.FillRectangle(edgeBrush, new Rect(brace.X, brace.Y, capW, brace.Height));
+                    ctx.FillRectangle(edgeBrush, new Rect(brace.Right - capW, brace.Y, capW, brace.Height));
+                    if (activeLoop && capW >= 5)
+                    {
+                        using var grip = ctx.PushOpacity(0.8);
+                        ctx.FillRectangle(StudioTokens.White, new Rect(Math.Floor(brace.X + capW * 0.5), brace.Y + 3, 1, Math.Max(2, brace.Height - 6)));
+                        ctx.FillRectangle(StudioTokens.White, new Rect(Math.Floor(brace.Right - capW * 0.5), brace.Y + 3, 1, Math.Max(2, brace.Height - 6)));
+                    }
+
+                    if (bw >= 54)
+                    {
+                        int span = le - ls;
+                        int barLen = Math.Max(1, tsl.GetBarLengthAt(ls));
+                        string label = span % barLen == 0
+                            ? (span / barLen == 1 ? "1 bar" : $"{span / barLen} bars")
+                            : $"{span / (double)TicksPerBeat:0.#} beats";
+                        var ft = Text(label, activeLoop ? Look.HeaderText : Look.RulerText, 10, activeLoop, Math.Max(1, bw - capW * 2 - 6));
+                        double tx = Math.Max(area.X + 4, brace.X + capW + 4);
+                        if (tx + ft.Width <= brace.Right - capW - 2)
+                            ctx.DrawText(ft, new Point(tx, brace.Y + Math.Max(0, (brace.Height - ft.Height) * 0.5) - 0.5));
+                    }
+                }
             }
         }
 
@@ -648,6 +756,39 @@ namespace ReBuzz.Studio.Views.Sequence
             }
         }
 
+        readonly record struct ClipBrushes(IBrush Fill, IBrush Highlight, IBrush Shadow, IPen LoopDash);
+        static readonly Dictionary<Color, ClipBrushes> clipBrushCache = new();
+        static readonly Dictionary<uint, IPen> cachedPens = new();
+
+        static ClipBrushes BrushesFor(Color colour)
+        {
+            if (!clipBrushCache.TryGetValue(colour, out var set))
+            {
+                if (clipBrushCache.Count > 256) clipBrushCache.Clear();
+                var fill = new SolidColorBrush(colour).ToImmutable();
+                var hi = new SolidColorBrush(Blend(colour, Colors.White, 0.5)).ToImmutable();
+                var sh = new SolidColorBrush(Blend(colour, Colors.Black, 0.66)).ToImmutable();
+                var dash = new Pen(sh, 1, DashStyle.Dash).ToImmutable();
+                clipBrushCache[colour] = set = new ClipBrushes(fill, hi, sh, dash);
+            }
+            return set;
+        }
+
+        static IPen PenFor(IBrush brush, double thickness)
+        {
+            if (brush is ISolidColorBrush sb)
+            {
+                uint key = sb.Color.ToUInt32() ^ (uint)((int)Math.Round(thickness * 10) * 2654435761u);
+                if (!cachedPens.TryGetValue(key, out var pen))
+                {
+                    if (cachedPens.Count > 128) cachedPens.Clear();
+                    cachedPens[key] = pen = new Pen(new SolidColorBrush(sb.Color).ToImmutable(), thickness).ToImmutable();
+                }
+                return pen;
+            }
+            return new Pen(brush, thickness);
+        }
+
         void DrawTempo(DrawingContext ctx, Rect area, ArrangementRow row, double y)
         {
             var changes = TempoLane.Changes(Song);
@@ -658,7 +799,7 @@ namespace ReBuzz.Studio.Views.Sequence
             int lo = steps.Min(s => s.Bpm), hi = steps.Max(s => s.Bpm);
             if (hi - lo < 20) { lo -= 10; hi += 10; }
             double Y(int bpm) => y + 6 + (row.Height - 12) * (1 - (bpm - lo) / (double)(hi - lo));
-            var pen = new Pen(Look.Param, 1.5);
+            var pen = PenFor(Look.Param, 1.5);
             for (int i = 0; i < steps.Count; i++)
             {
                 double x0 = geo.XOf(steps[i].Tick), x1 = i + 1 < steps.Count ? geo.XOf(steps[i + 1].Tick) : area.Right;
@@ -695,16 +836,16 @@ namespace ReBuzz.Studio.Views.Sequence
         {
             double x0 = geo.XOf(item.Time), x1 = geo.XOf(item.End);
             if (x1 < area.X || x0 > area.Right) return;
-            ctx.FillRectangle(new SolidColorBrush(ColourOf(item.Clip)), new Rect(x0, y + 8, Math.Max(2, x1 - x0), h - 16));
+            ctx.FillRectangle(BrushesFor(ColourOf(item.Clip)).Fill, new Rect(x0, y + 8, Math.Max(2, x1 - x0), h - 16));
         }
 
         void DrawClip(DrawingContext ctx, Rect r, ClipItem item)
         {
             var spec = item.Spec;
-            var colour = ColourOf(spec.Clip);
-            var fill = new SolidColorBrush(colour);
-            var highlight = new SolidColorBrush(Blend(colour, Colors.White, 0.5));
-            var shadow = new SolidColorBrush(Blend(colour, Colors.Black, 0.66));
+            var palette = BrushesFor(ColourOf(spec.Clip));
+            var fill = palette.Fill;
+            var highlight = palette.Highlight;
+            var shadow = palette.Shadow;
             double w = r.Width, h = r.Height;
             bool isSelected = selected != null && selected.Equals(item);
             using var clip = ctx.PushClip(r.Inflate(1));
@@ -724,7 +865,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 var s = segments[i];
                 double sx = (s.Time - item.Time) * geo.TickWidth, sw = s.Length * geo.TickWidth;
                 if (r.X + sx > Bounds.Width || r.X + sx + sw < 0) continue;
-                if (i > 0) ctx.DrawLine(new Pen(shadow, 1, DashStyle.Dash), new Point(sx, 1), new Point(sx, h - 1));
+                if (i > 0) ctx.DrawLine(palette.LoopDash, new Point(sx, 1), new Point(sx, h - 1));
                 if (audio != null) DrawWaveform(ctx, audio, item, s, sx, sw, h, shadow);
                 else if (core.Arrangement?.RoleOf(item.Sequence) == LaneRole.Automation) DrawAutomationLine(ctx, spec.Clip, s, sx, sw, h);
                 else DrawPreview(ctx, spec.Clip, s, sx, sw, h);
@@ -758,7 +899,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 DrawWarpMarkers(ctx, audio, item, h, highlight);
                 DrawAudioDecor(ctx, audio, item, w, h, shadow);
             }
-            if (isSelected) ctx.DrawRectangle(null, new Pen(Look.SelectionBorder.Brush, 2), new Rect(1, 1, Math.Max(1, w - 1), Math.Max(1, h - 1)));
+            if (isSelected) ctx.DrawRectangle(null, PenFor(Look.SelectionBorder.Brush, 2), new Rect(1, 1, Math.Max(1, w - 1), Math.Max(1, h - 1)));
         }
 
         /// <summary>UX41 (A-035), UX61: whether a clip's name has room for at least 2 characters and the ellipsis ("Be…"); a name that does not fit whole ends in the ellipsis, never in a bare cut, and below this room it is not drawn (its tooltip names the clip).</summary>
@@ -893,8 +1034,20 @@ namespace ReBuzz.Studio.Views.Sequence
         internal string TipAt(Point p)
         {
             if (ParameterRowAt(p.Y) is { } prow && p.X >= SequenceGeometry.HeaderWidth) return ParameterTip(prow, p);
+            if (SequenceGeometry.InLoopLane(p))
+            {
+                string range = $"Loop: {BarBeat(Song.LoopStart)} – {BarBeat(Song.LoopEnd)}";
+                return HitLoopBrace(p) switch
+                {
+                    LoopHit.Start => $"{range}\nDrag: move loop start · Shift: free · Double-click: toggle loop",
+                    LoopHit.End => $"{range}\nDrag: move loop end · Shift: free · Double-click: toggle loop",
+                    LoopHit.Body => $"{range}\nDrag: slide loop · Double-click: {(core.Looping ? "disable" : "enable")} loop · Shift: free",
+                    _ => $"{BarBeat(geo.TimeAt(p.X))}\nDrag: draw a new loop range · Shift: free",
+                };
+            }
+            if (SequenceGeometry.InSeekLane(p)) return $"{BarBeat(geo.TimeAt(p.X))}\nClick or drag: move the play position · Shift: free";
             var (item, part) = ClipAt(p);
-            if (item == null) return SequenceGeometry.InRuler(p) ? $"{BarBeat(geo.TimeAt(p.X))}\nClick: move the play position here" : null;
+            if (item == null) return null;
             if (IsAudioItem(item)) return AudioTip(item, part, p);
             var s = item.Spec;
             if (SharedBadgeRect(item) is { } badge && badge.Inflate(2).Contains(p))
@@ -938,9 +1091,46 @@ namespace ReBuzz.Studio.Views.Sequence
             }
             if (kind != PointerUpdateKind.LeftButtonPressed) return;
 
-            if (SequenceGeometry.InRuler(p))
+            if (SequenceGeometry.InLoopLane(p))
             {
-                Song.PlayPosition = state.TimeSignatures.Snap(geo.TimeAt(p.X), int.MaxValue);
+                var hit = HitLoopBrace(p);
+                if (e.ClickCount == 2 && hit != LoopHit.None)
+                {
+                    TransportEdits.SetLooping(core, !core.Looping);
+                    InvalidateVisual();
+                    Overlay.InvalidateVisual();
+                    return;
+                }
+                pressPoint = p;
+                loopDragStart = Song.LoopStart;
+                loopDragEnd = Song.LoopEnd;
+                loopDragSpan = Math.Max(1, Song.LoopEnd - Song.LoopStart);
+                loopDragMoved = false;
+                if (hit == LoopHit.Start) drag = Drag.LoopStart;
+                else if (hit == LoopHit.End) drag = Drag.LoopEnd;
+                else if (hit == LoopHit.Body)
+                {
+                    drag = Drag.LoopMove;
+                    loopDragAnchor = geo.TimeAt(p.X) - Song.LoopStart;
+                }
+                else
+                {
+                    drag = Drag.LoopDraw;
+                    loopDragAnchor = Snap(geo.TimeAt(p.X), mods.HasFlag(KeyModifiers.Shift));
+                    loopDragStart = loopDragAnchor;
+                    loopDragEnd = loopDragAnchor;
+                }
+                e.Pointer.Capture(this);
+                InvalidateVisual();
+                Overlay.InvalidateVisual();
+                return;
+            }
+            if (SequenceGeometry.InSeekLane(p))
+            {
+                Song.PlayPosition = Snap(geo.TimeAt(p.X), mods.HasFlag(KeyModifiers.Shift));
+                drag = Drag.Seek;
+                e.Pointer.Capture(this);
+                Overlay.InvalidateVisual();
                 return;
             }
             if (!SequenceGeometry.InTracks(p)) return;
@@ -1034,17 +1224,77 @@ namespace ReBuzz.Studio.Views.Sequence
                     hover = over;
                     InvalidateVisual();
                 }
-                Cursor = HandleAt(over, p) switch
-                {
-                    AudioHandle.Gain => new Cursor(StandardCursorType.SizeNorthSouth),
-                    AudioHandle.FadeIn or AudioHandle.FadeOut => new Cursor(StandardCursorType.SizeWestEast),
-                    _ => part is BlockPart.LeftEdge or BlockPart.RightEdge ? new Cursor(StandardCursorType.SizeWestEast) : Cursor.Default,
-                };
+                Cursor = SequenceGeometry.InLoopLane(p)
+                    ? HitLoopBrace(p) switch
+                    {
+                        LoopHit.Start or LoopHit.End => new Cursor(StandardCursorType.SizeWestEast),
+                        LoopHit.Body => new Cursor(StandardCursorType.Hand),
+                        _ => new Cursor(StandardCursorType.Cross),
+                    }
+                    : SequenceGeometry.InSeekLane(p)
+                        ? new Cursor(StandardCursorType.Hand)
+                        : HandleAt(over, p) switch
+                        {
+                            AudioHandle.Gain => new Cursor(StandardCursorType.SizeNorthSouth),
+                            AudioHandle.FadeIn or AudioHandle.FadeOut => new Cursor(StandardCursorType.SizeWestEast),
+                            _ => part is BlockPart.LeftEdge or BlockPart.RightEdge ? new Cursor(StandardCursorType.SizeWestEast) : Cursor.Default,
+                        };
                 return;
             }
             bool fine = mods.HasFlag(KeyModifiers.Shift);
             switch (drag)
             {
+                case Drag.Seek:
+                    Song.PlayPosition = Snap(geo.TimeAt(p.X), fine);
+                    Overlay.InvalidateVisual();
+                    return;
+                case Drag.LoopStart:
+                    {
+                        int minStep = fine ? 1 : TicksPerBeat;
+                        int maxStart = Math.Max(0, Song.LoopEnd - minStep);
+                        int t = Math.Clamp(Snap(geo.TimeAt(p.X), fine), 0, maxStart);
+                        if (t != loopDragStart) loopDragMoved = true;
+                        loopDragStart = t;
+                        loopDragEnd = Song.LoopEnd;
+                        InvalidateVisual();
+                        Overlay.InvalidateVisual();
+                        return;
+                    }
+                case Drag.LoopEnd:
+                    {
+                        int minStep = fine ? 1 : TicksPerBeat;
+                        int t = Math.Max(Song.LoopStart + minStep, Snap(geo.TimeAt(p.X), fine));
+                        if (t != loopDragEnd) loopDragMoved = true;
+                        loopDragStart = Song.LoopStart;
+                        loopDragEnd = t;
+                        InvalidateVisual();
+                        Overlay.InvalidateVisual();
+                        return;
+                    }
+                case Drag.LoopMove:
+                    {
+                        if (!loopDragMoved && Math.Abs(p.X - pressPoint.X) < 3) return;
+                        int t = Math.Max(0, Snap(geo.TimeAt(p.X) - loopDragAnchor, fine));
+                        loopDragMoved = true;
+                        loopDragStart = t;
+                        loopDragEnd = t + loopDragSpan;
+                        InvalidateVisual();
+                        Overlay.InvalidateVisual();
+                        return;
+                    }
+                case Drag.LoopDraw:
+                    {
+                        if (!loopDragMoved && Math.Abs(p.X - pressPoint.X) < 3) return;
+                        loopDragMoved = true;
+                        int cur = Snap(geo.TimeAt(p.X), fine);
+                        int minStep = fine ? 1 : TicksPerBeat;
+                        int a = Math.Min(loopDragAnchor, cur), b = Math.Max(loopDragAnchor, cur);
+                        loopDragStart = Math.Max(0, a);
+                        loopDragEnd = Math.Max(loopDragStart + minStep, b);
+                        InvalidateVisual();
+                        Overlay.InvalidateVisual();
+                        return;
+                    }
                 case Drag.PendingMove:
                     if (Math.Abs(p.X - pressPoint.X) < 3 && Math.Abs(p.Y - pressPoint.Y) < 3) return;
                     drag = Drag.Move;
@@ -1142,6 +1392,19 @@ namespace ReBuzz.Studio.Views.Sequence
             drag = Drag.None;
             var item = dragItem;
             dragItem = null;
+            if (d is Drag.LoopStart or Drag.LoopEnd or Drag.LoopMove or Drag.LoopDraw)
+            {
+                if (commit && loopDragMoved && loopDragEnd > loopDragStart)
+                    CommitLoop(loopDragStart, loopDragEnd, enableLoop: d == Drag.LoopDraw);
+                InvalidateVisual();
+                Overlay.InvalidateVisual();
+                return;
+            }
+            if (d == Drag.Seek)
+            {
+                Overlay.InvalidateVisual();
+                return;
+            }
             if (commit && item != null)
             {
                 string why = d switch
@@ -1438,9 +1701,20 @@ namespace ReBuzz.Studio.Views.Sequence
             double hw = SequenceGeometry.HeaderWidth, rh = SequenceGeometry.RulerHeight;
             var tracks = new Rect(hw, rh, Math.Max(0, size.Width - hw), Math.Max(0, size.Height - rh));
             var timeline = new Rect(hw, 0, Math.Max(0, size.Width - hw), size.Height);
+            var (loopStart, loopEnd) = canvas.EffectiveLoop();
+            bool loopOn = canvas.IsLoopActive;
 
             using (ctx.PushClip(tracks))
             {
+                if (loopOn && loopEnd > loopStart)
+                {
+                    double lx0 = geo.XOf(loopStart), lx1 = geo.XOf(loopEnd);
+                    if (lx1 > tracks.X && lx0 < tracks.Right)
+                    {
+                        using var wash = ctx.PushOpacity(0.06);
+                        ctx.FillRectangle(StudioTokens.AccentBrush, new Rect(lx0, tracks.Y, Math.Max(0, lx1 - lx0), tracks.Height));
+                    }
+                }
                 if (canvas.CursorLane != null && canvas.RowOf(canvas.CursorLane) is { } row)
                 {
                     double y = canvas.YOf(row);
@@ -1459,15 +1733,17 @@ namespace ReBuzz.Studio.Views.Sequence
 
             using (ctx.PushClip(timeline))
             {
-                if (song.LoopStart != 0) Line(ctx, geo.XOf(song.LoopStart), Look.Loop, size.Height);
-                Line(ctx, geo.XOf(song.LoopEnd), Look.Loop, size.Height);
-                Line(ctx, geo.XOf(song.SongEnd), Look.SongEnd, size.Height);
+                var loopBrush = loopOn ? StudioTokens.AccentBrush : Look.Loop;
+                double lineTop = SequenceGeometry.LoopLaneHeight;
+                if (loopStart != 0 || loopOn) Line(ctx, geo.XOf(loopStart), loopBrush, lineTop, size.Height - lineTop);
+                Line(ctx, geo.XOf(loopEnd), loopBrush, lineTop, size.Height - lineTop);
+                Line(ctx, geo.XOf(song.SongEnd), Look.SongEnd, lineTop, size.Height - lineTop);
                 double x = Math.Floor(canvas.PlayMarkerX);
-                ctx.FillRectangle(Look.PlayEdge, new Rect(x - 1, 0, 4, size.Height));
-                ctx.FillRectangle(Look.Play, new Rect(x, 0, 2, size.Height));
+                ctx.FillRectangle(Look.PlayEdge, new Rect(x - 1, lineTop, 4, size.Height - lineTop));
+                ctx.FillRectangle(Look.Play, new Rect(x, lineTop, 2, size.Height - lineTop));
             }
         }
 
-        static void Line(DrawingContext ctx, double x, IBrush brush, double height) => ctx.FillRectangle(brush, new Rect(Math.Floor(x), 0, 1, height));
+        static void Line(DrawingContext ctx, double x, IBrush brush, double top, double height) => ctx.FillRectangle(brush, new Rect(Math.Floor(x), top, 1, Math.Max(0, height)));
     }
 }
