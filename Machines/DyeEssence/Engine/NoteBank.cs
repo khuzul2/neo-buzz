@@ -510,6 +510,17 @@ namespace NeoBuzz.DyeEssence
                 if (System.Threading.Volatile.Read(ref wantComb[f]) == 1) { BuildCombSlab(f); System.Threading.Volatile.Write(ref wantComb[f], 0); }
         }
 
+        /// <summary>Makes every mode's memory now (off the audio thread), for a host where nothing can be made later: an exported plug-in has no
+        /// background builder to wait for in a faster-than-real-time export, and must not allocate on the audio thread.</summary>
+        public void BuildAllSlabs()
+        {
+            BuildHarmonicSlab();
+            BuildModalSlab();
+            BuildSpectralSlab();
+            BuildGrainSlab();
+            for (int f = 0; f < 2; f++) BuildCombSlab(f);
+        }
+
         /// <summary>Synchronously allocates any mode slabs required by the current <see cref="S"/> settings (off the audio thread).</summary>
         public void BuildChosenSlabs()
         {

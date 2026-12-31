@@ -470,6 +470,25 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void AnExportedNeoPrismChangesSizeAndDelayWithoutAllocating()
+        {
+            var v = new ParamValues(NeoBuzz.Prism.Params.Table);
+            var e = new PrismEngine(v);
+            e.SetSampleRate(48000);
+            e.BuildAll();
+            var l = new float[256];
+            var r = new float[256];
+            int sizes = NeoBuzz.Prism.Params.Table[NeoBuzz.Prism.P.FftSize].Max + 1;
+            var (allocated, why) = AllocationCheck.Run(600, i =>
+            {
+                v.Set(NeoBuzz.Prism.P.FftSize, (i / 100) % sizes);
+                v.Set(NeoBuzz.Prism.P.DelayOn, (i / 50) % 2);
+                e.Process(l, r, 256);
+            });
+            Assert.That(allocated, Is.Zero, $"0 B allocated on the audio thread ({why})");
+        }
+
+        [Test]
         public void NeoPrismPeriodicFreezeAllocatesZeroBytesPerAudioBlock()
         {
             var v = new ParamValues(NeoBuzz.Prism.Params.Table);

@@ -57,7 +57,7 @@ namespace NeoExport
         public override int MaxBlock => NeoBuzz.Prism.PrismEngine.MaxBlock;
         public override int Latency => e.Latency;
         public override void Create(ParamValues values) => e = new NeoBuzz.Prism.PrismEngine(values);
-        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override void SetSampleRate(float sr) { e.SetSampleRate(sr); e.BuildAll(); }
         public override void Reset() => e.Reset();
         public override void SetClock(in SongClock c) => e.SetTransport(c.Playing, c.Beat, c.SamplesPerBeat);
         public override void NoteOn(int key, int note, float velocity) => e.NoteOn(note);

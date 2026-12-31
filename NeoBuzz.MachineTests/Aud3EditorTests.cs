@@ -134,13 +134,16 @@ namespace NeoBuzz.MachineTests
             }
         }
 
-        [Test]
-        public void LazySlabsAllocateZeroBytesOnTheAudioThreadAcrossModeTransitions()
+        /// <summary>exported: as the plug-in runs it, with every slab made at the start and no background builder.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LazySlabsAllocateZeroBytesOnTheAudioThreadAcrossModeTransitions(bool exported)
         {
             WarmSharedTables();
             var v = new ParamValues(NeoBuzz.DyeEssence.Params.Table);
             var engine = new DyeEngine(v);
-            engine.Bank.EnableAsyncSlabs();
+            if (exported) engine.Bank.BuildAllSlabs();
+            else engine.Bank.EnableAsyncSlabs();
             engine.SetSampleRate(48000);
 
             var l = new float[256];

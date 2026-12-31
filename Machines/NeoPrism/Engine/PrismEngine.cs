@@ -103,6 +103,12 @@ namespace NeoBuzz.Prism
             return c;
         }
 
+        /// <summary>Makes every size's chain and its delay now (off the audio thread), for an exported plug-in: a change of FFT size or Delay then allocates nothing.</summary>
+        public void BuildAll()
+        {
+            for (int i = 0; i < chains.Length; i++) EnsureChain(i).Proc.EnsureDelay();
+        }
+
         bool first = true;
 
         public void SetSampleRate(float sr)
