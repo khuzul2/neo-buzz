@@ -105,18 +105,17 @@ namespace NeoExport
             foreach (var v in e.TestWindow.GetVisualDescendants()) if (v is NeoBuzz.Editor.ParamKnob k && k.IsEffectivelyVisible && k.Bounds.Width > 8 && (knob == null || k.ParamIndex < knob.ParamIndex)) knob = k;
             if (knob == null) { Check(false, id + ": a knob to reset"); return; }
             var d = table[knob.ParamIndex];
-            // The two presses must come within the kit's double-click time, which runs on the clock: a slow machine draws between them for longer. So up to three tries.
-            int last = int.MinValue, tries = 0;
-            while (last != d.Default && tries < 3)
+            int last = int.MinValue;
+            // (The clicks are timed by the clock: on a busy machine the second can come later than a double-click may, so a miss is tried again.)
+            for (int attempt = 0; attempt < 6 && last != d.Default; attempt++)
             {
-                if (tries++ > 0) System.Threading.Thread.Sleep(600);
+                if (attempt > 0) System.Threading.Thread.Sleep(600);
                 sh->Param[d.Index] = d.Default == d.Max ? d.Min : d.Max; sh->ParamSeq++; e.Tick();
                 while (Shared.Take(sh, out _, out _, out _)) { }
-                var took = System.Diagnostics.Stopwatch.StartNew();
-                Click(e, knob, 0.5, 0.45); Click(e, knob, 0.5, 0.45);
-                last = int.MinValue;
+                var at = knob.TranslatePoint(new Avalonia.Point(knob.Bounds.Width * 0.5, knob.Bounds.Height * 0.45), e.TestWindow).Value;
+                for (int i = 0; i < 2; i++) { e.MouseDown(at.X, at.Y, 1); e.MouseUp(at.X, at.Y, 1); }
+                e.Tick();
                 while (Shared.Take(sh, out int kind, out int index, out int raw)) if (kind == Shared.EditValue && index == d.Index) last = raw;
-                if (last != d.Default) Console.WriteLine($"NOTE {id}: try {tries} of the double-click took {took.ElapsedMilliseconds} ms");
             }
             Check(last == d.Default, $"{id}: a double-click on {d.Name} gives its default {d.Default}, got {last}");
         }
@@ -195,10 +194,10 @@ namespace NeoExport
             while (Shared.Take(sh, out int kind, out int index, out _)) if (kind == Shared.NoteOff && index == key.Note) off = true;
             Check(off, id + ": and ends when it is let go");
             sh->Notes[key.Note] = 90; sh->NoteSeq++;
-            Wait(e, 120);
+            Until(e, () => key.Look.Velocity == 90);
             Check(key.Look.Velocity == 90, $"{id}: a host's note lights its key ({key.Look.Velocity})");
             sh->Notes[key.Note] = 0; sh->NoteSeq++;
-            Wait(e, 120);
+            Until(e, () => key.Look.Velocity == 0);
             Check(key.Look.Velocity == 0, id + ": and goes out");
             e.GetSize(out _, out uint h0);
             view.Toggle.Press(); e.Tick(); e.GetSize(out _, out uint h1);
@@ -232,6 +231,13 @@ namespace NeoExport
             }
         }
 
+        /// <summary>Ticks the editor until <paramref name="done"/> (or 20 s): a busy machine takes longer, it does not fail. What must not happen is waited for with <see cref="Wait"/>.</summary>
+        static void Until(EditorInstance e, Func<bool> done)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 20000 && !done()) { e.Tick(); System.Threading.Thread.Sleep(16); }
+        }
+
         static void Wait(EditorInstance e, int ms) { var sw = System.Diagnostics.Stopwatch.StartNew(); while (sw.ElapsedMilliseconds < ms) { e.Tick(); System.Threading.Thread.Sleep(16); } }
 
         /// <summary>A sample loaded with the row under the editor: the machine is set to play it and the plug-in is given it.</summary>
@@ -240,16 +246,16 @@ namespace NeoExport
             var x = new float[48000];
             for (int i = 0; i < x.Length; i++) x[i] = (float)(Math.Exp(-(i % 12000) / 2000.0) * Math.Sin(i * 0.05));
             e.TestWaveBar.Put(new PluginWave { Name = "Test", Rate = 48000, Left = x }, false);
-            Wait(e, 700);
-            var d = PluginData.FromBytes(kept);
-            var w = PluginWave.FromBytes(d?[PluginWave.Key(1)]);
+            PluginWave Kept() => PluginWave.FromBytes(PluginData.FromBytes(kept)?[PluginWave.Key(1)]);
+            Until(e, () => Kept()?.Name == "Test");
+            var w = Kept();
             Check(w != null && w.Left.Length == x.Length && w.Left[1234] == x[1234] && w.Name == "Test", id + ": the loaded sample reaches the plug-in");
             bool source = false;
             while (Shared.Take(sh, out int kind, out int index, out int raw)) if (kind == Shared.EditValue && index == use.Source && raw == use.SourceRaw) source = true;
             Check(source || sh->Param[use.Source] == use.SourceRaw || e.TestMachineRaw(use.Source) == use.SourceRaw, id + ": the machine is set to play it");
             if (id.EndsWith("neo-groove"))
             {
-                Play(sh, e, 20); Wait(e, 1500);
+                Play(sh, e, 20); Until(e, () => PluginData.FromBytes(kept)?["groove.template"] != null);
                 Check(PluginData.FromBytes(kept)?["groove.template"] != null, id + ": the loop's groove is analyzed and reaches the plug-in");
             }
         }
@@ -260,7 +266,7 @@ namespace NeoExport
             if (e.TestMachine is NeoBuzz.Patch.NeoPatchMachine patch)
             {
                 patch.ApplyPatchText(NeoBuzz.Patch.PatchText.Save(NeoBuzz.Patch.PatchPresets.Build(3)));
-                Wait(e, 400);
+                Until(e, () => PluginData.FromBytes(kept)?.Text("patch") == patch.MachineState.Patch);
                 string text = PluginData.FromBytes(kept).Text("patch");
                 Check(text == patch.MachineState.Patch && text.Length > 50, id + ": an edited patch reaches the plug-in");
                 var e2 = EditorInstance.Create(sh, id, 1.0); e2.Tick();
@@ -271,7 +277,7 @@ namespace NeoExport
             if (e.TestMachine is NeoBuzz.Mutate.NeoMutateMachine mutate)
             {
                 mutate.MachineState = new NeoBuzz.Mutate.NeoMutateState { Seed = 7, Register = 1234, Rng = "00000000DEADBEEF" };
-                Wait(e, 400);
+                Until(e, () => PluginData.FromBytes(kept)?.Text("mutate") == "7 1234 00000000DEADBEEF");
                 Check(PluginData.FromBytes(kept).Text("mutate") == "7 1234 00000000DEADBEEF", id + ": a kept loop reaches the plug-in (" + PluginData.FromBytes(kept).Text("mutate") + ")");
             }
             // a state the host loads while the editor is open shows in it

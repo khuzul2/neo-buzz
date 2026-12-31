@@ -97,7 +97,7 @@ jobs:
       run: |
         mkdir -p shots-managed
         dotnet run --project PluginExport/editor-smoke -c Release -p:PublishAot=false $WINPROPS -- "$PWD/shots-managed" 2>&1 | tee editor-smoke.log | tail -20
-        grep -E "^(FAIL|NOTE)" editor-smoke.log || true
+        grep "^FAIL" editor-smoke.log || true
         grep -q "^ALL OK" editor-smoke.log
 
     - name: Publish the NativeAOT libraries (DSP, editor)
