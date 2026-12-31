@@ -63,7 +63,6 @@ namespace NeoBuzz.Plug
         readonly string[] sname = new string[Slots], sunits = new string[Slots], smodule = new string[Slots];
         readonly int[] mirror = new int[Slots];
         readonly int[] defRaw = new int[Slots];   // the value a slot has when the plug-in is opened: its default for the engine (the engine sets new machines to their defaults)
-        readonly int[] toController = new int[Slots];   // 1: the pump tells the plug-in's controller about the engine's write
         readonly int[] pending = new int[Slots];
         readonly long[] wroteAt = new long[Slots];
         IParameter[] slotParams;
@@ -476,7 +475,6 @@ namespace NeoBuzz.Plug
             {
                 mirror[i] = bound[i] ? ToRaw(i, PlugNative.np_param_get(plugin, slotId[i])) : 0;
                 defRaw[i] = mirror[i];
-                toController[i] = 0;
             }
         }
 
@@ -545,7 +543,6 @@ namespace NeoBuzz.Plug
             if (bound[i])
             {
                 Volatile.Write(ref pending[i], raw);
-                Volatile.Write(ref toController[i], 1);
             }
         }
 
@@ -652,12 +649,8 @@ namespace NeoBuzz.Plug
                 for (int i = 0; i < Slots; i++)
                 {
                     if (!bound[i]) continue;
-                    // The engine wrote this slot: the processor gets it as an event; a VST3 controller needs to be told too.
-                    if (Volatile.Read(ref toController[i]) == 1 && Volatile.Read(ref pending[i]) < 0)
-                    {
-                        Volatile.Write(ref toController[i], 0);
-                        PlugNative.np_param_set(plugin, slotId[i], ToValue(i, Volatile.Read(ref mirror[i])));
-                    }
+                    // (What the engine writes needs no help from here: the block that takes it hands it to the processor and to a VST3 controller. A second
+                    // copy sent from this thread could land after a newer automation step and put the old value back for a moment.)
                     if (now - Volatile.Read(ref wroteAt[i]) < 400 || Volatile.Read(ref pending[i]) >= 0) continue;
                     int raw = ToRaw(i, PlugNative.np_param_get(plugin, slotId[i]));
                     if (raw == Volatile.Read(ref mirror[i])) continue;
@@ -733,7 +726,6 @@ namespace NeoBuzz.Plug
                             if (v >= 0 && bound[i])
                             {
                                 PlugNative.np_param_set(plugin, slotId[i], ToValue(i, v));
-                                Volatile.Write(ref toController[i], 0);
                                 if (DebugMidi) Log($"save: slot {i} ({sname[i]}) queued {v} flushed into the plug-in");
                             }
                         }
@@ -884,7 +876,6 @@ namespace NeoBuzz.Plug
                             for (int i = 0; i < Slots; i++)
                                 if (bound[i]) Volatile.Write(ref mirror[i], ToRaw(i, PlugNative.np_param_get(plugin, slotId[i])));
                             Array.Fill(pending, -1);
-                            Array.Fill(toController, 0);
                             if (rc != 0) Log($"state load failed: {PlugNative.Str(err)}");
                             if (DebugMidi) Log("load: values after the blob " + string.Join(", ", Enumerable.Range(0, Slots).Where(k => bound[k]).Take(4).Select(k => $"{sname[k]}={mirror[k]}")));
                         }
@@ -1213,7 +1204,6 @@ namespace NeoBuzz.Plug
                     if (v >= 0)
                     {
                         Volatile.Write(ref wroteAt[i], Environment.TickCount64);   // the plug-in takes it in this block: the pump waits for it to show
-                        Volatile.Write(ref toController[i], 0);   // and it tells its own controller of it: a copy sent by the pump would arrive blocks late (in a sandbox, after newer values) and put an old value back
                     }
                     if (v >= 0 && bound[i]) events[ne++] = new PlugNative.Event { type = PlugNative.EvParam, param_id = slotId[i], value = ToValue(i, v) };
                 }
