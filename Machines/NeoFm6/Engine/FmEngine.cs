@@ -100,18 +100,17 @@ namespace NeoBuzz.Fm6
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(SixOp).TypeHandle);
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FmVoice).TypeHandle);
             FmWaves.Prepare();
-            for (int i = 0; i < Envelopes; i++) drawn[i] = DrawnEnvelope.Default(i == PitchEnvelope);
             for (int i = 0; i < VoiceCount; i++) voices[i] = new FmVoice(this, (uint)(0x9E3779B1u * (i + 7)));
             alloc = new VoiceAllocator(voices);
             SetSampleRate(48000);
         }
 
-        /// <summary>The drawn envelope of an operator (0 … 5) or of the pitch (6), whether it is on or not.</summary>
+        /// <summary>The drawn envelope of an operator (0 … 5) or of the pitch (6), whether it is on or not; null while none was drawn (Drawn then plays the classic one).</summary>
         internal DrawnEnvelope Drawn(int envelope) => System.Threading.Volatile.Read(ref drawn[envelope]);
 
         /// <summary>Draws an envelope (any thread; the notes that sound follow it from the next control step on).</summary>
         internal void SetDrawn(int envelope, DrawnEnvelope shape) =>
-            System.Threading.Volatile.Write(ref drawn[envelope], shape ?? DrawnEnvelope.Default(envelope == PitchEnvelope));
+            System.Threading.Volatile.Write(ref drawn[envelope], shape);
 
         public readonly LevelMeter OutMeter = new LevelMeter();
         public float SampleRate => sampleRate;
@@ -562,7 +561,7 @@ namespace NeoBuzz.Fm6
             keyDown = false;
             foreach (var e in env) e.KeyDown(false);
             peg.KeyDown(false);
-            for (int i = 0; i < places.Length; i++) places[i].Release(engine.Drawn(i));
+            for (int i = 0; i < places.Length; i++) places[i].Release(engine.Drawn(i) ?? DrawnEnvelope.Default(i == FmEngine.PitchEnvelope));
         }
 
         public void Kill()
@@ -599,11 +598,12 @@ namespace NeoBuzz.Fm6
         double Level(int i, double classic, double dt)
         {
             var s = engine.S;
-            var shape = engine.Drawn(i);
+            var set = engine.Drawn(i);
+            var shape = set ?? DrawnEnvelope.Default(i == FmEngine.PitchEnvelope);   // (while none was drawn: a stand-in for the way, its level is not used)
             places[i].Move(shape, dt * s.DrawnSpeed[i] * keySpeed[i]);
             double level = classic;
             DrawnEnvelope now = null;
-            if (s.Drawn[i])
+            if (s.Drawn[i] && set != null)
             {
                 now = shape;
                 double y = places[i].Level(shape), depth = engine.DepthNow[i];
@@ -680,7 +680,7 @@ namespace NeoBuzz.Fm6
                 if (alg.IsCarrier(k) && o.On)
                 {
                     loud = Math.Max(loud, target);
-                    if (s.Drawn[k])
+                    if (playing[k] != null)
                     {
                         // A drawn envelope that ends above silence does not hang: the voice fades out once every carrier has ended.
                         if (!places[k].Done) carriersDone = false;

@@ -48,10 +48,21 @@ namespace NeoBuzz.Fm6
             var pegPicture = new Fm6EnvelopeEditor(ctx, P.PegR1, P.PegL1, -1);
             var pegRates = Compact(ctx, 4, P.PegR1, P.PegR2, P.PegR3, P.PegR4);
             for (int i = 0; i < 4; i++) StageTime(ctx, (ParamKnob)pegRates.Children[i], pegPicture, i);
+            int large = -1;   // the envelope the large view shows, or -1: closed
+            Action<int> openLarge = null;
+            var pegShape = new Fm6EnvelopeShape(ctx, machine, () => FmEngine.PitchEnvelope);
+            var pegInput = new EnvelopeInput(pegShape);
+            pegPicture.AddPoint = pegInput.AddPoint;
+            var pegDrawn = Fm6Drawing.View(ctx, pegShape, pegInput, "Drawn pitch envelope", 4 * 54, 64, true);
+            var pegLarge = LargeButton(ctx, "Pitch envelope, large view", () => openLarge(FmEngine.PitchEnvelope));
             var peg = S("Pitch Envelope", Layout.Column(
-                pegPicture.View(4 * 54, 64),
-                pegRates,
-                pegLevels));
+                Layout.Row(new ParamChoice(ctx, P.PegEnv, cellWidth: 52), Layout.Gap(8), pegLarge),
+                Layout.Gap(1, 4),
+                new EitherOf(ctx, P.PegEnv,
+                    Layout.Column(pegPicture.View(4 * 54, 64), pegRates, pegLevels),
+                    Layout.Column(pegDrawn,
+                        Layout.Row(SmallKnob(ctx, P.PegTime, null), SmallKnob(ctx, P.PegDepth, null), Layout.Gap(6),
+                            Fm6Drawing.ShapesButton(ctx, pegShape, pegInput, pegDrawn.InvalidateVisual, 76))))));
 
             // LFO and controllers.
             // SYN1c: the speed is the tempo-time control (Free: the 0 to 99 speed, Sync: 8 bars to 1/64 with a Feel), beside the other four.
@@ -85,7 +96,7 @@ namespace NeoBuzz.Fm6
             var bank = S("FM Voices", BankPanel(ctx, machine));
 
             var ops = new UIElement[6];
-            for (int op = 0; op < 6; op++) ops[op] = Operator(ctx, machine, op);
+            for (int op = 0; op < 6; op++) ops[op] = Operator(ctx, machine, op, e => openLarge(e));
 
             // ux-overhaul.md P5a: the six operators are an overview (one tile each: role, frequency, level now) with one operator open
             // below it. UX27 (B-013): the tiles and the open operator take the width of the row above them (Layout.Rows).
@@ -105,9 +116,19 @@ namespace NeoBuzz.Fm6
             overview.SelectedChanged += _ => tiles.InvalidateVisual();
             ctx.Changed += tiles.InvalidateVisual;
             // The six operators share one place; the hidden ones take no room, so the open one is as wide as the row.
+            // The bank panel stands under Output (which is short): the row stays within a 1440 pt screen with the full labels.
+            var top = new Covered(Layout.Row(algorithm, peg, lfo, voice, Layout.Column(output, bank)));
+            void ShowLarge(int envelope)
+            {
+                large = envelope;
+                if (envelope >= 0 && envelope != FmEngine.PitchEnvelope) overview.Select(envelope);
+                top.IsCovered = envelope >= 0;
+            }
+            top.Cover = S("Envelope", Fm6Drawing.Large(ctx, machine, () => Math.Max(0, large), ShowLarge, () => ShowLarge(-1), 100));
+            openLarge = e => ShowLarge(large == e ? -1 : e);
+            overview.SelectedChanged += op => { if (large >= 0) ShowLarge(op); };
             return Layout.Rows(
-                // The bank panel stands under Output (which is short): the row stays within a 1440 pt screen with the full labels.
-                Layout.Row(algorithm, peg, lfo, voice, Layout.Column(output, bank)),
+                top,
                 S("Operators", tiles),
                 Layout.Column(ops));
         }
@@ -346,7 +367,103 @@ namespace NeoBuzz.Fm6
 
         static int Op(int op, int op1Param) => FmEngine.OpParam(op, op1Param - P.O1On);
 
-        UIElement Operator(EditorContext ctx, NeoFm6Machine machine, int op)
+        static ActionButton LargeButton(EditorContext ctx, string name, Action click)
+        {
+            var button = new ActionButton("Large View", ctx.Accent, 76) { ToolTip = "Opens the envelope large over the panels on top, with every drawing tool", Margin = new Thickness(0, 17, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            Avalonia.Automation.AutomationProperties.SetName(button, name);
+            button.Click += click;
+            return button;
+        }
+
+        /// <summary>One of two contents in the same place: the first while a parameter is 0, the second while it is not. The place keeps the size of the larger one shown so far.</summary>
+        sealed class EitherOf : Avalonia.Controls.Panel, IStretch
+        {
+            Avalonia.Size most;
+
+            public EitherOf(EditorContext ctx, int index, UIElement off, UIElement on)
+            {
+                Children.Add(off);
+                Children.Add(on);
+                void Show()
+                {
+                    bool now = ctx.Raw(index) != 0;
+                    off.IsVisible = !now;
+                    on.IsVisible = now;
+                }
+                Show();
+                ctx.Changed += Show;
+            }
+
+            public bool Stretch => true;
+
+            protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize)
+            {
+                foreach (var c in Children)
+                {
+                    c.Measure(Avalonia.Size.Infinity);
+                    most = new Avalonia.Size(Math.Max(most.Width, c.DesiredSize.Width), Math.Max(most.Height, c.DesiredSize.Height));
+                }
+                return most;
+            }
+
+            protected override Avalonia.Size ArrangeOverride(Avalonia.Size finalSize)
+            {
+                foreach (var c in Children) c.Arrange(new Avalonia.Rect(finalSize));
+                return finalSize;
+            }
+        }
+
+        /// <summary>A row of panels something else can stand over, in the same space.</summary>
+        sealed class Covered : Avalonia.Controls.Panel, IStretch
+        {
+            readonly UIElement row;
+            UIElement cover;
+
+            public Covered(UIElement row)
+            {
+                this.row = row;
+                Children.Add(row);
+            }
+
+            public bool Stretch => true;
+
+            public UIElement Cover
+            {
+                set
+                {
+                    cover = value;
+                    cover.IsVisible = false;
+                    Children.Add(cover);
+                }
+            }
+
+            public bool IsCovered
+            {
+                set
+                {
+                    cover.IsVisible = value;
+                    // The row stays there unseen: the editor keeps its size.
+                    row.Opacity = value ? 0 : 1;
+                    row.IsEnabled = !value;
+                    row.IsHitTestVisible = !value;
+                }
+            }
+
+            protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize)
+            {
+                row.Measure(availableSize);
+                cover?.Measure(row.DesiredSize);
+                return row.DesiredSize;
+            }
+
+            protected override Avalonia.Size ArrangeOverride(Avalonia.Size finalSize)
+            {
+                foreach (var c in Children) c.Arrange(new Avalonia.Rect(finalSize));
+                return finalSize;
+            }
+        }
+
+        UIElement Operator(EditorContext ctx, NeoFm6Machine machine, int op, Action<int> openLarge)
         {
             var freq = new TextBlock
             {
@@ -392,6 +509,10 @@ namespace NeoBuzz.Fm6
                     Fix(Top(new ParamDropdown(ctx, Op(op, P.O1Wave), "Wave", 84))),
                     freq,
                     Fix(Layout.Gap(10)),
+                    Fix(Top(new ParamChoice(ctx, FmEngine.EnvelopeParam(op), "Envelope", 52))),
+                    Fix(Layout.Gap(6)),
+                    Fix(LargeButton(ctx, $"Operator {op + 1} envelope, large view", () => openLarge(op))),
+                    Fix(Layout.Gap(4)),
                     Top(new ParamKnob(ctx, Op(op, P.O1Level), "Level", 40) { MaxLabelWidth = LabelMax }),
                     coarse,
                     fine,
@@ -412,6 +533,20 @@ namespace NeoBuzz.Fm6
                 Spread(ctx, rates[0], rates[1], rates[2], rates[3],
                             Op(op, P.O1L1), "Level 1", Op(op, P.O1L2), "Level 2", Op(op, P.O1L3), "Level 3", Op(op, P.O1L4), "Level 4"));
 
+            var shape = new Fm6EnvelopeShape(ctx, machine, () => op);
+            var input = new EnvelopeInput(shape);
+            picture.AddPoint = input.AddPoint;
+            var view = Fm6Drawing.View(ctx, shape, input, $"Operator {op + 1} drawn envelope", 4 * SmallWidth, 64, true);
+            void Redraw() => view.InvalidateVisual();
+            var tools = Layout.Column(
+                Layout.Row(Fm6Drawing.ShapesButton(ctx, shape, input, Redraw, 76), Layout.Gap(4), Fm6Drawing.LoopButton(ctx, shape, input, Redraw, 52)),
+                Layout.Gap(1, 4),
+                Fm6Drawing.Freehand(ctx, input, Redraw, 132),
+                Layout.Gap(1, 6),
+                Spread(ctx, FmEngine.EnvelopeParam(op) + 1, "Time", FmEngine.EnvelopeParam(op) + 2, "Depth"));
+            tools.Margin = new Thickness(8, 0, 0, 0);
+            var either = new EitherOf(ctx, FmEngine.EnvelopeParam(op), envelope, new ShareRow { Children = { view, Fix(tools) } });
+
             var breakPoint = SmallKnob(ctx, Op(op, P.O1Break), "Break Point");
             Real(ctx, breakPoint, Op(op, P.O1Break), raw => FmText.Note(raw + 21));
             // UX59: the curve names read with the true minus ("−Lin"); the table's names (Params.def) keep the hyphen the saved data and the agent use.
@@ -428,7 +563,7 @@ namespace NeoBuzz.Fm6
             return new Section($"Operator {op + 1}", AccentColor, Layout.Column(
                 controls,
                 Layout.Gap(1, 6),
-                new ShareRow { Children = { envelope, scaling } }));
+                new ShareRow { Children = { either, scaling } }));
         }
 
         /// <summary>A rate knob reads how long its stage takes ("320 ms"), the 0 to 99 step in the tooltip. A pitch stage that goes nowhere takes no time: it shows its step.</summary>
@@ -534,6 +669,10 @@ namespace NeoBuzz.Fm6
                     try
                     {
                         machine.ExportVoice(file, System.IO.Path.GetFileNameWithoutExtension(file).ToUpperInvariant());
+                        int drawn = machine.DrawnCount;
+                        if (drawn > 0)
+                            MessageBox.Show($"The voice is exported. A SysEx voice holds four rates and four levels, so {(drawn == 1 ? "the drawn envelope was" : $"the {drawn} drawn envelopes were")} simplified to the nearest ones. The sound here is unchanged.",
+                                "Neo FM6", MessageBoxButton.OK, MessageBoxImage.Information);
                     }
                     catch (Exception e)
                     {

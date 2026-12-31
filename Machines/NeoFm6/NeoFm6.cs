@@ -130,16 +130,16 @@ namespace NeoBuzz.Fm6
         /// <summary>Gives the engine the envelopes the state holds.</summary>
         void DrawEnvelopes()
         {
-            for (int i = 0; i < FmEngine.Envelopes; i++) Engine.SetDrawn(i, DrawnEnvelope.Parse(state.Envelope(i), i == FmEngine.PitchEnvelope));
+            for (int i = 0; i < FmEngine.Envelopes; i++) Engine.SetDrawn(i, string.IsNullOrWhiteSpace(state.Envelope(i)) ? null : DrawnEnvelope.Parse(state.Envelope(i), i == FmEngine.PitchEnvelope));
         }
 
-        /// <summary>The drawn envelope of an operator (0 … 5) or of the pitch (6), whether it is on or not.</summary>
+        /// <summary>The drawn envelope of an operator (0 … 5) or of the pitch (6), whether it is on or not; null while none was drawn.</summary>
         internal DrawnEnvelope Drawn(int envelope) => Engine.Drawn(envelope);
 
         /// <summary>Draws an envelope (UI thread): the engine plays it from its next control step on, and the song keeps it.</summary>
         internal void SetDrawn(int envelope, DrawnEnvelope shape)
         {
-            state = state.WithEnvelope(envelope, shape.ToString());
+            state = state.WithEnvelope(envelope, shape?.ToString() ?? "");
             Engine.SetDrawn(envelope, shape);
         }
 
@@ -172,7 +172,7 @@ namespace NeoBuzz.Fm6
             get
             {
                 int n = 0;
-                for (int i = 0; i < FmEngine.Envelopes; i++) if (Values[FmEngine.EnvelopeParam(i)] == 1) n++;
+                for (int i = 0; i < FmEngine.Envelopes; i++) if (Values[FmEngine.EnvelopeParam(i)] == 1 && Drawn(i) != null) n++;
                 return n;
             }
         }
@@ -184,7 +184,7 @@ namespace NeoBuzz.Fm6
             for (int i = 0; i < FmEngine.Envelopes; i++)
             {
                 int at = FmEngine.EnvelopeParam(i);
-                if (Values[at] != 1) continue;
+                if (Values[at] != 1 || Drawn(i) == null) continue;
                 bool pitch = i == FmEngine.PitchEnvelope;
                 var (outLevel, scaling) = pitch ? (0, 0) : AtMiddleC(p => Values[p], i);
                 var (rates, levels) = EnvelopeConversion.ToClassic(Drawn(i), pitch, 100 / Values.Value(at + 1), Values.Value(at + 2) / 100, outLevel, scaling);

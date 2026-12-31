@@ -2609,6 +2609,120 @@ namespace ReBuzz.Studio.Tests
                 Remove(m);
             }
         }
+
+        /// <summary>#360: an envelope is drawn: points added, moved, bent and removed, the hold and the loop set, each gesture one undo step, small and large.</summary>
+        [AvaloniaTest]
+        public void NeoFm6EnvelopesAreDrawn()
+        {
+            var master = Core.SongCore.MachinesList.First(m => m.DLL.Info.Type == MachineType.Master);
+            var m = Add("Neo FM6", "Draw FM6", 0, 0);
+            try
+            {
+                Core.SongCore.ConnectMachines(m, master, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
+                foreach (var (name, value) in new[] { ("Op1 rate 1", 70), ("Op1 rate 2", 45), ("Op1 level 2", 80), ("Op1 rate 3", 35), ("Op1 level 3", 55), ("Op1 rate 4", 50) })
+                    Global(m, name).SetValue(0, value);
+                var window = OpenEditor(m);
+                var size = window.ClientSize;
+                Control View(string name) => Controls(window, "InteractiveGraph").Single(g => AutomationProperties.GetName(g) == name);
+                object Input(Control view) => view.GetType().GetField("input", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(view)!;
+                Point PointAt(Control view, string method, int i)
+                {
+                    object p = Input(view).GetType().GetMethod(method)!.Invoke(Input(view), new object[] { i })!;
+                    double Read(string n) => (double)p.GetType().GetProperty(n)!.GetValue(p)!;
+                    return view.TranslatePoint(new Point(Read("X"), Read("Y")), window)!.Value;
+                }
+                object Shape(Control view) => Input(view).GetType().GetProperty("Shape")!.GetValue(Input(view))!;
+                int Count(Control view) => (int)Shape(view).GetType().GetProperty("Count")!.GetValue(Shape(view))!;
+                double Curve(Control view, int i) => (double)Shape(view).GetType().GetMethod("Curve")!.Invoke(Shape(view), new object[] { i })!;
+                string State() => (string)Get(Get(m.ManagedMachine, "MachineState"), "Op1Envelope");
+                int Steps() => Core.SongCore.ActionStack.Actions.Count();
+                void Press1(string button) => Click(window, Centre(Controls(window, "ActionButton").Where(b => AutomationProperties.GetName(b) == button && b.IsEffectivelyVisible && b.IsEffectivelyEnabled).MinBy(b => Centre(b, window).Y)!, window));   // (the large view's, over the operator's own)
+                Studio.Screenshot(window, "neo-fm6-draw-classic");
+
+                // A click on the classic picture's line makes the envelope a drawn one with a point more; the undo step takes both back.
+                var classic = View("Operator 1 envelope");
+                var mode = Global(m, "Op1 envelope");
+                int steps = Steps();
+                Point a = PointAt(classic, "Point", 0), b = PointAt(classic, "Point", 1);
+                Click(window, new Point((a.X + b.X) / 2, (a.Y + b.Y) / 2));
+                Assert.That(mode.GetValue(0), Is.EqualTo(1), "Drawn");
+                Assert.That(Steps(), Is.EqualTo(steps + 1), "one undo step");
+                var view = View("Operator 1 drawn envelope");
+                Assert.That(view.IsEffectivelyVisible && !classic.IsEffectivelyVisible, Is.True, "the drawn picture is in its place");
+                Assert.That(window.ClientSize, Is.EqualTo(size), "and the editor keeps its size");
+                int count = Count(view);
+                Studio.Screenshot(window, "neo-fm6-draw-operator");
+                Core.SongCore.Undo();
+                Assert.That((mode.GetValue(0), State()), Is.EqualTo((0, "")), "undone");
+                Core.SongCore.Redo();
+                Assert.That((mode.GetValue(0), Count(view)), Is.EqualTo((1, count)), "redone");
+
+                // The large view: the same envelope over the panels on top.
+                Press1("Operator 1 envelope, large view");
+                var large = View("Large envelope");
+                Assert.That(window.ClientSize, Is.EqualTo(size), "the editor keeps its size");
+                Assert.That(large.Bounds.Width, Is.GreaterThan(1200));
+                Studio.Screenshot(window, "neo-fm6-draw-large");
+                Point At1(double x, double y) => large.TranslatePoint(new Point(large.Bounds.Width * x, large.Bounds.Height * y), window)!.Value;
+
+                // A press on empty space adds a point, dragged on; one undo step.
+                steps = Steps();
+                MachineViewTests.Drag(window, At1(0.5, 0.2), At1(0.55, 0.3));
+                Assert.That((Count(view), Steps()), Is.EqualTo((count + 1, steps + 1)));
+                // Alt and a drag bend a segment.
+                window.MouseMove(At1(0.7, 0.5), RawInputModifiers.Alt);
+                window.MouseDown(At1(0.7, 0.5), MouseButton.Left, RawInputModifiers.Alt);
+                window.MouseMove(At1(0.7, 0.7), RawInputModifiers.Alt | RawInputModifiers.LeftMouseButton);
+                window.MouseUp(At1(0.7, 0.7), MouseButton.Left, RawInputModifiers.Alt);
+                Assert.That(Enumerable.Range(0, Count(view)).Any(i => Math.Abs(Curve(view, i)) > 0.2), Is.True, "a segment is bent");
+                Assert.That(Steps(), Is.EqualTo(steps + 2));
+                // The loop, then a freehand line.
+                Press1("Loop");
+                Studio.Screenshot(window, "neo-fm6-draw-large-edited");
+                Assert.That(State(), Does.Contain("loop:"));
+                Press1("Freehand");
+                window.MouseMove(At1(0.05, 0.9), RawInputModifiers.None);
+                window.MouseDown(At1(0.05, 0.9), MouseButton.Left, RawInputModifiers.None);
+                for (int i = 0; i <= 80; i++) window.MouseMove(At1(0.05 + 0.85 * i / 80, 0.5 - 0.35 * Math.Cos(i / 9.0)), RawInputModifiers.LeftMouseButton);
+                Studio.Screenshot(window, "neo-fm6-draw-freehand");
+                window.MouseUp(At1(0.9, 0.5), MouseButton.Left, RawInputModifiers.None);
+                Assert.That(Count(view), Is.InRange(8, 16));
+                Assert.That(Steps(), Is.EqualTo(steps + 4));
+                Press1("Freehand");
+                Studio.Screenshot(window, "neo-fm6-draw-freehand-done");
+
+                // The shapes on the menus: each text is an envelope, under a name of its own.
+                var drawing = m.ManagedMachine.GetType().Assembly.GetType("NeoBuzz.Fm6.Fm6Drawing")!;
+                var parse = m.ManagedMachine.GetType().Assembly.GetType("NeoBuzz.Fm6.DrawnEnvelope")!.GetMethod("TryParse", BindingFlags.Public | BindingFlags.Static)!;
+                foreach (var (field, pitch) in new[] { ("OperatorShapes", false), ("PitchShapes", true) })
+                {
+                    var shapes = ((string, string)[])drawing.GetField(field, BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+                    Assert.That(shapes.Select(s => s.Item1), Is.Unique);
+                    foreach (var (name, text) in shapes)
+                    {
+                        var args = new object[] { text, pitch, null!, null! };
+                        Assert.That(parse.Invoke(null, args), Is.True, $"{name}: {args[3]}");
+                    }
+                }
+
+                // The pitch, large; and closed again.
+                Press1("Pitch");
+                Studio.Screenshot(window, "neo-fm6-draw-pitch");
+                MachineViewTests.Drag(window, At1(0.4, 0.4), At1(0.4, 0.25));
+                Assert.That((string)Get(Get(m.ManagedMachine, "MachineState"), "PitchEnvelope"), Is.Not.Empty);
+                Press1("Done");
+                Assert.That(large.IsEffectivelyVisible, Is.False);
+                Assert.That(window.ClientSize, Is.EqualTo(size));
+                Studio.Screenshot(window, "neo-fm6-draw-pitch-small");
+                Assert.That(GlobalsOf(m).Except(BoundGlobals(window)), Is.EquivalentTo(NotShown["Neo FM6"]), "every global parameter has its control");
+                AssertNamed(window, "Neo FM6");
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
+
         // ------------------------------------------------------------------ Neo Follow (FOL1, #199)
 
         /// <summary>Runs the machine's Work as the host calls it: one block of <paramref name="input"/> (and <paramref name="key"/>) in, the output out.</summary>
