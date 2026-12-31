@@ -41,6 +41,12 @@ namespace NeoBuzz.Prism
 
         internal PrismEngine Engine { get; }
 
+        /// <summary>Offline render: a size or a delay used for the first time is made on the spot, so its change lands on the same sample every time.</summary>
+        public void ResetForRender() => Engine.BuildInline = true;
+
+        /// <summary>Back to live playing: they are made in the background, so the audio thread allocates nothing.</summary>
+        public void EndRender() => Engine.BuildInline = false;
+
         /// <summary>Notes from the track's note column and live MIDI (the wire's come through ReceiveNotes).</summary>
         internal NoteInput Notes { get; }
 
