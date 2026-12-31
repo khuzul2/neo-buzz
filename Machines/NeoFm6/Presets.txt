@@ -505,7 +505,7 @@ Op6 level = 0
 
 preset "Bass — Solid"
 Algorithm = 5
-Volume = 1
+Volume = -2
 Op1 level = 99
 Op1 coarse = 0
 Op1 fine = 0
