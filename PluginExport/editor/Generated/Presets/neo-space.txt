@@ -1,0 +1,10 @@
+N	Room	Wave	Pre-delay	Length	Low cut	High cut	Width	Reverse	Mix	Amount	Output	Pre-delay sync	Pre-delay feel
+B	6	0	0	1000	458	1000	1300	0	360	1000	500	0	0
+P	Chamber — Smooth Chamber	0=3 2=72 4=411 5=714 6=1100 8=320
+P	Drums — Drum Room	0=2 3=842 4=384 8=400 10=521
+P	Effect — Reverse Swell	3=347 4=589 7=1 8=600 10=583
+P	Hall — Large Hall	2=140 4=497 5=800 6=1400
+P	Plate — Bright Plate	0=4 2=48 4=532 6=1500 8=340
+P	Room — Ambience	0=1 4=0 6=1600 8=480 10=542
+P	Room — Small Room	0=0 2=8 5=733 6=1000
+P	Tail — Dark Long Tail	0=7 2=240 4=354 5=306 6=1700 8=420

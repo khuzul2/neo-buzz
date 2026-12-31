@@ -1,0 +1,10 @@
+N	Timing	Rate	Feel	Free time	Loop	Change	Lock	Key	Scale type	Range	Octave	Density	Gate	Velocity	Accent	Channel	Seed	Mutate	Reset	Write 1	Write 0	Keep
+B	0	6	0	125	16	0	0	0	2	2	3	100	55	100	30	1	3	0	0	0	0	0
+P	Arp — Triplet Roll	2=2 4=6 8=10 12=35 16=8
+P	Bass — Sparse Bass	2=1 4=7 5=12 7=4 9=1 10=1 11=60 12=90 13=110 16=12
+P	Drift — Slow Drift	5=8 7=2 8=5 11=90 12=80 14=35 16=11
+P	Glitch — Chromatic Stabs	1=8 5=60 8=0 9=1 10=4 11=55 12=20 13=110 14=70 16=99
+P	Lead — Wide Leaps	5=20 7=5 8=7 9=4 11=65 12=70 13=115 14=80 16=42
+P	Mutation — Busy Mutation	1=7 4=12 5=45 7=7 8=8 9=3 11=95 12=40 13=105 14=60 16=21
+P	Riff — Locked Riff	1=7 4=8 11=85 13=105 14=50
+P	Wander — Quintuplet Wander	1=7 2=3 4=5 5=100 7=9 8=11 12=50 14=40 16=17

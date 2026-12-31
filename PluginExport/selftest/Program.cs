@@ -73,7 +73,7 @@ namespace NeoExport
             var info = Registry.All[which];
             Console.WriteLine($"--- {info.Name}");
             var d = fac->Descriptor(fac, (uint)which);
-            Check(Marshal.PtrToStringUTF8((IntPtr)d->Name) == info.Name && (info.Name.StartsWith("Neo ") || info.Name == "Dye Essence"), "descriptor name is a Neo name or Dye Essence");
+            Check(Marshal.PtrToStringUTF8((IntPtr)d->Name) == info.Name && (info.Name.StartsWith(info.Machine) && (info.Machine.StartsWith("Neo ") || info.Machine == "Dye Essence")), "descriptor name is a Neo name or Dye Essence");
             var p = fac->Create(fac, null, d->Id);
             Check(p != null && p->Init(p) == 1 && p->Activate(p, 48000, 1, 256) == 1, "create, init, activate");
 
@@ -144,7 +144,7 @@ namespace NeoExport
             Check(settled, "nothing is being built when the render starts");
             bool identical = true, audible = false; double worst = 0; int firstDiff = -1; long allocBefore = 0, allocAfter = 0;
             int pidx = Math.Min(2, table.Length - 1);   // a parameter to move: index 2
-            if (info.Name == "Neo Space") pidx = Array.FindIndex(table, t => t.Name == "Mix");   // its first ones ask for a new room, which a thread builds: it lands at whichever block comes then
+            if (info.Machine == "Neo Space") pidx = Array.FindIndex(table, t => t.Name == "Mix");   // its first ones ask for a new room, which a thread builds: it lands at whichever block comes then
             const int Blocks = 400;
             for (int blk = 0; blk < Blocks; blk++)
             {
@@ -184,22 +184,22 @@ namespace NeoExport
                 if (status != 1) identical = false;
             }
             Check(identical, $"{Blocks} blocks with parameter{(info.TakesNotes ? " and note" : "")} events: bit-identical to the engine used directly" + (identical ? "" : $" (first difference at sample {firstDiff}, largest {worst:G3})"));
-            if (!info.NotesOut || !info.Instrument) Check(audible || info.Name == "Neo Sampler", "the render is audible");
+            if (!info.NotesOut || !info.Instrument) Check(audible || info.Id == "org.neobuzz.neo-sampler", "the render is audible");
             Check(allocAfter - allocBefore == 0, $"process allocates nothing over 300 blocks ({allocAfter - allocBefore} bytes)");
 
             // ---- real notes: velocity, a chord, sixteen notes, and a note-off that ends only its own note (instruments only)
             if (info.NotesOut) TestNotesOut(fac, d, info, &pr);
             if (info.Instrument && !info.NotesOut)
             {
-                bool drums = info.Name.Contains("Drums");
+                bool drums = info.Machine == "Neo Drums";
                 int[] chord = drums ? new[] { 36, 38, 42, 46 } : new[] { 60, 64, 67, 72 };
                 var sixteen = new int[16]; for (int i = 0; i < 16; i++) sixteen[i] = drums ? 36 + i : 48 + 2 * i;
                 const int Win = 30;   // 0.3 s
                 double Peak(double[] pk) { double m = 0; for (int i = 0; i < Win && i < pk.Length; i++) m = Math.Max(m, pk[i]); return m; }
                 // Neo FM6's Init patch has velocity sensitivity 0 (its presets set it): give operator 1 the full 7 first
-                bool fm6 = info.Name == "Neo FM6"; int sensId = fm6 ? Array.FindIndex(table, t => t.Name == "Op1 vel sens") : -1;
+                bool fm6 = info.Machine == "Neo FM6"; int sensId = fm6 ? Array.FindIndex(table, t => t.Name == "Op1 vel sens") : -1;
                 var pre = new List<(int, Ev)>(); if (fm6) pre.Add((0, new Ev { Time = 0, Kind = 0, A = sensId, V = 7 }));
-                if (info.Name == "Neo Sampler") pre.Add((0, new Ev { Time = 0, Kind = 0, A = Array.FindIndex(table, t => t.Name == "Z1 wave"), V = 201 }));   // its zones name slots, which are empty: a built-in sample
+                if (info.Id == "org.neobuzz.neo-sampler") pre.Add((0, new Ev { Time = 0, Kind = 0, A = Array.FindIndex(table, t => t.Name == "Z1 wave"), V = 201 }));   // its zones name slots, which are empty: a built-in sample
                 var lv = new double[4]; int[] vels = { 30, 60, 90, 127 };
                 for (int k = 0; k < 4; k++)
                 {
@@ -208,7 +208,7 @@ namespace NeoExport
                 }
                 double dbSpan = 20 * Math.Log10(lv[3] / Math.Max(lv[0], 1e-9));
                 Console.WriteLine($"     chord peaks at velocity 30/60/90/127: {lv[0]:F4} {lv[1]:F4} {lv[2]:F4} {lv[3]:F4} ({dbSpan:F1} dB from 30 to 127)");
-                Check(lv[0] > 1e-5 && dbSpan >= (info.Name == "Neo Organ" ? 0 : info.Name == "Neo Patch" ? 4.0 : 6.0), info.Name == "Neo Organ" ? "an organ plays every velocity alike" : "a chord is louder at velocity 127 than at 30 (6 dB or more; the patch synth's output saturates: 4 dB)");
+                Check(lv[0] > 1e-5 && dbSpan >= (info.Machine == "Neo Organ" ? 0 : info.Machine == "Neo Patch" ? 4.0 : 6.0), info.Machine == "Neo Organ" ? "an organ plays every velocity alike" : "a chord is louder at velocity 127 than at 30 (6 dB or more; the patch synth's output saturates: 4 dB)");
                 var many = new List<(int, Ev)>(pre); foreach (int key in sixteen) many.Add((0, new Ev { Time = 0, Kind = 1, A = key, V = 0.7 }));
                 var mr = Render(fac, d, &pr, oL, oR, many, Win);
                 Check(Peak(mr.peak) > 1e-5 && double.IsFinite(Peak(mr.peak)) && Peak(mr.peak) < 16, "sixteen notes at once sound and stay finite");
@@ -262,6 +262,39 @@ namespace NeoExport
             evCount = 1; WriteEvent(evMem, new Ev { Time = 0, Kind = 0, A = target, V = table[target].Min });
             int seq = inst.Sh->ParamSeq; p->Process(p, &pr);
             Check(inst.Sh->Param[target] == table[target].Min && inst.Sh->ParamSeq != seq, "host automation reaches the editor through the shared struct");
+
+            // ---- a preset from the editor: every value at once at the next block, nothing sent as automation, and the saved state has it before that block
+            {
+                var set = new int[table.Length];
+                for (int i = 0; i < set.Length; i++) set[i] = i % 3 == 0 ? table[i].Max : i % 3 == 1 ? table[i].Min : table[i].Default;
+                fixed (int* sp = set) ((delegate* unmanaged[Cdecl]<void*, int*, int, byte*, int, void>)inst.Sh->PresetFn)(inst.Sh->FlushCtx, sp, set.Length, null, 0);
+                bool early = true, late = true;
+                for (int i = 0; i < set.Length; i++) { pe->GetValue(p, (uint)i, &a); early &= a == set[i]; }
+                evCount = 0; outEv.Clear(); p->Process(p, &pr);
+                for (int i = 0; i < set.Length; i++) late &= inst.Values[i] == set[i] && inst.Sh->Param[i] == set[i];
+                Check(early && late, $"a preset from the editor sets all {set.Length} values (the host reads them: {early}, the engine has them: {late})");
+                Check(!outEv.Exists(x => x.Type is 7 or 8), "and is no gesture");
+                var def = new int[table.Length]; for (int i = 0; i < def.Length; i++) def[i] = table[i].Default;
+                fixed (int* sp = def) ((delegate* unmanaged[Cdecl]<void*, int*, int, byte*, int, void>)inst.Sh->PresetFn)(inst.Sh->FlushCtx, sp, def.Length, null, 0);
+                p->Process(p, &pr);
+                Check(((delegate* unmanaged[Cdecl]<void*, int, int, int>)inst.Sh->ResizeFn)(inst.Sh->FlushCtx, 400, 300) == 0, "a host without the gui extension refuses a new editor size");
+            }
+
+            // ---- the editor's keyboard: heard, shown, and let go; a host's note shows too
+            if (info.TakesNotes)
+            {
+                evCount = 0;
+                Shared.Post(inst.Sh, Shared.NoteOn, 60, 100); int notes0 = inst.Sh->NoteSeq;
+                float heard = 0;
+                for (int k = 0; k < 100; k++) { p->Process(p, &pr); if (k == 0) Check(inst.Sh->Notes[60] == 100 && inst.Sh->NoteSeq != notes0, "a key of the editor's keyboard sounds in the engine"); for (int i = 0; i < N; i++) heard = Math.Max(heard, Math.Abs(oL[i])); }
+                if (info.Instrument && !info.NotesOut && info.Id != "org.neobuzz.neo-sampler" && !info.AudioIn) Check(heard > 1e-5f, $"and is heard (peak {heard:G3})");
+                Shared.Post(inst.Sh, Shared.NoteOff, 60, 0); p->Process(p, &pr);
+                Check(inst.Sh->Notes[60] == 0, "and ends when it is let go");
+                evCount = 1; WriteEvent(evMem, new Ev { Time = 0, Kind = 1, A = 64, V = 90 / 127.0 }); p->Process(p, &pr);
+                Check(inst.Sh->Notes[64] == 90, "a host's note shows on the keyboard");
+                evCount = 1; WriteEvent(evMem, new Ev { Time = 0, Kind = 2, A = 64 }); p->Process(p, &pr); evCount = 0;
+                Check(inst.Sh->Notes[64] == 0, "and its end");
+            }
 
             // ---- a port that is not there is an error, not a crash (a host may pass a null buffer or none)
             {

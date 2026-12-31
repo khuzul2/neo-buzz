@@ -1,0 +1,16 @@
+N	Mode	Pre-delay	Size	Decay	Low decay	High damping	Diffusion	Mod depth	Mod rate	Freeze	Shimmer	Early	Late	Width	Low cut	High cut	Mix	Amount	Pre-delay sync	Pre-delay feel
+B	0	80	1000	496	566	598	700	300	540	0	0	739	870	667	389	804	250	1000	0	0
+P	Ambient — Infinite Pad	3=919 7=600 8=389 16=500
+P	Ambient — Long Dark Hall	2=900 3=679 4=670 5=306 7=400 16=450
+P	Ambient — Shimmer	1=240 3=760 5=733 7=500 10=450 16=400
+P	Chamber — Echo Chamber	0=2 1=48 2=650 3=512
+P	Chamber — Vocal	0=2 2=550 3=439 5=694 6=800 16=220
+P	Hall — Cathedral	1=160 3=736 4=646 5=537 6=850 7=350 11=609 16=300
+P	Hall — Concert	1=100 2=700 4=595 5=650 6=750 7=250 11=696
+P	Hall — Dark Strings	1=120 2=800 3=571 5=418 15=673 16=280
+P	Plate — Bright Vocal	0=3 1=60 2=500 3=449 4=420 5=881 14=588 16=200
+P	Plate — Snare	0=3 1=0 2=400 3=358 5=829 14=651
+P	Room — Live Drums	0=1 1=32 2=550 3=340 5=694 11=870 12=826 14=540 16=220
+P	Room — Small Studio	0=1 1=20 2=350 3=219 5=733 11=826 12=804 16=200
+P	Send — Hall (100% wet)	2=500 3=479 14=588 15=745 16=1000
+P	Send — Plate (100% wet)	0=3 2=500 3=415 5=829 14=651 16=1000

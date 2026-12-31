@@ -1,0 +1,8 @@
+N	Bits	Dither	Shaping	Auto blank	Blank after	Amount	Mix
+B	16	1	0	1	6	1000	1000
+P	16 bit — Rounding Only (No Dither)	1=0
+P	16 bit — TPDF (Standard)	
+P	16 bit — TPDF, Light Shaping	2=1
+P	16 bit — TPDF, Psychoacoustic Shaping	2=2
+P	20 bit — TPDF	0=20
+P	24 bit — TPDF	0=24

@@ -86,7 +86,7 @@ namespace NeoExport
                 for (int f = 0; f < info.Features.Length; f++) features[f] = U8(info.Features[f]);
                 var d = (ClapDescriptor*)NativeMemory.AllocZeroed((nuint)sizeof(ClapDescriptor));
                 d->Version = new ClapVersion { Major = 1, Minor = 2, Revision = 10 };
-                d->Id = U8(info.Id); d->Name = U8(info.Name); d->Vendor = U8("NeoBuzz Live"); d->Url = U8("https://github.com/khuzul2/neo-buzz");
+                d->Id = U8(info.Id); d->Name = U8(info.Name); d->Vendor = U8(info.Vendor); d->Url = U8("https://github.com/khuzul2/neo-buzz");
                 d->ManualUrl = U8(""); d->SupportUrl = U8(""); d->PluginVersion = U8("0.1.0"); d->Description = U8(info.Description);
                 d->Features = features;
                 descs[i] = d;
@@ -153,6 +153,7 @@ namespace NeoExport
             sh->ParamCount = n;
             for (int i = 0; i < n; i++) sh->Param[i] = inst.Eng.Table[i].Default;
             sh->FlushFn = (void*)(delegate* unmanaged[Cdecl]<void*, void>)&RequestFlush; sh->FlushCtx = (void*)GCHandle.ToIntPtr(inst.Handle);
+            sh->PresetFn = (void*)(delegate* unmanaged[Cdecl]<void*, int*, int, byte*, int, void>)&PresetFromEditor; sh->ResizeFn = (void*)(delegate* unmanaged[Cdecl]<void*, int, int, int>)&ResizeFromEditor;
             if (inst.Info.HasData) { sh->SetDataFn = (void*)(delegate* unmanaged[Cdecl]<void*, byte*, int, void>)&DataFromEditor; sh->GetDataFn = (void*)(delegate* unmanaged[Cdecl]<void*, byte*, int, int>)&DataForEditor; }
             sh->TapAudio = (float*)NativeMemory.AllocZeroed((nuint)(Shared.TapFrames * 4 * sizeof(float)));
             sh->TapEvents = (TapEvent*)NativeMemory.AllocZeroed((nuint)(Shared.TapEventCount * sizeof(TapEvent)));
@@ -211,12 +212,13 @@ namespace NeoExport
                 if (inst.Data != null) inst.Eng.SetData(inst.Data);
             }
             inst.Eng.SetSampleRate((float)sr);
+            // The state first: a room or a cabinet is built from the values, and the wait below is for the loaded one, not for the defaults'.
+            ApplyPendingState(inst);
             // Dye Essence and the Neo Learn synths are silent until their tables are built (about a second of work, started at creation):
             // wait for it here, but never long, the host's main thread is waiting.
             inst.Eng.Prepare();
             int limit = inst.Offline ? PrepareWaitOfflineMs : PrepareWaitMs;
             for (int waited = 0; inst.Eng.Preparing && waited < limit; waited += 5) System.Threading.Thread.Sleep(5);
-            ApplyPendingState(inst);
             inst.Sh->Rate = sr;
             inst.ReportedLatency = inst.Eng.Latency;
             inst.LatencyDirty = 0;
@@ -469,6 +471,7 @@ namespace NeoExport
         static void Apply(Instance inst, ClapEventHeader* h)
         {
             if (h->SpaceId != 0) return;
+            Sounding(inst.Sh, h);
             if (h->Type != 5 && inst.Eng.TakesMidi) { ApplyMidi(inst, h); return; }
             switch (h->Type)
             {
@@ -509,6 +512,39 @@ namespace NeoExport
                     break;
                 }
             }
+        }
+
+        /// <summary>The keys that sound now, for the editor's keyboard (audio thread: plain writes).</summary>
+        static void Sounding(Shared* sh, ClapEventHeader* h)
+        {
+            int key = -1, velocity = 0;
+            if (h->Type <= 2) { var e = (ClapEventNote*)h; key = e->Key; if (h->Type == 0) velocity = MidiVel(e->Velocity); }
+            else if (h->Type == 10)
+            {
+                var m = (ClapEventMidi*)h; int status = m->Data[0] & 0xF0;
+                if (status is 0x80 or 0x90) { key = m->Data[1] & 127; if (status == 0x90) velocity = m->Data[2] & 127; }
+                else if (status == 0xB0 && m->Data[1] is 120 or 123) SilentKeys(sh);
+            }
+            if ((uint)key > 127 || sh->Notes[key] == velocity) return;
+            sh->Notes[key] = (byte)velocity;
+            Volatile.Write(ref sh->NoteSeq, sh->NoteSeq + 1);
+        }
+
+        static void SilentKeys(Shared* sh)
+        {
+            for (int k = 0; k < 128; k++) sh->Notes[k] = 0;
+            Volatile.Write(ref sh->NoteSeq, sh->NoteSeq + 1);
+        }
+
+        /// <summary>A key of the editor's keyboard: the engine gets it as a host's note, and so does the editor's copy of the machine.</summary>
+        static void EditorNote(Instance inst, bool on, int key, int velocity)
+        {
+            if (!inst.Active || !inst.Info.TakesNotes || (uint)key > 127) return;
+            ClapEventNote ev = default;
+            ev.Header.Size = (uint)sizeof(ClapEventNote); ev.Header.Type = (ushort)(on ? 0 : 1);
+            ev.NoteId = -1; ev.Key = (short)key; ev.Velocity = Math.Clamp(velocity, 1, 127) / 127.0;
+            if (Volatile.Read(ref inst.Sh->TapOn) != 0) TapNote(inst, &ev.Header, 0);
+            Apply(inst, &ev.Header);
         }
 
         /// <summary>The machines that take whole messages (channel, every controller): a CLAP note event or a MIDI message, as one of the five kinds.</summary>
@@ -606,6 +642,40 @@ namespace NeoExport
             if (ext != null && ext->MarkDirty != null) ext->MarkDirty(host);
         }
 
+        /// <summary>
+        /// A preset picked in the editor: taken as a state the host loads is, and the host is told to read every value again (490 parameters as edits would be 490
+        /// automation moves).
+        /// </summary>
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        static void PresetFromEditor(void* ctx, int* raw, int n, byte* data, int size)
+        {
+            var inst = Unsafe.As<Instance>(GCHandle.FromIntPtr((IntPtr)ctx).Target);
+            if (size > 0 && inst.Info.HasData && PluginData.FromBytes(new ReadOnlySpan<byte>(data, size)) is { } d)
+            {
+                inst.Data = d; inst.DataBytes = new ReadOnlySpan<byte>(data, size).ToArray();
+                inst.Eng.SetData(d);
+            }
+            var tab = inst.Eng.Table;
+            var all = new int[tab.Length];
+            for (int i = 0; i < all.Length; i++) all[i] = i < n ? raw[i] : tab[i].Default;
+            LoadValues(inst, all);
+            var host = inst.Host;
+            if (host == null || host->GetExtension == null) return;
+            var pars = (ClapHostParams*)host->GetExtension(host, hostParamsId);
+            if (pars != null && pars->Rescan != null) pars->Rescan(host, 1);   // CLAP_PARAM_RESCAN_VALUES
+            var state = (ClapHostState*)host->GetExtension(host, hostStateId);
+            if (state != null && state->MarkDirty != null) state->MarkDirty(host);
+        }
+
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        static int ResizeFromEditor(void* ctx, int w, int h)
+        {
+            var host = Unsafe.As<Instance>(GCHandle.FromIntPtr((IntPtr)ctx).Target).Host;
+            if (host == null || host->GetExtension == null || w < 32 || h < 32) return 0;
+            var ext = (ClapHostGui*)host->GetExtension(host, hostGuiId);
+            return ext != null && ext->RequestResize != null ? ext->RequestResize(host, (uint)w, (uint)h) : 0;
+        }
+
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
         static int DataForEditor(void* ctx, byte* p, int cap)
         {
@@ -628,6 +698,7 @@ namespace NeoExport
             var sh = inst.Sh;
             while (Shared.Take(sh, out int kind, out int idx, out int raw))
             {
+                if (kind >= Shared.NoteOn) { EditorNote(inst, kind == Shared.NoteOn, idx, raw); continue; }
                 if (kind == Shared.EditValue) SetParam(inst, idx, raw);
                 Volatile.Write(ref sh->EditsApplied, sh->EditsApplied + 1);
                 if (outEvents == null || outEvents->TryPush == null || (uint)idx >= (uint)inst.Eng.Table.Length) continue;
@@ -715,6 +786,12 @@ namespace NeoExport
             // Parameters are append-only: a state with fewer values leaves the rest at their defaults, a newer one loads what is known.
             var all = new int[tab.Length];
             for (int i = 0; i < tab.Length; i++) all[i] = i < n ? vals[i] : tab[i].Default;
+            LoadValues(inst, all);
+            return 1;
+        }
+
+        static void LoadValues(Instance inst, int[] all)
+        {
             if (!inst.Active)
             {
                 // No block is processed: this thread is the only one that touches the values.
@@ -724,7 +801,6 @@ namespace NeoExport
                 CheckLatency(inst);
             }
             else Interlocked.Exchange(ref inst.PendingState, all);   // CLAP allows a load while processing: the audio thread applies it at its next block
-            return 1;
         }
 
         static byte ReadAll(ClapIStream* s, byte* b, long n)

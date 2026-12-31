@@ -1,0 +1,17 @@
+N	Volume	Accent gain	Vel → level	Vel → tone	Kick tune	Kick sweep	Kick sweep time	Kick decay	Kick click	Kick punch	Kick drive	Kick level	Kick pan	Snare tune	Snare tone	Snare snap	Snare decay	Snare level	Snare pan	Clap tune	Clap spread	Clap decay	Clap level	Clap pan	Rim tune	Rim decay	Rim level	Rim pan	Closed hat tune	Closed hat tone	Closed hat decay	Closed hat level	Closed hat pan	Open hat tune	Open hat tone	Open hat decay	Open hat level	Open hat pan	Low tom tune	Low tom decay	Low tom tone	Low tom level	Low tom pan	Mid tom tune	Mid tom decay	Mid tom tone	Mid tom level	Mid tom pan	High tom tune	High tom decay	High tom tone	High tom level	High tom pan	Cowbell tune	Cowbell decay	Cowbell level	Cowbell pan	Crash tune	Crash tone	Crash decay	Crash level	Crash pan	Ride tune	Ride tone	Ride decay	Ride level	Ride pan
+B	600	60	700	500	317	180	548	525	500	500	30	600	100	424	702	500	486	600	100	301	630	624	600	100	398	635	600	100	120	723	349	600	100	120	723	567	600	100	147	706	300	600	100	238	626	300	600	100	294	626	300	600	100	371	651	600	100	120	452	546	600	100	120	615	596	600	100
+P	Bass House — Dirty Kit	0=607 6=477 7=475 8=800 9=600 10=200 19=447 20=594 21=564 24=677 25=411 29=820 30=272 34=774 35=367 36=560
+P	Bass House — Heavy Sub Kit	0=610 4=252 6=588 7=602 10=150 19=342 20=719 21=650 25=497 30=301 34=696 35=424 36=550
+P	Bass House — Open Kit	0=614 4=354 5=160 6=573 7=437 8=550 10=80 19=431 20=662 21=577 25=458 29=774 30=327 34=749 35=525 36=580
+P	Bass House — Punch Kit	0=609 4=292 5=170 6=521 7=501 8=650 9=550 10=120 19=398 20=662 25=497 29=749 30=327 35=409 36=560
+P	Boom — Electro Sub	0=570 2=500 4=209 5=120 6=699 7=893 8=250 9=200 10=60 13=569 14=646 15=700 19=380 21=784 29=696 30=301 34=696 38=274 43=435 48=573 53=365 55=570
+P	Boom — Long Kick	4=305 5=70 6=622 7=725 8=150 9=0 10=0 13=625 14=580 15=400 16=402 19=342 20=555 24=628 25=354 29=667 34=667 35=501 38=321 39=586 40=100 43=467 44=537 45=100 48=617 49=475 50=100 53=365 54=588 58=750 59=564
+P	Classic — Punchy Kit	4=365 5=300 21=674 29=636 30=452 34=636
+P	Lo-Fi — Dusty	0=580 3=300 4=388 7=501 8=200 10=120 13=500 14=396 15=550 16=376 19=204 21=528 24=477 29=390 30=389 34=390 35=475 40=150 45=150 50=150 58=330 59=436 63=452 64=486
+P	Minimal — Tight	4=431 6=389 7=409 8=800 9=600 13=500 15=600 16=298 20=512 21=486 24=512 25=458 28=140 29=774 30=239 33=140 34=774 35=316 39=508 44=475 49=438 54=438 59=376 64=436
+P	Tech House — Dub Kit	0=645 4=266 5=120 6=699 7=547 8=200 9=300 10=20 19=255 20=768 24=301 25=692 29=602 30=423 31=550 34=567 35=475 36=540
+P	Tech House — Minimal Dry Kit	0=620 4=388 5=150 6=500 7=292 8=450 9=550 19=477 20=512 21=347 24=628 25=411 29=797 30=239 34=774 35=292 36=540
+P	Tech House — Rolling Kit	0=628 5=140 6=588 7=486 8=400 9=450 10=40 19=362 20=691 21=596 24=544 25=532 29=696 31=570 34=667 35=444 36=550
+P	Tech House — Tight Kit	0=616 4=342 5=160 7=409 8=550 10=60 19=415 21=528 25=458 29=749 30=301 35=393 36=560
+P	Tech House — Warehouse Kit	0=607 4=292 5=170 6=588 8=600 9=550 10=120 20=719 21=674 25=589 29=667 30=389 34=636 35=501 36=570
+P	Techno — Driving Kit	0=580 1=80 5=260 6=500 7=633 8=700 9=700 10=90 13=463 15=650 16=436 20=691 21=752 35=444 36=570 63=675 64=674

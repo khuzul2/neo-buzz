@@ -239,6 +239,7 @@ namespace NeoBuzz.Drums
                 var input = new MixNames(view, pads, Column, Header);
                 names = new InteractiveGraph(Column * DrumsEngine.VoiceCount, Header, (g, r) => input.Draw(g, r, accent), input, animate: true)
                 {
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,      // over the knobs' columns, whatever the section's width
                     ToolTip = "Each pad's level and pan. A name lights as its pad plays; click one to select the pad. The closed hat chokes the open hat.",
                 };
                 Avalonia.Automation.AutomationProperties.SetName(names, "Mix: pad names");

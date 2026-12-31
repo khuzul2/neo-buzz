@@ -86,6 +86,10 @@ namespace NeoExport
         /// <summary>More than the plain effect or instrument: names of the outputs after the first; notes into an effect; notes out; audio into an instrument; data besides the parameters.</summary>
         public string[] ExtraOutputs = Array.Empty<string>();
         public bool NotesIn, NotesOut, AudioIn, HasData;
+        /// <summary>Hosts group plug-ins by it (Live's browser): one per kind.</summary>
+        public string Vendor = "NeoBuzz Live";
+        /// <summary>The machine's name, without what it is (Name: "Neo Poly Synth", Machine: "Neo Poly").</summary>
+        public string Machine = "";
         /// <summary>The number of audio inputs: main, sidechain.</summary>
         public int Inputs => Instrument ? (AudioIn ? 1 : 0) : Sidechain ? 2 : 1;
         public bool TakesNotes => Instrument || NotesIn;

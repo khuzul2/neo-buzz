@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
@@ -72,6 +73,11 @@ namespace NeoExport
                 Check(e.TestMachineRaw(p0) == nv, id + ": host value reaches the editor");
                 if (traits.Wave != null) TestWave(sh, e, id, traits.Wave);
                 if (traits.Data) TestData(sh, e, id);
+                sh->Param[p0] = table[p0].Default; sh->ParamSeq++; e.Tick();
+                TestReset(sh, e, id, table);
+                TestPresets(sh, e, id, table, outDir);
+                Check((e.TestKeys != null) == traits.Keys, id + ": a keyboard for an instrument");
+                if (traits.Keys) TestKeys(sh, e, id);
                 Check(e.TestError == null, id + ": still no error: " + e.TestError);
                 e.Destroy();
                 Check(sh->TapOn == 0, id + ": the tap is off when the editor closes");
@@ -79,6 +85,116 @@ namespace NeoExport
             }
             Console.WriteLine(bad == 0 ? "ALL OK" : bad + " FAILED");
             return bad == 0 ? 0 : 1;
+        }
+
+        static void Click(EditorInstance e, Control c, double fx, double fy, bool up = true)
+        {
+            var p = c.TranslatePoint(new Avalonia.Point(c.Bounds.Width * fx, c.Bounds.Height * fy), e.TestWindow).Value;
+            e.MouseDown(p.X, p.Y, 1); if (up) e.MouseUp(p.X, p.Y, 1); e.Tick();
+        }
+
+        /// <summary>A double-click on a knob: back to its default.</summary>
+        static void TestReset(Shared* sh, EditorInstance e, string id, ParamDef[] table)
+        {
+            if (id.EndsWith("neo-patch")) return;
+            System.Threading.Thread.Sleep(600);                      // not the third click of the drag before
+            NeoBuzz.Editor.ParamKnob knob = null;
+            foreach (var v in e.TestWindow.GetVisualDescendants()) if (v is NeoBuzz.Editor.ParamKnob k && k.IsEffectivelyVisible && k.Bounds.Width > 8 && (knob == null || k.ParamIndex < knob.ParamIndex)) knob = k;
+            if (knob == null) { Check(false, id + ": a knob to reset"); return; }
+            var d = table[knob.ParamIndex];
+            sh->Param[d.Index] = d.Default == d.Max ? d.Min : d.Max; sh->ParamSeq++; e.Tick();
+            while (Shared.Take(sh, out _, out _, out _)) { }
+            Click(e, knob, 0.5, 0.45); Click(e, knob, 0.5, 0.45);
+            int last = int.MinValue;
+            while (Shared.Take(sh, out int kind, out int index, out int raw)) if (kind == Shared.EditValue && index == d.Index) last = raw;
+            Check(last == d.Default, $"{id}: a double-click on {d.Name} gives its default {d.Default}, got {last}");
+        }
+
+        static int[] picked; static int pickedData;
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
+        static void TakePreset(void* ctx, int* raw, int n, byte* data, int size) { picked = new ReadOnlySpan<int>(raw, n).ToArray(); pickedData = size; }
+
+        /// <summary>Every preset loads as a whole and is named by the bar, an edit is marked, and the list opens and loads.</summary>
+        static void TestPresets(Shared* sh, EditorInstance e, string id, ParamDef[] table, string outDir)
+        {
+            sh->PresetFn = (void*)(delegate* unmanaged[Cdecl]<void*, int*, int, byte*, int, void>)&TakePreset;
+            var p = e.TestPresets; var book = p.Book;
+            Check(book.List.Count > 0 && p.BarView != null, id + ": presets and their bar");
+            if (p.BarView == null) return;
+            Check(book.Names.Length == table.Length, $"{id}: {book.Names.Length} preset parameters, {table.Length} in the plug-in");
+            for (int i = 0; i < table.Length && i < book.Names.Length; i++) Check(book.Names[i] == table[i].Name, $"{id}: preset parameter {i} is {book.Names[i]}, the plug-in's {table[i].Name}");
+            for (int i = 0; i < book.List.Count; i++)
+            {
+                var q = book.List[i];
+                for (int k = 0; k < table.Length; k++) if (q.Raw[k] < table[k].Min || q.Raw[k] > table[k].Max) Check(false, $"{id}: {q.Name}: {table[k].Name} = {q.Raw[k]} is out of its range");
+                picked = null; pickedData = 0;
+                p.Load(i);
+                if (i % 16 == 0 || i == book.List.Count - 1) e.Tick();
+                Check(picked != null && picked.AsSpan().SequenceEqual(q.Raw) && (pickedData > 0) == (q.Data != null), id + ": the plug-in gets " + q.Name);
+                Check(p.Text == q.Name && !p.Edited, id + ": the bar says " + q.Name + ", not " + p.Text);
+            }
+            // moved by the host: "edited"; back: the preset again
+            int at = 0; while (table[at].Max == table[at].Min) at++;
+            int was = book.List[^1].Raw[at];
+            for (int k = 0; k < table.Length; k++) sh->Param[k] = book.List[^1].Raw[k];
+            sh->Param[at] = was == table[at].Max ? table[at].Min : table[at].Max; sh->ParamSeq++; e.Tick();
+            Check(p.Edited || p.Text != book.List[^1].Name, id + ": an edit shows");
+            sh->Param[at] = was; sh->ParamSeq++; e.Tick();
+            Check(p.Text == book.List[^1].Name && !p.Edited, id + ": and goes: " + p.Text);
+            // by the mouse: next, the list, a row, outside
+            Click(e, p.BarView, 0.96, 0.5);
+            Check(p.Text == book.List[0].Name, id + ": next: " + p.Text);
+            Click(e, p.BarView, 0.5, 0.5); e.Tick();
+            Check(p.ListOpen, id + ": the list opens");
+            var second = book.List.FindAll(x => x.Group == book.List[0].Group); var want = second[Math.Min(1, second.Count - 1)];
+            var row = p.TestRow(want.Short);
+            Check(row != null, id + ": a row for " + want.Short);
+            if (row != null) Click(e, row, 0.4, 0.5);
+            Check(p.Text == want.Name && p.ListOpen, id + ": a click on a row loads it, the list stays: " + p.Text);
+            Wait(e, 400);
+            Check(p.Text == want.Name, id + ": and it is still that preset: " + p.Text + (p.Edited ? " (edited)" : ""));
+            using (var bmp = e.TestWindow.CaptureRenderedFrame()) bmp?.Save(Path.Combine(outDir, id.Replace("org.neobuzz.", "") + "-list.png"));
+            e.MouseDown(5, 40, 1); e.MouseUp(5, 40, 1); e.Tick();
+            Check(!p.ListOpen, id + ": a click outside closes it");
+            p.Load(-1); e.Tick();
+            for (int k = 0; k < table.Length; k++) Check(picked[k] == table[k].Default, id + ": Init gives every default");
+            for (int k = 0; k < table.Length; k++) sh->Param[k] = table[k].Default;
+            sh->ParamSeq++; e.Tick();
+            while (Shared.Take(sh, out _, out _, out _)) { }
+        }
+
+        static int askedW, askedH;
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })] static int Ask(void* ctx, int w, int h) { askedW = w; askedH = h; return 1; }
+
+        /// <summary>A key plays while it is pressed, a host's note lights its key, and hiding the keys gives the window their height back.</summary>
+        static void TestKeys(Shared* sh, EditorInstance e, string id)
+        {
+            sh->ResizeFn = (void*)(delegate* unmanaged[Cdecl]<void*, int, int, int>)&Ask;
+            var view = e.TestKeys.View;
+            NeoBuzz.Editor.KeyElement key = null;
+            foreach (var k in view.Keys.Elements) if (k.Note >= 48 && !NeoBuzz.Editor.KeyboardLayout.IsBlack(k.Note)) { key = k; break; }
+            Check(key != null, id + ": keys are drawn");
+            if (key == null) return;
+            Click(e, key, 0.5, 0.85, up: false);
+            bool on = false, off = false; int vel = 0;
+            while (Shared.Take(sh, out int kind, out int index, out int raw)) if (kind == Shared.NoteOn && index == key.Note) { on = true; vel = raw; }
+            Check(on && vel > 60, $"{id}: a pressed key plays {key.Note} at {vel}");
+            var p = key.TranslatePoint(new Avalonia.Point(3, 3), e.TestWindow).Value;
+            e.MouseUp(p.X, p.Y, 1); e.Tick();
+            while (Shared.Take(sh, out int kind, out int index, out _)) if (kind == Shared.NoteOff && index == key.Note) off = true;
+            Check(off, id + ": and ends when it is let go");
+            sh->Notes[key.Note] = 90; sh->NoteSeq++;
+            Wait(e, 120);
+            Check(key.Look.Velocity == 90, $"{id}: a host's note lights its key ({key.Look.Velocity})");
+            sh->Notes[key.Note] = 0; sh->NoteSeq++;
+            Wait(e, 120);
+            Check(key.Look.Velocity == 0, id + ": and goes out");
+            e.GetSize(out _, out uint h0);
+            view.Toggle.Press(); e.Tick(); e.GetSize(out _, out uint h1);
+            Check(askedH == h1 && h1 < h0 - 30, $"{id}: hidden, the window is lower ({h0} to {h1})");
+            view.Toggle.Press(); e.Tick(); e.GetSize(out _, out uint h2);
+            Check(h2 == h0, $"{id}: shown again as it was ({h2})");
+            if (id.EndsWith("neo-drums")) Check(key.Label != null || view.Keys.NameOf(36) != null, id + ": the drums are named");
         }
 
         // ---- the plug-in's side of the data: what the editor handed over, what it gets

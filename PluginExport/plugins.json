@@ -2,6 +2,8 @@
  {
   "id": "org.neobuzz.dye-essence",
   "name": "Dye Essence",
+  "label": "Dye Essence Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Dye Essence",
   "kind": "instrument",
   "au": "NDye",
@@ -92,6 +94,8 @@
  {
   "id": "org.neobuzz.neo-amp",
   "name": "Neo Amp",
+  "label": "Neo Amp FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Amp",
   "kind": "effect",
   "au": "NAmp",
@@ -172,6 +176,8 @@
  {
   "id": "org.neobuzz.neo-analyzer",
   "name": "Neo Analyzer",
+  "label": "Neo Analyzer FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Analyzer",
   "kind": "effect",
   "au": "NAna",
@@ -197,6 +203,8 @@
  {
   "id": "org.neobuzz.neo-arp",
   "name": "Neo Arp",
+  "label": "Neo Arp MIDI",
+  "vendor": "NeoBuzz Live MIDI",
   "gear": "Neo Arp",
   "kind": "instrument",
   "au": "NArp",
@@ -275,6 +283,8 @@
  {
   "id": "org.neobuzz.neo-audio-to-midi",
   "name": "Neo Audio to MIDI",
+  "label": "Neo Audio to MIDI",
+  "vendor": "NeoBuzz Live MIDI",
   "gear": "Neo Audio to MIDI",
   "kind": "effect",
   "au": "NA2M",
@@ -342,6 +352,8 @@
  {
   "id": "org.neobuzz.neo-chip",
   "name": "Neo Chip",
+  "label": "Neo Chip Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Chip",
   "kind": "instrument",
   "au": "NChi",
@@ -420,6 +432,8 @@
  {
   "id": "org.neobuzz.neo-chop",
   "name": "Neo Chop",
+  "label": "Neo Chop FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Chop",
   "kind": "effect",
   "au": "NChp",
@@ -512,6 +526,8 @@
  {
   "id": "org.neobuzz.neo-chord",
   "name": "Neo Chord",
+  "label": "Neo Chord MIDI",
+  "vendor": "NeoBuzz Live MIDI",
   "gear": "Neo Chord",
   "kind": "instrument",
   "au": "NChd",
@@ -562,6 +578,8 @@
  {
   "id": "org.neobuzz.neo-clipper",
   "name": "Neo Clipper",
+  "label": "Neo Clipper FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Clipper",
   "kind": "effect",
   "au": "NClp",
@@ -603,6 +621,8 @@
  {
   "id": "org.neobuzz.neo-comp",
   "name": "Neo Comp",
+  "label": "Neo Comp FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Comp",
   "kind": "effect",
   "au": "NCmp",
@@ -645,6 +665,8 @@
  {
   "id": "org.neobuzz.neo-de-esser",
   "name": "Neo De-Esser",
+  "label": "Neo De-Esser FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo De-esser",
   "kind": "effect",
   "au": "NDes",
@@ -685,6 +707,8 @@
  {
   "id": "org.neobuzz.neo-delay",
   "name": "Neo Delay",
+  "label": "Neo Delay FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Delay",
   "kind": "effect",
   "au": "NDly",
@@ -733,6 +757,8 @@
  {
   "id": "org.neobuzz.neo-dither",
   "name": "Neo Dither",
+  "label": "Neo Dither FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Dither",
   "kind": "effect",
   "au": "NDit",
@@ -765,6 +791,8 @@
  {
   "id": "org.neobuzz.neo-drive",
   "name": "Neo Drive",
+  "label": "Neo Drive FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Drive",
   "kind": "effect",
   "au": "NDrv",
@@ -806,6 +834,8 @@
  {
   "id": "org.neobuzz.neo-drums",
   "name": "Neo Drums",
+  "label": "Neo Drums",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Drums",
   "kind": "instrument",
   "au": "NDrm",
@@ -896,6 +926,8 @@
  {
   "id": "org.neobuzz.neo-ensemble",
   "name": "Neo Ensemble",
+  "label": "Neo Ensemble FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Ensemble",
   "kind": "effect",
   "au": "NEns",
@@ -941,6 +973,8 @@
  {
   "id": "org.neobuzz.neo-eq",
   "name": "Neo EQ",
+  "label": "Neo EQ FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo EQ",
   "kind": "effect",
   "au": "NEqu",
@@ -1035,6 +1069,8 @@
  {
   "id": "org.neobuzz.neo-exciter",
   "name": "Neo Exciter",
+  "label": "Neo Exciter FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Exciter",
   "kind": "effect",
   "au": "NExc",
@@ -1078,6 +1114,8 @@
  {
   "id": "org.neobuzz.neo-filter",
   "name": "Neo Filter",
+  "label": "Neo Filter FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Filter",
   "kind": "effect",
   "au": "NFlt",
@@ -1136,6 +1174,8 @@
  {
   "id": "org.neobuzz.neo-fm6",
   "name": "Neo FM6",
+  "label": "Neo FM6 Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo FM6",
   "kind": "instrument",
   "au": "NFM6",
@@ -1226,6 +1266,8 @@
  {
   "id": "org.neobuzz.neo-gate",
   "name": "Neo Gate",
+  "label": "Neo Gate FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Gate",
   "kind": "effect",
   "au": "NGat",
@@ -1268,6 +1310,8 @@
  {
   "id": "org.neobuzz.neo-grain",
   "name": "Neo Grain",
+  "label": "Neo Grain Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Grain",
   "kind": "instrument",
   "au": "NGrn",
@@ -1320,6 +1364,8 @@
  {
   "id": "org.neobuzz.neo-groove",
   "name": "Neo Groove",
+  "label": "Neo Groove MIDI",
+  "vendor": "NeoBuzz Live MIDI",
   "gear": "Neo Groove",
   "kind": "instrument",
   "au": "NGrv",
@@ -1358,6 +1404,8 @@
  {
   "id": "org.neobuzz.neo-harmony",
   "name": "Neo Harmony",
+  "label": "Neo Harmony FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Harmony",
   "kind": "effect",
   "au": "NHar",
@@ -1435,6 +1483,8 @@
  {
   "id": "org.neobuzz.neo-imager",
   "name": "Neo Imager",
+  "label": "Neo Imager FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Imager",
   "kind": "effect",
   "au": "NImg",
@@ -1480,6 +1530,8 @@
  {
   "id": "org.neobuzz.neo-keys",
   "name": "Neo Keys",
+  "label": "Neo Keys Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Keys",
   "kind": "instrument",
   "au": "NKey",
@@ -1529,6 +1581,8 @@
  {
   "id": "org.neobuzz.neo-learn-additive",
   "name": "Neo Learn Additive",
+  "label": "Neo Learn Additive Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Additive",
   "kind": "instrument",
   "au": "NLAd",
@@ -1567,6 +1621,8 @@
  {
   "id": "org.neobuzz.neo-learn-fm",
   "name": "Neo Learn FM",
+  "label": "Neo Learn FM Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn FM",
   "kind": "instrument",
   "au": "NLFm",
@@ -1605,6 +1661,8 @@
  {
   "id": "org.neobuzz.neo-learn-formant",
   "name": "Neo Learn Formant",
+  "label": "Neo Learn Formant Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Formant",
   "kind": "instrument",
   "au": "NLFo",
@@ -1643,6 +1701,8 @@
  {
   "id": "org.neobuzz.neo-learn-granular",
   "name": "Neo Learn Granular",
+  "label": "Neo Learn Granular Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Granular",
   "kind": "instrument",
   "au": "NLGr",
@@ -1681,6 +1741,8 @@
  {
   "id": "org.neobuzz.neo-learn-phase-distortion",
   "name": "Neo Learn Phase Distortion",
+  "label": "Neo Learn Phase Distortion Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Phase Distortion",
   "kind": "instrument",
   "au": "NLPd",
@@ -1719,6 +1781,8 @@
  {
   "id": "org.neobuzz.neo-learn-physical",
   "name": "Neo Learn Physical",
+  "label": "Neo Learn Physical Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Physical",
   "kind": "instrument",
   "au": "NLPh",
@@ -1757,6 +1821,8 @@
  {
   "id": "org.neobuzz.neo-learn-sampler",
   "name": "Neo Learn Sampler",
+  "label": "Neo Learn Sampler Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Sampler",
   "kind": "instrument",
   "au": "NLSa",
@@ -1795,6 +1861,8 @@
  {
   "id": "org.neobuzz.neo-learn-spectral",
   "name": "Neo Learn Spectral",
+  "label": "Neo Learn Spectral Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Spectral",
   "kind": "instrument",
   "au": "NLSp",
@@ -1833,6 +1901,8 @@
  {
   "id": "org.neobuzz.neo-learn-string",
   "name": "Neo Learn String",
+  "label": "Neo Learn String Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn String",
   "kind": "instrument",
   "au": "NLSg",
@@ -1871,6 +1941,8 @@
  {
   "id": "org.neobuzz.neo-learn-subtractive",
   "name": "Neo Learn Subtractive",
+  "label": "Neo Learn Subtractive Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Subtractive",
   "kind": "instrument",
   "au": "NLSb",
@@ -1909,6 +1981,8 @@
  {
   "id": "org.neobuzz.neo-learn-vector",
   "name": "Neo Learn Vector",
+  "label": "Neo Learn Vector Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Vector",
   "kind": "instrument",
   "au": "NLVc",
@@ -1947,6 +2021,8 @@
  {
   "id": "org.neobuzz.neo-learn-wavefolder",
   "name": "Neo Learn Wavefolder",
+  "label": "Neo Learn Wavefolder Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Wavefolder",
   "kind": "instrument",
   "au": "NLWf",
@@ -1985,6 +2061,8 @@
  {
   "id": "org.neobuzz.neo-learn-wavetable",
   "name": "Neo Learn Wavetable",
+  "label": "Neo Learn Wavetable Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Wavetable",
   "kind": "instrument",
   "au": "NLWt",
@@ -2023,6 +2101,8 @@
  {
   "id": "org.neobuzz.neo-limiter",
   "name": "Neo Limiter",
+  "label": "Neo Limiter FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Limiter",
   "kind": "effect",
   "au": "NLim",
@@ -2071,6 +2151,8 @@
  {
   "id": "org.neobuzz.neo-lo-fi",
   "name": "Neo Lo-Fi",
+  "label": "Neo Lo-Fi FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Lo-Fi",
   "kind": "effect",
   "au": "NLoF",
@@ -2120,6 +2202,8 @@
  {
   "id": "org.neobuzz.neo-looper",
   "name": "Neo Looper",
+  "label": "Neo Looper FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Looper",
   "kind": "effect",
   "au": "NLop",
@@ -2166,6 +2250,8 @@
  {
   "id": "org.neobuzz.neo-low-end",
   "name": "Neo Low End",
+  "label": "Neo Low End FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Low End",
   "kind": "effect",
   "au": "NLow",
@@ -2214,6 +2300,8 @@
  {
   "id": "org.neobuzz.neo-mallet",
   "name": "Neo Mallet",
+  "label": "Neo Mallet Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Mallet",
   "kind": "instrument",
   "au": "NMal",
@@ -2265,6 +2353,8 @@
  {
   "id": "org.neobuzz.neo-multiband",
   "name": "Neo Multiband",
+  "label": "Neo Multiband FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Multiband",
   "kind": "effect",
   "au": "NMbd",
@@ -2346,6 +2436,8 @@
  {
   "id": "org.neobuzz.neo-mutate",
   "name": "Neo Mutate",
+  "label": "Neo Mutate MIDI",
+  "vendor": "NeoBuzz Live MIDI",
   "gear": "Neo Mutate",
   "kind": "instrument",
   "au": "NMut",
@@ -2395,6 +2487,8 @@
  {
   "id": "org.neobuzz.neo-notes",
   "name": "Neo Notes",
+  "label": "Neo Notes MIDI",
+  "vendor": "NeoBuzz Live MIDI",
   "gear": "Neo Notes",
   "kind": "instrument",
   "au": "NNot",
@@ -2460,6 +2554,8 @@
  {
   "id": "org.neobuzz.neo-organ",
   "name": "Neo Organ",
+  "label": "Neo Organ Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Organ",
   "kind": "instrument",
   "au": "NOrg",
@@ -2522,6 +2618,8 @@
  {
   "id": "org.neobuzz.neo-patch",
   "name": "Neo Patch",
+  "label": "Neo Patch Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Patch",
   "kind": "instrument",
   "au": "NPat",
@@ -2576,6 +2674,8 @@
  {
   "id": "org.neobuzz.neo-poly",
   "name": "Neo Poly",
+  "label": "Neo Poly Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Poly",
   "kind": "instrument",
   "au": "NPly",
@@ -2667,6 +2767,8 @@
  {
   "id": "org.neobuzz.neo-prism",
   "name": "Neo Prism",
+  "label": "Neo Prism FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Prism",
   "kind": "effect",
   "au": "NPrm",
@@ -2728,6 +2830,8 @@
  {
   "id": "org.neobuzz.neo-pulse",
   "name": "Neo Pulse",
+  "label": "Neo Pulse MIDI",
+  "vendor": "NeoBuzz Live MIDI",
   "gear": "Neo Pulse",
   "kind": "instrument",
   "au": "NPul",
@@ -2819,6 +2923,8 @@
  {
   "id": "org.neobuzz.neo-sampler",
   "name": "Neo Sampler",
+  "label": "Neo Sampler",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Sampler",
   "kind": "instrument",
   "au": "NSmp",
@@ -2920,6 +3026,8 @@
  {
   "id": "org.neobuzz.neo-scope",
   "name": "Neo Scope",
+  "label": "Neo Scope FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Scope",
   "kind": "effect",
   "au": "NSco",
@@ -2950,6 +3058,8 @@
  {
   "id": "org.neobuzz.neo-shift",
   "name": "Neo Shift",
+  "label": "Neo Shift FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Shift",
   "kind": "effect",
   "au": "NShf",
@@ -3003,6 +3113,8 @@
  {
   "id": "org.neobuzz.neo-space",
   "name": "Neo Space",
+  "label": "Neo Space FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Space",
   "kind": "effect",
   "au": "NSpa",
@@ -3020,7 +3132,9 @@
    ],
    "settle": 0.5,
    "informational": [
-    "changed"
+    "changed",
+    "automation-beat",
+    "automation"
    ],
    "automate": [
     "Output"
@@ -3048,6 +3162,8 @@
  {
   "id": "org.neobuzz.neo-spectral",
   "name": "Neo Spectral",
+  "label": "Neo Spectral FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Spectral",
   "kind": "effect",
   "au": "NSpc",
@@ -3095,6 +3211,8 @@
  {
   "id": "org.neobuzz.neo-split",
   "name": "Neo Split",
+  "label": "Neo Split FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Split",
   "kind": "effect",
   "au": "NSpl",
@@ -3132,6 +3250,8 @@
  {
   "id": "org.neobuzz.neo-strip",
   "name": "Neo Strip",
+  "label": "Neo Strip FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Strip",
   "kind": "effect",
   "au": "NStr",
@@ -3197,6 +3317,8 @@
  {
   "id": "org.neobuzz.neo-tape",
   "name": "Neo Tape",
+  "label": "Neo Tape FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Tape",
   "kind": "effect",
   "au": "NTap",
@@ -3239,6 +3361,8 @@
  {
   "id": "org.neobuzz.neo-transient",
   "name": "Neo Transient",
+  "label": "Neo Transient FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Transient",
   "kind": "effect",
   "au": "NTrn",
@@ -3282,6 +3406,8 @@
  {
   "id": "org.neobuzz.neo-tune",
   "name": "Neo Tune",
+  "label": "Neo Tune FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Tune",
   "kind": "effect",
   "au": "NTun",
@@ -3340,6 +3466,8 @@
  {
   "id": "org.neobuzz.neo-utility",
   "name": "Neo Utility",
+  "label": "Neo Utility FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Utility",
   "kind": "effect",
   "au": "NUtl",
@@ -3378,6 +3506,8 @@
  {
   "id": "org.neobuzz.neo-verb",
   "name": "Neo Verb",
+  "label": "Neo Verb FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Verb",
   "kind": "effect",
   "au": "NVrb",
@@ -3430,6 +3560,8 @@
  {
   "id": "org.neobuzz.neo-vocoder",
   "name": "Neo Vocoder",
+  "label": "Neo Vocoder FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Vocoder",
   "kind": "effect",
   "au": "NVoc",
@@ -3477,6 +3609,8 @@
  {
   "id": "org.neobuzz.neo-voice-to-midi",
   "name": "Neo Voice to MIDI",
+  "label": "Neo Voice to MIDI",
+  "vendor": "NeoBuzz Live MIDI",
   "gear": "Neo Voice to MIDI",
   "kind": "effect",
   "au": "NV2M",
@@ -3567,6 +3701,8 @@
  {
   "id": "org.neobuzz.neo-wave",
   "name": "Neo Wave",
+  "label": "Neo Wave Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Wave",
   "kind": "instrument",
   "au": "NWav",

@@ -1,0 +1,14 @@
+N	P1 duty	P1 PWM	P1 PWM rate	P1 pan	P2 duty	P2 PWM	P2 PWM rate	P2 pan	P3 duty	P3 PWM	P3 PWM rate	P3 pan	Noise mode	Noise pitch	Noise pan	Noise MIDI ch	Voice mode	Detune	Velocity depth	Raw	Env mode	Env attack	Env decay	Env sustain	Env release	Env period	Env sync	Arp mode	Arp steps	Arp step 1	Arp step 2	Arp step 3	Arp rate	Arp sync	Pitch sweep	Vib depth	Vib rate	Vib delay	Stereo spread	Lo-res DAC	Volume	Envelope	Env feel	Arp feel	P1 PWM sync	P1 PWM feel	P2 PWM sync	P2 PWM feel	P3 PWM sync	P3 PWM feel	Vib sync	Vib feel
+B	2	0	565	500	1	0	600	500	0	0	510	500	0	709	500	10	1	240	700	0	0	189	588	12	514	552	0	0	3	24	28	31	607	0	500	0	650	0	0	0	935	0	0	0	0	0	0	0	0	0	0	0
+P	Arp — Major sparkle	0=0 4=0 8=1 16=0 21=81 22=622 24=499 27=1 33=3 38=850 40=870
+P	Arp — Minor run	1=350 2=546 20=1 26=4 27=3 29=12 30=24 31=27 33=2
+P	Bass — Pulse bass	0=1 21=81 22=562 23=9 24=447 40=946 41=1
+P	Bell — Hardware envelope	0=0 16=0 20=3 24=688 25=192 38=750 40=880
+P	Drums — Noise hat	12=1 13=841 15=0 16=0 20=4 24=352 25=384 38=250 40=946
+P	Drums — Noise snare	13=649 15=0 16=0 20=4 24=433 25=544 34=312 38=150 40=946
+P	FX — Coin	20=4 24=399 25=622 27=4 28=2 30=29 32=706
+P	FX — Laser sweep	0=1 20=4 24=399 25=591 34=62
+P	Lead — Square hero	21=129 22=610 24=528 35=125 37=332 40=924 41=1
+P	Lead — Thin 12%	0=0 1=450 2=654 21=81 22=633 23=10 35=90 36=674 37=265 41=1
+P	Pad — Unison detune	1=550 2=284 5=650 6=373 8=3 9=600 10=332 16=2 17=360 21=677 22=703 23=13 24=760 38=1000 40=826 41=1
+P	Raw — Lo-res grit	0=3 4=0 8=1 16=2 17=520 19=1 20=1 26=5 38=800 39=1 40=859

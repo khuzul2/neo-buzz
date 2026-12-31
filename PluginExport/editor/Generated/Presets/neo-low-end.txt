@@ -1,0 +1,12 @@
+N	Crossover	Phase	Punch	Sustain	Speed	Lookahead	Contrast	Target	Balance	Peak control	Peak level	Mono	Mono freq	Output	Delta	Amount	Mix
+B	6616	0	120	120	1	50	500	180	0	0	180	0	5119	240	0	1000	1000
+P	Bass — Even Out	0=8503 3=130 6=250
+P	Drums — Kick Punch	2=160 3=90 4=0
+P	Drums — Kick Weight	3=160 4=2
+P	Mastering — Balance to the Mids (+6 dB)	0=7440 8=700
+P	Mastering — Focus (Keep the Strongest)	6=700
+P	Mastering — Linear Phase Split	1=1 2=130 6=600
+P	Mastering — Mono Below 90 Hz	0=7440 11=1 12=5554
+P	Mastering — Peak Control (−3 dBFS)	0=7440 9=1 10=210
+P	Mastering — Tighten the Low End	0=5943 2=140 3=100
+P	Mixing — Clean Up the Sub	0=5943 3=90 6=650 11=1 12=5943

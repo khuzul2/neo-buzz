@@ -223,7 +223,7 @@ static void setZone(Inst& in) {
 
 static void checkPlugin(Module& m, const clap_plugin_descriptor_t* d) {
     printf("--- %s (%s)\n", d->name, d->id);
-    check(!strncmp(d->name, "Neo ", 4) || !strcmp(d->name, "Dye Essence"), "the plug-in's name is a Neo name or Dye Essence");
+    check(!strncmp(d->name, "Neo ", 4) || !strncmp(d->name, "Dye Essence", 11), "the plug-in's name is a Neo name or Dye Essence");
     if (strstr(d->id, "drums")) { gKeyA = 36; gKeyB = 38; } else { gKeyA = 60; gKeyB = 67; }
     Inst a;
     check(a.create(m, d, 48000), "create, init, activate, start_processing");

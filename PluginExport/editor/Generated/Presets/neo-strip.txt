@@ -1,0 +1,9 @@
+N	Gate on	Gate threshold	Gate range	Gate attack	Gate hold	Gate release	EQ on	Low cut on	Low cut freq	Low shelf freq	Low shelf gain	Low mid freq	Low mid gain	Low mid Q	High mid freq	High mid gain	High mid Q	High shelf freq	High shelf gain	High cut on	High cut freq	Comp on	Comp mode	Comp threshold	Comp ratio	Comp attack	Comp release	Comp makeup	Drive on	Drive mode	Drive	Drive mix	Clip on	Limit on	Ceiling	Limiter release	Output	Delta	Amount	Mix
+B	0	300	400	371	630	511	1	1	2007	2330	240	4337	240	807	7254	260	807	8673	240	0	9677	1	0	700	463	771	532	125	0	0	250	1000	0	1	230	1000	240	0	1000	1000
+P	Bass — DI Solid	8=810 11=3656 12=210 13=925 14=6514 15=265 16=729 22=2 24=537 25=722 26=497 28=1 29=1 30=222 31=500 33=0 34=237
+P	Drums — Punch Bus	7=0 9=2007 10=260 14=7841 15=255 16=729 22=1 23=733 26=468 28=1 30=167 31=600 32=1 33=0 34=225
+P	Guitar — Crunch and Air	12=220 17=8844 18=255 21=0 25=639 27=0 28=1 29=2 30=333 31=700
+P	Master — Gentle Glue and Ceiling	7=0 10=250 15=240 17=8997 18=250 22=1 23=767 24=231 26=577 27=62
+P	Master — Safety (Clip and Limit)	6=0 7=0 15=240 21=0 25=639 27=0 32=1 35=1151
+P	Vocal — Spoken Word (Gate and Tidy)	0=1 1=320 2=300 3=482 4=705 5=565 8=2330 11=3656 12=215 14=7670 23=633 24=367 25=612 27=167
+P	Vocal — Up Front	8=2177 11=3920 12=220 13=871 14=7477 16=770 17=8997 18=260 22=3 23=667 24=418 25=661 26=560

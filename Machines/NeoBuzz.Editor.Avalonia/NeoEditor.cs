@@ -74,6 +74,9 @@ namespace NeoBuzz.Editor
         /// <summary>Plug-in hosts (PluginExport) have presets of their own: no ReBuzz preset bar in the header.</summary>
         internal static bool NoPresets;
 
+        /// <summary>With <see cref="NoPresets"/>: makes what stands in the bar's place (an exported plug-in's own presets); null: nothing.</summary>
+        internal static Func<IMachine, NeoColor, Control> HostPresets;
+
         /// <summary>The header's preset bar.</summary>
         internal PresetBar Presets { get; private set; }
 
@@ -118,6 +121,11 @@ namespace NeoBuzz.Editor
                 ctx.Changed += Presets.Refresh;
                 DockPanel.SetDock(Presets, Dock.Right);
                 header.Children.Add(Presets);
+            }
+            else if (HostPresets?.Invoke(machine, Accent) is { } bar)
+            {
+                DockPanel.SetDock(bar, Dock.Right);
+                header.Children.Add(bar);
             }
             DockPanel.SetDock(header, Dock.Top);
             root.Children.Add(header);

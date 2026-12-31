@@ -23,7 +23,7 @@ namespace NeoExport
         public const int MaxParams = 512, RingSize = 256;
         public const int Magic = 0x4E454F59;
         public const int TapFrames = 16384, TapEventCount = 1024;
-        public const int EditValue = 0, EditBegin = 1, EditEnd = 2;
+        public const int EditValue = 0, EditBegin = 1, EditEnd = 2, NoteOn = 3, NoteOff = 4;   // (a note: index = key, raw = velocity)
 
         public int Magic_, Size, ParamCount;
         // DSP -> editor
@@ -51,6 +51,13 @@ namespace NeoExport
         public long TapEventHead;                // events written, ever
         public float* TapAudio;                  // TapFrames * 4 floats
         public TapEvent* TapEvents;              // TapEventCount events
+        // a preset picked in the editor: every parameter at once, and the machine's data when the preset has some (size 0: the data stays). Main thread.
+        public void* PresetFn;                   // void (void* ctx, int* raw, int count, byte* data, int size)
+        public int PresetIndex;                  // the preset last picked, from 1 (0: none), for an editor that is opened again
+        public void* ResizeFn;                   // int (void* ctx, int width, int height): asks the host for another editor size; 0 when it refuses
+        // the notes that sound, for the editor's keyboard: a velocity per key, written by the audio thread
+        public fixed byte Notes[128];
+        public int NoteSeq;
         public long EdPauseNs, EdMaxPauseNs, EdAllocBytes, EdEditsPosted, EdFrames, EdPixels;
 
         /// <summary>Editor side: post an edit. False when the ring is full (the edit is dropped).</summary>

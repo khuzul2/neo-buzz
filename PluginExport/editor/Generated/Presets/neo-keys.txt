@@ -1,0 +1,9 @@
+N	Model	Hardness	Touch	Velocity curve	Pickup	Bar and body	Pickup select	Decay	Release	Mute	Key noise	Drive	Tone	Tremolo rate	Tremolo depth	Auto-pan	Volume	Tremolo sync	Tremolo feel
+B	0	624	550	500	280	620	2	738	665	0	60	0	530	600	0	0	821	0	0
+P	Reed — Soul Keys	0=1 2=600 4=900 5=420 7=380 8=452 10=300 11=267 12=700 13=760 14=400 15=300 16=771
+P	String — Funky Pluck	0=2 1=721 2=700 4=620 5=240 6=1 7=484 8=193 10=420 11=167 12=610 16=706
+P	String — Muted Staccato	0=2 4=440 5=80 7=583 8=107 9=1 10=520 11=233 16=803
+P	Tine — Bark Drive	1=582 2=800 3=575 4=880 5=340 7=654 8=501 10=380 11=433 12=460 16=683
+P	Tine — Classic Ballad	1=248 10=360 12=550
+P	Tine — Glass Bells	1=770 2=250 4=40 5=1000 7=849 8=854 12=660 16=707
+P	Tine — Stereo Tremolo	1=207 2=500 4=220 5=720 7=773 8=757 13=691 14=780 15=1000 16=839

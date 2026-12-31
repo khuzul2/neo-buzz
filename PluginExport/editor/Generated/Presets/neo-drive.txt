@@ -1,0 +1,22 @@
+N	Mode	Drive	Bias	Character	Low cut	Tone	High cut	Output	Auto gain	Mix	Quality	Amount
+B	0	389	500	700	0	500	1000	500	1	1000	1	1000
+P	Diode — Edge	0=3 1=333 3=800 5=600
+P	Diode — Overdrive	0=3 1=556 3=500 4=500 6=630
+P	Fold — Harmonic Bloom	0=4 1=222 3=600 9=600
+P	Fold — West Coast	0=4 3=1000 4=301 5=450
+P	Fuzz — Sputter Fuzz	0=6 1=778 2=470 3=750 4=521 6=652 7=438
+P	Hard clip — Loud Clip	0=7 1=306 3=300 5=575 7=417 8=0
+P	Overdrive — Warm Crunch	0=5 1=444 2=540 3=450 4=423 5=450 6=711
+P	Rectify — Octave Grit	0=8 3=650 4=389 5=550 9=750
+P	Tape — Cassette	1=500 3=1000 4=389 5=300 6=711
+P	Tape — Hot Reels	1=417 4=199 5=425
+P	Tape — Warm Bus	1=167 3=400 5=450 6=935
+P	Transformer — Heavy Iron	0=9 1=722 5=450 7=479
+P	Transistor — Crunch	0=2 1=500 3=400 4=452 5=550
+P	Transistor — Drum Smash	0=2 1=556 4=239 9=500
+P	Transistor — Fuzz Wall	0=2 1=944 2=575 3=1000 4=540 5=400 6=580
+P	Tube — Glow	0=1 1=222 2=550 3=300
+P	Tube — Parallel Thickener	0=1 1=667 3=600 9=350
+P	Tube — Preamp Push	0=1 1=444 2=600 3=500 5=550
+P	Utility — Bass Grit	0=2 3=500 9=400
+P	Utility — Subtle Glue	1=83 3=200

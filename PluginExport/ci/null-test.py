@@ -151,11 +151,11 @@ check(init.get("result", {}).get("serverInfo", {}).get("name") == "neobuzz-live"
 proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"); proc.stdin.flush()
 
 host_gear = "Neo Plug" if INSTR else "Neo Plug FX"
-ok, _, data = call("gear_list", search=args.plugin, limit=1000)   # (the list of a plug-in host stops at 40 names unless a search narrows it)
+ok, _, data = call("gear_list", search=spec["label"], limit=1000)   # (the list of a plug-in host stops at 40 names unless a search narrows it)
 names = []
 for g in data.get("gear", []):
     if g["name"] == host_gear: names = g.get("plugins") or []
-mine = [n for n in names if (n.lower().split("/")[-1].startswith(args.plugin.lower() + " (") or n.lower().split("/")[-1] == args.plugin.lower())]   # "NeoBuzz Live/Neo Learn FM (CLAP)": the name after the vendor, exactly
+mine = [n for n in names if (n.lower().split("/")[-1].startswith(spec["label"].lower() + " (") or n.lower().split("/")[-1] == spec["label"].lower())]   # "NeoBuzz Live/Neo Learn FM (CLAP)": the name after the vendor, exactly
 print(f"     {host_gear} lists:", mine)
 clap = next((n for n in mine if "(CLAP)" in n), None); vst3 = next((n for n in mine if "(VST3)" in n), None)
 check(clap is not None, f"the scan found {args.plugin} as CLAP")

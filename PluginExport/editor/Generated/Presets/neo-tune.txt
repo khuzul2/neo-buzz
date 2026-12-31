@@ -1,0 +1,10 @@
+N	Key from	Key	Scale	Custom notes	Retune speed	Humanize	Correction	Transpose	Formant preserve	Formant shift	Keep vibrato	Add vibrato	Vibrato rate	Vibrato delay	Target	MIDI octave	Range	Input	Transients	Mix	Natural	Correction zone	Transition	Note stickiness	Method	Amount
+B	0	0	1	2741	0	0	1000	24	1	12	1000	0	588	300	0	0	1	0	1	1000	0	1000	0	150	0	1000
+P	Lead — Hard effect	10=0
+P	Lead — Natural	4=364 5=750 20=750 21=700 22=750 23=790
+P	Lead — Pop polish	4=182 5=400 10=670 20=400 21=840 22=400 23=490
+P	Lead — Transparent	4=500 5=1000 20=1000 21=600 22=1000 23=1000
+P	Live — Low Latency Natural	4=364 5=750 16=0 20=750 21=700 22=750 23=790
+P	Special — MIDI-led	4=194 10=500 14=1 20=200 22=200 23=300
+P	Special — Robot	2=9 7=17 8=0 9=17 10=0
+P	Special — Thick	4=224 5=200 10=200 11=250 13=400 19=500 20=600 21=760 22=600 23=600

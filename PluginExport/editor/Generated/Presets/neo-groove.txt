@@ -1,0 +1,10 @@
+N	Source	Groove	Wave	Grid from	Grid	Feel	Bars	Timing	Velocity	Length	Lookahead
+B	0	1	0	0	1	0	0	100	100	0	20
+P	Accent — Backbeat Accent	1=7 7=0 8=120 10=0
+P	Feel — Dragged Offbeats	1=8
+P	Feel — Laid Back	1=4
+P	Feel — Pushed	1=5 10=30
+P	Feel — Rushing Sixteenths	1=9 10=30
+P	Swing — Heavy Shuffle	1=3 9=1
+P	Swing — Light Swing	
+P	Triplet — Triplet Roll	1=6 5=1

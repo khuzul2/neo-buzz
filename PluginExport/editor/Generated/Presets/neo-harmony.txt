@@ -1,0 +1,10 @@
+N	Mode	Key	Scale	No chord	Note channel	Range	Lowest note	Highest note	Glide	Expression	Dry level	V1 on	V1 interval	V1 octave	V1 level	V1 pan	V1 detune	V1 delay	V1 formant	V2 on	V2 interval	V2 octave	V2 level	V2 pan	V2 detune	V2 delay	V2 formant	V3 on	V3 interval	V3 octave	V3 level	V3 pan	V3 detune	V3 delay	V3 formant	V4 on	V4 interval	V4 octave	V4 level	V4 pan	V4 detune	V4 delay	V4 formant	Amount	Mix
+B	0	0	1	1	0	0	45	84	200	1000	1000	1	9	2	900	400	500	0	0	1	11	2	883	650	500	0	0	0	5	2	900	200	500	0	0	0	0	2	900	800	500	0	0	1000	1000
+P	Choir — Four-Part Choir	1=7 8=350 9=700 10=967 12=0 14=883 15=150 16=410 17=120 20=5 22=867 23=375 24=560 25=280 27=1 28=9 30=867 31=625 32=440 33=420 35=1 36=11 38=850 39=850 40=590 41=560
+P	Chords — Chords from the Note Input	0=1 8=100 12=8 15=275 17=80 20=9 23=725 25=160 27=1 28=6 30=883 31=500 33=240
+P	Duet — Third Above	14=917 19=0 22=900
+P	Duet — Thirds and Fifths	15=225 16=540 17=100 23=775 24=460 25=180
+P	Falling — Falling Thirds	1=9 2=2 8=150 10=0 12=5 14=967 15=325 16=530 20=3 22=950 23=675 24=470 25=140
+P	Low — Low Drone	1=9 2=2 8=1000 10=900 12=7 13=1 14=967 15=425 18=1 20=7 21=1 22=933 23=575 24=350 25=700 26=1
+P	Octaves — Octave Double	2=0 8=100 12=7 13=1 14=950 15=350 16=420 20=7 21=3 22=850 24=580
+P	Stack — Dorian Stack	1=2 2=5 8=250 9=850 14=883 15=100 16=550 17=200 22=867 23=350 24=450 25=400 27=1 28=13 30=850 31=650 32=570 33=600 35=1 38=867 39=900 40=430 41=800

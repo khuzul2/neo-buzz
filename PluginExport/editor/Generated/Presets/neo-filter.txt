@@ -1,0 +1,23 @@
+N	Type	Slope	Cutoff	Resonance	Drive	Env amount	Env sensitivity	Env attack	Env release	LFO rate	LFO sync	LFO shape	LFO depth	LFO spread	LFO retrig	LFO phase	Mix	Output	Amount	Vowel	Voice	Vowel mod	LFO feel
+B	0	0	6667	338	0	600	120	459	588	489	0	0	0	0	1	0	1000	240	1000	0	0	1000	0
+P	Auto-Wah — Bass (Ladder 12)	0=1 2=3471 3=392 5=950 6=240 7=352 8=622
+P	Auto-Wah — Closing (Low-Pass, Envelope Down)	0=2 2=7841 5=300 6=210 8=648
+P	Auto-Wah — Funky (Band-Pass)	0=3 2=4407 3=392 5=900 6=240 7=399 8=562
+P	Dub — High-Pass Throw	0=4 1=1 2=4407 3=111
+P	Dub — Resonant Low-Pass Siren (1/4)	2=5147 3=523 4=60 10=9 11=1 12=100
+P	LFO — Sample and Hold (1/16)	0=3 2=5663 3=435 10=3 11=5 12=200
+P	LFO — Stepped Filter (1/8, Square)	0=2 2=5927 3=207 10=6 11=4 12=150
+P	LFO — Stereo Sweep (1/2, 90°)	2=6250 10=12 12=200 13=90
+P	Mix — Gentle Top Cut (12 kHz)	0=2 2=9261 3=66
+P	Mix — Telephone Band	0=3 1=1 2=6043 3=131 17=300
+P	Notch — Swept Notch (2 Bars)	0=5 2=5663 3=262 10=15 12=200
+P	Peak — Resonant Peak Sweep (1 Bar)	0=6 2=6250 3=392 10=14 11=1 12=150 17=180
+P	Resonant — Acid (Ladder, Drive, Envelope)	2=4660 3=600 4=120 5=800 6=240 7=270 17=270
+P	Resonant — Ladder Low-Pass	2=5663 3=469 4=30
+P	Sweep — High-Pass Build (8 Bars)	0=4 1=1 2=4660 3=165 10=17 11=2 12=240
+P	Sweep — Ladder Low-Pass (1 Bar)	2=5511 10=14 12=220 15=270
+P	Sweep — Slow Rise (4 Bars, Saw)	0=2 1=1 2=6150 3=262 10=16 11=2 12=280
+P	Vowel — Choir Ah	0=7 3=111 20=1
+P	Vowel — Envelope Yeah	0=7 3=165 5=400 6=240 7=433 8=610 19=500 20=1
+P	Vowel — Robot Vowels	0=7 3=304 4=60 10=6 11=5 12=400 19=500
+P	Vowel — Talking Wah	0=7 3=194 10=12 12=200 19=500

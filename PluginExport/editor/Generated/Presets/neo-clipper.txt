@@ -1,0 +1,12 @@
+N	Drive	Ceiling	Shape	Knee	Oversampling	Bands	Crossover 1	Crossover 2	Low drive	Mid drive	High drive	Stereo	Mix	Output	Delta	Amount
+B	150	237	3	30	2	0	2594	6667	120	120	120	0	1000	240	0	1000
+P	Bus — Tanh Glue	1=230 2=2 12=700
+P	Character — 1× Grit	0=240 1=210 2=0 4=0 12=400 13=220
+P	Drums — Hard Snap	0=180 1=230 2=0
+P	Drums — Kick Only (Low Band)	0=120 1=230 5=1 6=2917 8=180 10=60
+P	Drums — Soft Weight	0=170 1=230 2=1
+P	Mastering — Clip the Mid (M/S)	11=1
+P	Mastering — Loud (Knee 6 dB)	0=160 3=60 4=3
+P	Mastering — Three Bands	5=2 8=100 10=130
+P	Mastering — Transparent (Before a Limiter)	0=140
+P	Mixing — Catch the Peaks	0=120 1=180 3=20

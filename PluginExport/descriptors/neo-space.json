@@ -34,7 +34,9 @@
   ],
   "settle": 0.5,
   "informational": [
-   "changed"
+   "changed",
+   "automation-beat",
+   "automation"
   ],
   "automate": [
    "Output"

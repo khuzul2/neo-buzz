@@ -1,0 +1,10 @@
+N	Mode	Bands	Slope	Crossover 1	Crossover 2	Crossover 3	Sensitivity	Transient length	Body smoothing
+B	0	2	0	2594	5663	8257	500	589	100
+P	Bands — Four-Way Master	3=2330 4=5340
+P	Bands — Sub Under 60 Hz	1=0 2=1 3=1590
+P	Bands — Three-Way Mix	1=1 3=3656 4=6990
+P	Bands — Two-Way Bass and Top	1=0 3=2917
+P	Mid / Side — Mid and Side	0=2
+P	Transient — Long Body	0=1 6=700 7=692 8=1000
+P	Transient — Punchy Hits	0=1 6=1000 7=732 8=800
+P	Transient — Soft Attacks	0=1 6=900 7=823 8=200

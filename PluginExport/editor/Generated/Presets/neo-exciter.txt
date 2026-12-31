@@ -1,0 +1,10 @@
+N	Mode	Drive	Crossover 1	Crossover 2	Crossover 3	Amount 1	Amount 2	Amount 3	Amount 4	Shelf freq	Shelf gain	Auto gain	Stereo	Output	Delta	Amount	Mix
+B	1	120	5340	7253	8674	0	0	0	250	6942	120	0	0	240	0	1000	1000
+P	Bass — Add Harmonics to Be Heard on Small Speakers	0=4 1=150 2=2330 3=4337 4=6667 6=450 11=1
+P	Drums — Crack and Sizzle	0=2 1=160 7=300 8=400
+P	Mastering — Air	0=0 8=200
+P	Mastering — Presence and Air	1=100 7=150 10=140
+P	Mastering — Subtle Warmth	0=4 1=90 6=200 7=150 8=100
+P	Mid/Side — Air on the Sides	0=0 8=350 12=1
+P	Tube Exciter (Warm)	1=180 6=200 7=400 8=600
+P	Vocal — Bright and Present	1=140 7=350 11=1

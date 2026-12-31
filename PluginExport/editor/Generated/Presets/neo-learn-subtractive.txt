@@ -1,0 +1,11 @@
+N	Cutoff	Resonance	Wave Shape	Sub Osc	Env to Filter	Drive	Attack	Decay	Sustain	Release	Unison / Spread	Output
+B	441	250	660	0	850	550	75	536	100	418	0	656
+P	Bass — Fat Saw	0=515 1=220 3=450 4=675 6=151 7=624 8=600 9=456 10=250
+P	Bass — Sub Pluck	1=300 3=700 5=350 11=673
+P	FX — Resonant Sweep	0=426 1=800 3=250 4=1000 5=450 6=770 7=906 8=200 9=721 10=400 11=635
+P	Keys — Soft Sine	0=805 1=50 2=100 3=300 4=600 5=0 6=226 7=773 8=300 9=577 11=615
+P	Lead — Pulse Morph	0=784 2=1000 4=625 6=250 7=649 8=900 9=515 11=681
+P	Lead — Wide Saw	0=752 1=180 3=200 4=650 5=250 6=301 7=670 8=750 9=539 10=700 11=604
+P	Pad — Slow Triangle	0=634 1=150 2=330 3=100 4=725 5=50 6=814 7=842 8=800 9=774 10=350 11=629
+P	Pad — Unison Wash	0=580 4=775 5=150 6=845 7=867 8=850 9=818 10=900
+P	Pluck — Filter Snap	0=371 1=500 2=750 3=150 4=950 5=200 7=486 8=0 9=447 10=150 11=806

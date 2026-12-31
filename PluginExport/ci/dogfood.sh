@@ -79,13 +79,18 @@ if { [ "$WHAT" = gui ] || [ "$WHAT" = both ]; } && [ "$RUNNER_OS" != Linux ]; th
     grep -E "controller edit|plug-in output|pump:|events out" "$OUT/gui-$label.out" 2>/dev/null | cut -c1-200 | head -40   # what the host saw of the plug-ins' own edits
     grep -q "plugin-gui: all passed" "$log" 2>/dev/null || { echo "--- studio output (tail)"; tail -n 25 "$OUT/gui-$label.out" | cut -c1-300; fail=1; }
   }
-  clap=""; for n in "${NAMES[@]}"; do clap="$clap${clap:+|}$n (CLAP)"; done
+  clap="$($PY - "${NAMES[@]}" <<'PY' | tr -d '\r'
+import json, sys
+label = {p["name"]: p["label"] for p in json.load(open("PluginExport/plugins.json"))}   # the name a host shows
+print("|".join(label[n] + " (CLAP)" for n in sys.argv[1:]))
+PY
+)"
   guicheck clap "$clap"
-  guicheck vst3 "Neo Filter (VST3)|Neo Poly (VST3)|Neo Learn FM (VST3)|Neo Drums (VST3)"
+  guicheck vst3 "Neo Filter FX (VST3)|Neo Poly Synth (VST3)|Neo Learn FM Synth (VST3)|Neo Drums (VST3)"
   echo "::endgroup::"
   # four screenshots in the log, to look at without the artifact (base64 PNG between markers). The studio names a file after the machine
   # ("NeoBuzz-Live-Neo-FM6-CLAP-dragged.png"): the knob dragged, and one of each kind of editor.
-  for n in Neo-FM6-CLAP-dragged Neo-Drums-CLAP-dragged Neo-Learn-FM-CLAP-dragged Dye-Essence-CLAP-resized; do
+  for n in Neo-FM6-Synth-CLAP-dragged Neo-Drums-CLAP-dragged Neo-Learn-FM-Synth-CLAP-dragged Dye-Essence-Synth-CLAP-resized; do
     f=$(ls "$OUT"/shots/clap/*"$n".png 2>/dev/null | head -1)
     [ -n "$f" ] && $PY - "$f" <<'PY'
 import base64, sys

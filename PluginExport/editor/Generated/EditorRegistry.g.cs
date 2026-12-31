@@ -155,29 +155,50 @@ namespace NeoExport
         {
             switch (pluginId)
             {
+                case "org.neobuzz.dye-essence": return new EditorTraits { Keys = true };
                 case "org.neobuzz.neo-amp": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Amp.NeoAmpMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Amp.P.CabWave, Source = NeoBuzz.Amp.P.Cabinet, SourceRaw = 7, What = "Cabinet", Second = NeoBuzz.Amp.P.Wave2, SecondWhat = "Cabinet 2" } };
                 case "org.neobuzz.neo-analyzer": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Analyzer.NeoAnalyzerMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
-                case "org.neobuzz.neo-arp": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Arp.NeoArpMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-arp": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Arp.NeoArpMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
                 case "org.neobuzz.neo-audio-to-midi": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.AudioToMidi.NeoAudioToMidiMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true };
+                case "org.neobuzz.neo-chip": return new EditorTraits { Keys = true };
                 case "org.neobuzz.neo-chop": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Chop.NeoChopMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
-                case "org.neobuzz.neo-chord": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Chord.NeoChordMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-chord": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Chord.NeoChordMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
                 case "org.neobuzz.neo-clipper": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Clipper.NeoClipperMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
                 case "org.neobuzz.neo-de-esser": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.DeEsser.NeoDeEsserMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-drums": return new EditorTraits { Keys = true };
                 case "org.neobuzz.neo-exciter": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Exciter.NeoExciterMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-fm6": return new EditorTraits { Keys = true };
                 case "org.neobuzz.neo-gate": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Gate.NeoGateMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
-                case "org.neobuzz.neo-grain": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Grain.NeoGrainMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Grain.P.Wave, Source = NeoBuzz.Grain.P.Source, SourceRaw = 3, What = "Sample" } };
-                case "org.neobuzz.neo-groove": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Groove.NeoGrooveMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Groove.P.Wave, Source = NeoBuzz.Groove.P.Source, SourceRaw = 1, What = "Loop" } };
+                case "org.neobuzz.neo-grain": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Grain.NeoGrainMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Grain.P.Wave, Source = NeoBuzz.Grain.P.Source, SourceRaw = 3, What = "Sample" } };
+                case "org.neobuzz.neo-groove": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Groove.NeoGrooveMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Groove.P.Wave, Source = NeoBuzz.Groove.P.Source, SourceRaw = 1, What = "Loop" } };
                 case "org.neobuzz.neo-harmony": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Harmony.NeoHarmonyMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
                 case "org.neobuzz.neo-imager": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Imager.NeoImagerMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-keys": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-additive": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-fm": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-formant": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-granular": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-phase-distortion": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-physical": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-sampler": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-spectral": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-string": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-subtractive": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-vector": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-wavefolder": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-learn-wavetable": return new EditorTraits { Keys = true };
                 case "org.neobuzz.neo-limiter": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Limiter.NeoLimiterMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
                 case "org.neobuzz.neo-looper": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Looper.NeoLooperMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true, EngineData = true };
                 case "org.neobuzz.neo-low-end": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LowEnd.NeoLowEndMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-mallet": return new EditorTraits { Keys = true };
                 case "org.neobuzz.neo-multiband": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Multiband.NeoMultibandMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
                 case "org.neobuzz.neo-mutate": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Mutate.NeoMutateMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE), Data = true };
-                case "org.neobuzz.neo-notes": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Notes.NeoNotesMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
-                case "org.neobuzz.neo-patch": return new EditorTraits { Data = true };
+                case "org.neobuzz.neo-notes": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Notes.NeoNotesMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-organ": return new EditorTraits { Keys = true };
+                case "org.neobuzz.neo-patch": return new EditorTraits { Keys = true, Data = true };
+                case "org.neobuzz.neo-poly": return new EditorTraits { Keys = true };
                 case "org.neobuzz.neo-pulse": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Pulse.NeoPulseMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
-                case "org.neobuzz.neo-sampler": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Sampler.NeoSamplerMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE), Data = true };
+                case "org.neobuzz.neo-sampler": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Sampler.NeoSamplerMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE), Data = true };
                 case "org.neobuzz.neo-scope": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Scope.NeoScopeMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
                 case "org.neobuzz.neo-space": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Space.NeoSpaceMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Space.P.Wave, Source = NeoBuzz.Space.P.Room, SourceRaw = 9, What = "Impulse" } };
                 case "org.neobuzz.neo-spectral": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Spectral.NeoSpectralMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
@@ -188,7 +209,7 @@ namespace NeoExport
                 case "org.neobuzz.neo-utility": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Utility.NeoUtilityMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
                 case "org.neobuzz.neo-vocoder": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Vocoder.NeoVocoderMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
                 case "org.neobuzz.neo-voice-to-midi": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.VoiceToMidi.NeoVoiceToMidiMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true };
-                case "org.neobuzz.neo-wave": return new EditorTraits { Data = true };
+                case "org.neobuzz.neo-wave": return new EditorTraits { Keys = true, Data = true };
                 default: return plain;
             }
         }

@@ -34,6 +34,8 @@ namespace NeoExport
     {
         /// <summary>The editor's machine runs on what the plug-in hears; it keeps data besides its parameters; the engine makes that data (Neo Looper), so the editor only shows it.</summary>
         public bool Live, Data, EngineData;
+        /// <summary>An instrument played by notes: the piano keyboard under the editor.</summary>
+        public bool Keys;
         public WaveUse Wave;
         /// <summary>One block through the machine's own Work: machine, out, in, sidechain, samples.</summary>
         public Action<object, Buzz.MachineInterface.Sample[], Buzz.MachineInterface.Sample[], Buzz.MachineInterface.Sample[], int> Work;
@@ -140,7 +142,9 @@ namespace NeoExport
             for (int i = 0; i < fake.Count && i < Shared.MaxParams; i++) fake.P(i).Value = Volatile.Read(ref sh->Param[i]);
             SyncMachine();
             LoadData();                   // before the editor is built: it draws what is there
-            NeoEditor.NoPresets = true;   // the host has presets; no ReBuzz preset bar
+            NeoEditor.NoPresets = true;   // not the app's bar (its presets are files, and it saves them): the plug-in's own, in the same place
+            presets = new Presets(this, PresetBook.For(pluginId));
+            NeoEditor.HostPresets = (m, accent) => { keyAccent = accent; return presets.MakeBar(accent); };
             editor.Machine = fake;
             box = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Child = Body() };
             window = new Window { Content = box, SizeToContent = SizeToContent.Manual, CanResize = true, ShowInTaskbar = false };
@@ -163,13 +167,77 @@ namespace NeoExport
         /// <summary>The editor, and under it the row that loads samples for the machines that play one.</summary>
         Control Body()
         {
-            if (traits.Wave == null) return editor;
-            waveBar = new WaveBar(host.Table, fake, traits.Wave);
             var p = new DockPanel { Background = NeoBuzz.Editor.Theme.Panel };
-            DockPanel.SetDock(waveBar, Dock.Bottom);
-            p.Children.Add(waveBar); p.Children.Add(editor);
-            return p;
+            if (traits.Keys)
+            {
+                keys = new KeyboardHost(this, machine, pluginId, keyAccent);
+                DockPanel.SetDock(keys.View, Dock.Bottom);
+                p.Children.Add(keys.View);
+                keys.View.HeightChanged += KeysHeight;
+            }
+            if (traits.Wave != null)
+            {
+                waveBar = new WaveBar(host.Table, fake, traits.Wave);
+                DockPanel.SetDock(waveBar, Dock.Bottom);
+                p.Children.Add(waveBar);
+            }
+            p.Children.Add(editor);
+            var g = new Grid();                      // the preset list opens over the editor, inside what the host's scale scales
+            g.Children.Add(p); g.Children.Add(presets.Layer);
+            return g;
         }
+
+        /// <summary>The keys were hidden or shown: the window follows when the host lets it; else the editor is fitted into the size it has.</summary>
+        void KeysHeight(double by)
+        {
+            int was = natH;
+            natH = Math.Max(48, natH + (int)Math.Round(by));
+            if (sh->ResizeFn == null) return;
+            int h = (int)Math.Round(lh * natH / (double)was);
+            if (((delegate* unmanaged[Cdecl]<void*, int, int, int>)sh->ResizeFn)(sh->FlushCtx, lw, h) != 0 && lh != h) Resize(lw, h);
+        }
+
+        // ---------------------------------------------------------------- presets and keys
+        NeoColor keyAccent;
+        Presets presets;
+        KeyboardHost keys;
+        internal Presets TestPresets => presets;
+        internal KeyboardHost TestKeys => keys;
+        internal Shared* Sh => sh;
+        internal FakeMachine Fake => fake;
+        internal double BodyHeight => natH;
+        internal string PatchText => data.Text("patch");
+
+        /// <summary>A preset (or the defaults): the editor's machine and knobs now, the plug-in and the host through PresetFn.</summary>
+        internal void LoadPreset(int[] raw, IReadOnlyDictionary<string, string> blocks)
+        {
+            EndGestures();
+            byte[] bytes = Array.Empty<byte>();
+            if (blocks != null && blocks.Count > 0 && traits.Data)
+            {
+                SaveData();
+                foreach (var (k, v) in blocks) data.SetText(k, v);
+                if (blocks.ContainsKey("patch")) { data["sample"] = null; if (!blocks.ContainsKey("view")) data.SetText("view", null); }
+                try
+                {
+                    MachineData.Set(machine, data);
+                    if (editor is NeoBuzz.Patch.NeoPatchEditor pe && pe.Surface != null) { pe.Surface.TidyIfStacked(); pe.Surface.Fit(); }   // (presets carry no places: laid out as when an editor opens)
+                    MachineData.Get(machine, data);
+                }
+                catch (Exception e) { TestError = e; }
+                dataStamp = MachineData.Stamp(machine) ?? dataStamp;
+                bytes = data.ToBytes();
+            }
+            for (int i = 0; i < fake.Count && i < raw.Length; i++) fake.P(i).Arrived(raw[i]);
+            SyncMachine();
+            if (sh->PresetFn == null) return;
+            fixed (int* r = raw) fixed (byte* b = bytes)
+                ((delegate* unmanaged[Cdecl]<void*, int*, int, byte*, int, void>)sh->PresetFn)(sh->FlushCtx, r, raw.Length, b, bytes.Length);
+            RequestFlush();
+        }
+
+        /// <summary>A key of the keyboard, to the plug-in.</summary>
+        internal void PostNote(bool on, int key, int velocity) { Shared.Post(sh, on ? Shared.NoteOn : Shared.NoteOff, key, velocity); RequestFlush(); }
 
         // ---------------------------------------------------------------- the machine's data (docs/specs/plugin-export.md §4 "Data")
         /// <summary>What the plug-in holds, into the editor's machine: when the editor opens, and when the host has loaded a state.</summary>
@@ -327,6 +395,8 @@ namespace NeoExport
                 else if (Environment.TickCount64 >= dataNext) { dataNext = Environment.TickCount64 + 250; SaveData(); }
             }
             waveBar?.Refresh();
+            keys?.Tick();
+            presets?.Tick();
             if (open.Count > 0 && !pointerDown && Environment.TickCount64 - lastSet > 300) EndGestures();   // a wheel turn, a key
             RunDispatcher();
             Present();
@@ -411,6 +481,7 @@ namespace NeoExport
         public void Destroy()
         {
             EndGestures();
+            keys?.Release();
             if (sh != null) { Volatile.Write(ref sh->TapOn, 0); try { SaveData(); } catch (Exception) { } }
             LoadGen.Stop(); LoadGen.Publish = null;
             native?.Destroy(); native = null;

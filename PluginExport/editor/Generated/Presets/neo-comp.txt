@@ -1,0 +1,16 @@
+N	Mode	Threshold	Ratio	Knee	Attack	Release	Auto release	Sidechain	SC low cut	Lookahead	Stereo link	Makeup	Auto makeup	Character	Mix	Output	Amount
+B	0	600	1000	0	639	640	0	0	0	0	1000	0	1	0	1000	500	1000
+P	Clean — Brickwall	1=900 4=0 5=433 9=400 12=0
+P	Clean — Gentle Leveler	2=231 3=500 4=722 5=612
+P	Clean — Vocal Control	1=667 2=418 3=250 4=555 5=497
+P	FET — All Buttons	0=2 1=500 4=84 5=388 11=667 12=0 13=1000
+P	FET — Bass Tamer	0=2 1=667 2=694 3=167 4=361 5=532 13=300
+P	FET — Vocal Grab	0=2 2=463 3=83 4=194 5=360 13=400
+P	Glue — Drum Bus	0=1 1=633 2=463 3=125 4=494 5=468 11=167 12=0 13=500
+P	Glue — Mix Bus	0=1 1=700 2=231 3=250 6=1 13=300
+P	Mastering — Transparent	1=800 2=135 3=500 4=771 6=1 8=532 9=200 12=0
+P	Opto — Bass Leveler	0=3 1=667 2=463 3=750 5=793
+P	Opto — Smooth Vocal	0=3 2=367 3=750 5=892 13=300
+P	Parallel — New York Drums	0=2 1=417 2=694 4=361 5=433 11=500 12=0 13=400 14=350
+P	Sidechain — Kick Duck	1=500 2=694 4=361 5=532 7=1 12=0
+P	Sidechain — Pump	1=400 4=278 7=1 12=0

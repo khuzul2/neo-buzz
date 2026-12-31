@@ -1,0 +1,16 @@
+N	Mode	Rate	Sync	Shape	Depth	Spread	Delay	Voices	Centre	Stages	Feedback	Tone	Mix	Output	Amount	Feel
+B	0	492	0	0	300	90	710	2	469	4	990	862	500	120	1000	0
+P	Chorus — Classic	
+P	Chorus — Poly Synth I	1=466 3=1 4=800 5=180 6=565 7=1 11=784
+P	Chorus — Subtle Doubling	1=392 4=80 6=938 7=1 11=903 12=350
+P	Chorus — Wide Stereo	1=451 4=350 5=180 6=760 11=838
+P	Ensemble — Strings	1=515 4=400 5=120 6=760 7=4 11=752 12=600 13=100
+P	Ensemble — Thick (3 Voices)	1=580 4=220 5=120 6=817 7=3 11=812 12=550 13=105
+P	Flanger — Metallic	0=1 1=366 5=45 6=540 10=1910 11=1000 13=90
+P	Flanger — Slow Jet	0=1 1=201 4=850 5=20 6=415 10=1690 11=940
+P	Flanger — Tape Style (Negative)	0=1 1=259 3=1 4=950 5=0 6=277 10=540 11=1000
+P	Phaser — 4-Stage Classic	0=2 1=466 4=550 5=30 8=498 10=1240
+P	Phaser — 8-Stage Deep	0=2 1=392 4=650 8=523 9=8 10=1540
+P	Phaser — Slow Sweep (4 Bars)	0=2 2=11 3=1 4=850 5=60 8=546 9=6 10=1390
+P	Rotary — Fast	1=842 5=180 6=402 7=1 11=784 12=700
+P	Vibrato — Pitch Wobble	1=813 4=250 5=0 6=540 7=1 11=1000 12=1000
