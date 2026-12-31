@@ -1,0 +1,33 @@
+{
+ "id": "org.neobuzz.neo-mallet",
+ "name": "Neo Mallet",
+ "folder": "NeoMallet",
+ "namespace": "NeoBuzz.Mallet",
+ "engine": "MalletEngine",
+ "machine": "NeoMalletMachine",
+ "editor": "NeoMalletEditor",
+ "kind": "instrument",
+ "features": [
+  "synthesizer"
+ ],
+ "au": "NMal",
+ "description": "Bars, tubes, bells and plates; a resonator for the sidechain input",
+ "process": "adapter",
+ "adapter": "MalletAdapter",
+ "audioIn": true,
+ "tailSeconds": 8,
+ "test": {
+  "changes": [
+   [
+    "Model",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "automate": [
+   "Volume",
+   "Damping"
+  ]
+ }
+}

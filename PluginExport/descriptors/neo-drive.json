@@ -1,0 +1,31 @@
+{
+ "id": "org.neobuzz.neo-drive",
+ "name": "Neo Drive",
+ "folder": "NeoDrive",
+ "namespace": "NeoBuzz.Drive",
+ "engine": "DriveEngine",
+ "machine": "NeoDriveMachine",
+ "editor": "NeoDriveEditor",
+ "kind": "effect",
+ "features": [
+  "distortion"
+ ],
+ "au": "NDrv",
+ "description": "Drive with ten characters, oversampled",
+ "process": "stereo",
+ "latency": "static",
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Drive",
+    "raw:600"
+   ]
+  ],
+  "settle": 0.5,
+  "informational": [
+   "automation-beat",
+   "automation"
+  ]
+ }
+}

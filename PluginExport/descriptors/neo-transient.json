@@ -1,0 +1,27 @@
+{
+ "id": "org.neobuzz.neo-transient",
+ "name": "Neo Transient",
+ "folder": "NeoTransient",
+ "namespace": "NeoBuzz.Transient",
+ "engine": "TransientEngine",
+ "machine": "NeoTransientMachine",
+ "editor": "NeoTransientEditor",
+ "kind": "effect",
+ "features": [
+  "transient-shaper"
+ ],
+ "au": "NTrn",
+ "description": "Transient shaper",
+ "process": "stereo",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Attack",
+    "raw:240"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

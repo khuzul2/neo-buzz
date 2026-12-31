@@ -1,0 +1,37 @@
+N	B1 on	B1 type	B1 freq	B1 gain	B1 Q	B1 slope	B2 on	B2 type	B2 freq	B2 gain	B2 Q	B2 slope	B3 on	B3 type	B3 freq	B3 gain	B3 Q	B3 slope	B4 on	B4 type	B4 freq	B4 gain	B4 Q	B4 slope	B5 on	B5 type	B5 freq	B5 gain	B5 Q	B5 slope	B6 on	B6 type	B6 freq	B6 gain	B6 Q	B6 slope	B7 on	B7 type	B7 freq	B7 gain	B7 Q	B7 slope	B8 on	B8 type	B8 freq	B8 gain	B8 Q	B8 slope	Output	Mode	G 20 Hz	G 25 Hz	G 31.5 Hz	G 40 Hz	G 50 Hz	G 63 Hz	G 80 Hz	G 100 Hz	G 125 Hz	G 160 Hz	G 200 Hz	G 250 Hz	G 315 Hz	G 400 Hz	G 500 Hz	G 630 Hz	G 800 Hz	G 1 kHz	G 1.25 kHz	G 1.6 kHz	G 2 kHz	G 2.5 kHz	G 3.15 kHz	G 4 kHz	G 5 kHz	G 6.3 kHz	G 8 kHz	G 10 kHz	G 12.5 kHz	G 16 kHz	G 20 kHz	B1 channel	B1 shape	B1 dynamic	B1 threshold	B1 ratio	B1 knee	B1 range	B1 attack	B1 release	B1 detector	B2 channel	B2 shape	B2 dynamic	B2 threshold	B2 ratio	B2 knee	B2 range	B2 attack	B2 release	B2 detector	B3 channel	B3 shape	B3 dynamic	B3 threshold	B3 ratio	B3 knee	B3 range	B3 attack	B3 release	B3 detector	B4 channel	B4 shape	B4 dynamic	B4 threshold	B4 ratio	B4 knee	B4 range	B4 attack	B4 release	B4 detector	B5 channel	B5 shape	B5 dynamic	B5 threshold	B5 ratio	B5 knee	B5 range	B5 attack	B5 release	B5 detector	B6 channel	B6 shape	B6 dynamic	B6 threshold	B6 ratio	B6 knee	B6 range	B6 attack	B6 release	B6 detector	B7 channel	B7 shape	B7 dynamic	B7 threshold	B7 ratio	B7 knee	B7 range	B7 attack	B7 release	B7 detector	B8 channel	B8 shape	B8 dynamic	B8 threshold	B8 ratio	B8 knee	B8 range	B8 attack	B8 release	B8 detector	Delta	Phase	Curve 1	Curve 2	Curve 3	Curve 4	Curve 5	Curve 6	Curve 7	Curve 8	Curve 9	Curve 10	Curve 11	Curve 12	Curve 13	Curve 14	Curve 15	Curve 16	Curve 17	Curve 18	Curve 19	Curve 20	Curve 21	Curve 22	Curve 23	Curve 24	Curve 25	Curve 26	Curve 27	Curve 28	Curve 29	Curve 30	Curve 31	Curve 32	Amount	Mix
+B	0	3	587	240	686	1	1	1	2330	240	686	0	1	0	3656	240	807	0	1	0	4924	240	807	0	1	0	6250	240	807	0	1	0	7670	240	807	0	1	2	8674	240	686	0	0	4	9847	240	686	0	240	0	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	180	0	0	0	300	463	60	60	639	532	0	0	0	0	300	463	60	60	639	532	0	0	0	0	300	463	60	60	639	532	0	0	0	0	300	463	60	60	639	532	0	0	0	0	300	463	60	60	639	532	0	0	0	0	300	463	60	60	639	532	0	0	0	0	300	463	60	60	639	532	0	0	0	0	300	463	60	60	639	532	0	0	0	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	240	1000	1000
+P	Character — Baxandall Tilt	8=3656 9=260 38=7670 39=260 92=2 142=2
+P	Character — Proportional Presence	20=6250 21=270 22=729 112=1
+P	Character — Vintage Low Boost	8=1590 9=280 92=3
+P	Dynamic — Bass Ducks the Kick (Sidechain)	8=2594 93=1 97=90 98=555 99=497 100=1
+P	Dynamic — Click on Hits (Up)	34=950 133=2 135=231 137=40 138=361 139=360
+P	Dynamic — De-ess	32=8373 34=1050 133=1 137=80 138=361 139=388
+P	Dynamic — Resonance Control (Mid)	20=6990 22=1193 111=3 113=1 118=555 119=433
+P	Dynamic — Tame Low Mids	14=3920 16=871 103=1 104=360 105=367
+P	Fix — Hum Notch 50 Hz	7=5 8=1326 10=1615 13=5 14=2330 16=1615 19=5 20=2917 22=1615
+P	Fix — Hum Notch 60 Hz	7=5 8=1590 10=1615 13=5 14=2594 16=1615 19=5 20=3181 22=1615
+P	Fix — Phase Turn (All-pass 200 Hz)	14=3333 16=682 102=4
+P	Fix — Rumble Filter	0=1 2=1003
+P	Graphic — Air	49=1 74=185 75=190 76=195 77=205 78=215 79=225 80=230
+P	Graphic — Flat	49=1
+P	Graphic — Loudness (Smile)	49=1 50=240 51=240 52=235 53=230 54=225 55=220 56=210 57=200 58=190 59=185 74=185 75=190 76=195 77=200 78=210 79=215 80=220
+P	Graphic — Low Cut	49=1 50=0 51=0 52=30 53=80 54=130 55=160 56=175
+P	Graphic — Mid Scoop	49=1 61=170 62=160 63=145 64=135 65=130 66=135 67=145 68=160 69=170
+P	Graphic — Telephone	49=1 50=0 51=0 52=0 53=0 54=0 55=0 56=0 57=0 58=0 59=0 60=60 61=120 62=160 69=200 70=210 71=200 72=140 73=60 74=0 75=0 76=0 77=0 78=0 79=0 80=0
+P	Graphic — Vocal Presence	49=1 57=160 58=165 60=170 61=165 62=170 70=190 71=200 72=210 73=205 74=195 75=185
+P	Linear — Bus Low Cut (28 Hz, 48 dB/oct)	0=1 2=487 5=2 162=1
+P	Linear — Master Tilt (+1.5 dB low, −1.5 dB air)	8=2594 9=255 38=8844 39=225 162=1
+P	Linear — Mud Dip and Presence	14=3920 15=215 16=871 26=7477 27=255 28=770 162=1
+P	Mastering — Air Shelf	38=9261 39=260 40=682
+P	Mastering — Gentle Smile	8=2007 9=250 10=628 14=3920 15=233 16=729 38=9261 39=255
+P	Mastering — Low Cut 25 Hz	0=1 2=323 5=2
+P	Mastering — Mono Bass (Side Cut 100 Hz)	0=1 2=2330 81=4
+P	Mastering — Side Air	38=8997 39=260 141=4
+P	Mastering — Tame Harshness	26=7477 27=225 28=950 32=8480 33=230 34=1050
+P	Mixing — Acoustic Guitar	0=1 2=2007 14=3333 15=220 39=260
+P	Mixing — Bass Tighten	0=1 2=810 15=210 26=5340 27=260 28=925
+P	Mixing — De-mud	14=3920 15=210 16=925
+P	Mixing — Kick Punch	0=1 7=0 8=1590 9=270 10=871 20=4143 21=200 22=950 33=270 34=950
+P	Mixing — Snare Crack	0=1 2=2007 14=3333 15=260 16=950 20=4660 21=210 22=871 32=7993 33=270 34=871
+P	Mixing — Telephone	0=1 2=4337 5=2 27=280 42=1 44=7254 47=2
+P	Mixing — Vocal Clarity	0=1 2=2177 15=220 16=871 26=7254 27=260 38=8997 39=260

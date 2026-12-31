@@ -1,0 +1,13 @@
+N	Model	Hardness	Position	Velocity to hardness	Mallet noise	Decay	Damping tilt	Brightness	Release damping	Modes	Stretch	Inharmonicity	Tremolo rate	Tremolo depth	Stereo spread	Volume	Tremolo sync	Tremolo feel	Source	Mix	Amount
+B	2	486	220	600	100	867	250	500	556	12	500	0	691	0	400	917	0	0	0	1000	500
+P	Bars — Bright Metal Bars	0=3 1=862 2=400 4=60 5=825 7=650 8=867 14=600 15=665
+P	Bars — Soft Wooden Bars	0=0 1=334 2=280 3=500 4=60 5=556 6=750 7=450 9=8 15=828
+P	Bars — Tremolo Bars	2=330 6=300 8=825 12=737 13=700 15=778
+P	Bells — Church Bell	0=5 1=770 2=700 4=150 5=940 6=150 8=952 9=10 14=300 15=786
+P	Chimes — Hollow Tube Chimes	0=4 1=624 4=80 5=847 6=350 7=550 8=915 9=6 15=753
+P	Glass — Glass Harmonics	0=8 1=146 2=120 3=300 4=30 5=799 7=450 8=847 14=550 15=885
+P	Plates — Struck Steel Plate	0=9 1=564 2=550 4=300 5=769 6=200 7=600 8=799 9=20 14=650 15=735
+P	Plucked — Thumb Tines	0=6 1=376 2=200 3=400 4=50 5=694 6=550 8=683 9=4 14=700 15=839
+P	Resonator — Chord on Noise	0=4 5=769 7=525 8=867 9=8 14=700 18=1
+P	Resonator — Soft Resonant Bed	0=8 2=120 6=200 7=325 8=1000 14=600 18=1 19=800 20=750
+P	Resonator — Tuned Drum Ring	2=350 5=440 6=600 7=575 9=10 14=500 15=875 18=1 19=450

@@ -22,9 +22,15 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
+    <Compile Include="Adapters\*.cs" />
     <Compile Include="Generated\*.cs" />
     <Compile Include="..\shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <Compile Include="..\..\Machines\NeoBuzz.Dsp\**\*.cs" Link="Dsp\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <Import Project="Generated\Sources.g.props" />
+  <!-- .NET 10's compiler writes the address of a preinitialized constant table without its relocation in some loops on ARM64 (Neo Amp's tone stack read
+       from a wild pointer and took the host down on Apple silicon). Tables made at start-up instead of at compile time do not have the problem. -->
+  <ItemGroup Condition="$(RuntimeIdentifier.EndsWith('-arm64'))">
+    <IlcArg Include="--nopreinitstatics" />
+  </ItemGroup>
 </Project>

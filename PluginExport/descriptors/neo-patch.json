@@ -1,0 +1,39 @@
+{
+ "id": "org.neobuzz.neo-patch",
+ "name": "Neo Patch",
+ "folder": "NeoPatch",
+ "namespace": "NeoBuzz.Patch",
+ "engine": "PatchEngine",
+ "machine": "NeoPatchMachine",
+ "editor": "NeoPatchEditor",
+ "kind": "instrument",
+ "features": [
+  "synthesizer"
+ ],
+ "au": "NPat",
+ "description": "Modular synth: draw your own patch",
+ "process": "adapter",
+ "adapter": "PatchAdapter",
+ "data": true,
+ "dspExclude": [
+  "Engine/Editor/**/*.cs"
+ ],
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Volume",
+    "raw:500"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "informational": [
+   "defaults",
+   "changed",
+   "reopened",
+   "automation-beat",
+   "automation"
+  ]
+ }
+}

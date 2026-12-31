@@ -1,0 +1,32 @@
+{
+ "id": "org.neobuzz.neo-organ",
+ "name": "Neo Organ",
+ "folder": "NeoOrgan",
+ "namespace": "NeoBuzz.Organ",
+ "engine": "OrganEngine",
+ "machine": "NeoOrganMachine",
+ "editor": "NeoOrganEditor",
+ "kind": "instrument",
+ "features": [
+  "synthesizer"
+ ],
+ "au": "NOrg",
+ "description": "Tonewheel organ with a rotary speaker",
+ "process": "synth",
+ "tempo": true,
+ "tailSeconds": 1,
+ "test": {
+  "changes": [
+   [
+    "B16",
+    "raw:4"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "automate": [
+   "Volume",
+   "Expression"
+  ]
+ }
+}

@@ -1,0 +1,9 @@
+N	Display	Sync	Time/div	Trigger	Level	Holdoff	Auto scale	Gain	Trail	Freeze	Vector
+B	4	3	394	1	1000	0	1	24	2	0	0
+P	Free — Low End (Triggered, Holdoff)	0=2 1=0 2=606 5=100
+P	Free — Waveform (Triggered)	0=2 1=0 8=1
+P	Levels — Fixed Gain (0 dB)	6=0 8=0
+P	Stereo — Side and Polar	0=3 1=5 10=1
+P	Synced — Four Bars (Overview)	1=7 8=0
+P	Synced — One Bar (Mid)	0=2 1=5
+P	Synced — One Beat	8=1

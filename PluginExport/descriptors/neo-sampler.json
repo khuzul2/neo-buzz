@@ -1,0 +1,41 @@
+{
+ "id": "org.neobuzz.neo-sampler",
+ "name": "Neo Sampler",
+ "folder": "NeoSampler",
+ "namespace": "NeoBuzz.Sampler",
+ "engine": "SamplerEngine",
+ "machine": "NeoSamplerMachine",
+ "editor": "NeoSamplerEditor",
+ "kind": "instrument",
+ "features": [
+  "sampler"
+ ],
+ "au": "NSmp",
+ "description": "Sixteen-zone sampler and drum kit",
+ "process": "adapter",
+ "adapter": "SamplerAdapter",
+ "live": true,
+ "data": true,
+ "waves": "own",
+ "tailSeconds": 0,
+ "test": {
+  "setup": [
+   [
+    "Z1Wave",
+    "raw:201"
+   ]
+  ],
+  "changes": [
+   [
+    "Volume",
+    "raw:480"
+   ]
+  ],
+  "settle": 0.5,
+  "tolerance": 0.003,
+  "automate": [
+   "Volume"
+  ],
+  "automationTolerance": 0.005
+ }
+}

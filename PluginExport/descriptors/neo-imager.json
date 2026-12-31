@@ -1,0 +1,33 @@
+{
+ "id": "org.neobuzz.neo-imager",
+ "name": "Neo Imager",
+ "folder": "NeoImager",
+ "namespace": "NeoBuzz.Imager",
+ "engine": "ImagerEngine",
+ "machine": "NeoImagerMachine",
+ "editor": "NeoImagerEditor",
+ "kind": "effect",
+ "features": [
+  "stereo",
+  "mastering"
+ ],
+ "au": "NImg",
+ "description": "Multiband stereo width",
+ "process": "stereo",
+ "latency": false,
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Width1",
+    "raw:200"
+   ]
+  ],
+  "settle": 0.5,
+  "informational": [
+   "automation-beat",
+   "automation"
+  ]
+ }
+}

@@ -1,0 +1,14 @@
+N	Attack	Sustain	Speed	Lookahead	Mode	Crossover 1	Crossover 2	Crossover 3	Impact 1	Impact 2	Impact 3	Impact 4	Auto gain	Stereo	Mix	Output	Delta	Amount
+B	120	120	1	30	0	2594	5663	8257	500	500	500	500	1	0	1000	240	0	1000
+P	Bus — Glue the Sustain	0=110 1=150 14=700
+P	Drums — Bigger Tails	1=170 2=2
+P	Drums — Hit Harder, Keep the Tail	0=200 2=0
+P	Drums — More Snap	0=180 1=100 2=0
+P	Drums — Tighter (Less Room)	0=140 1=60
+P	Live — No Latency	0=150 1=110 3=0
+P	Mastering — Gentle Punch	0=135 2=2
+P	Mastering — Impact (Flatten the Dynamics a Little)	4=1 8=375 9=375 10=375 11=375
+P	Mastering — Impact (Lows Up, Highs Calm)	4=1 8=650 9=575 11=400
+P	Mastering — Impact (Tighten the Mids)	4=1 9=625 10=625
+P	Mastering — Soften the Hits	0=100 1=130 2=2
+P	Mid/Side — Punch the Mid	0=160 13=1

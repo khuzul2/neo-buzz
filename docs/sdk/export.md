@@ -2,7 +2,7 @@
 
 A Neo machine can be exported as a **CLAP**, **VST3** or **Audio Unit** plug-in, made from the machine's **own engine and parameter table**, so the plug-in sounds like the machine. Nothing is written per machine except one small descriptor. The generator is [`tools/gen-plugin-export.py`](../../tools/gen-plugin-export.py), and the export lives in [`PluginExport/`](../../PluginExport).
 
-Not every machine is exported. Machines in the export today include the filter, delay, compressor, EQ and reverb, the drums, the polyphonic synth and the FM synth, and the Neo Learn synths. Export is a step you take **when a task asks for it**, after the machine works.
+Every machine that can live in another DAW is exported (67); the canvas modulators, Neo Audio and Neo Plug are not. A new machine gets its descriptor once it works.
 
 ## What the exported machine needs
 
@@ -42,7 +42,8 @@ One JSON file in `PluginExport/descriptors/`, named for the machine (`neo-filter
 | `features` | CLAP features after the kind's own (`filter`, `delay`, `compressor` and so on). Stereo is always added. |
 | `au` | A four-character Audio Unit subtype, unique among the plug-ins. |
 | `description` | One line for a plug-in browser. |
-| `process` | `stereo`, `sidechain`, `synth` or `learn` (a Neo Learn synth, with `map`: its macro-map class). |
+| `process` | `stereo`, `sidechain`, `synth`, `learn` (a Neo Learn synth, with `map`: its macro-map class) or `adapter` (with `adapter`: a class in `PluginExport/dsp/Adapters/`, for an engine that needs the song position every block, notes into an effect, notes out, several outputs or data). |
+| `notesIn`, `notesOut`, `audioIn`, `outputs`, `data`, `live`, `waves` | What a plug-in has beyond stereo in and out: see [plugin-export.md §10](../specs/plugin-export.md). |
 | `tempo`, `transport` | `tempo: true` gives the engine the host's tempo (`engine.Tempo`). `transport: "ticks"` gives it the song position as a `FilterTransport`. |
 | `idle` | `true`: `engine.Idle` gates the render, so a silent plug-in costs nothing. `"quiet"`: the machine's own rule of 16 blocks with no input and no sound. |
 | `latency` | `false` when the engine has no latency to report. |

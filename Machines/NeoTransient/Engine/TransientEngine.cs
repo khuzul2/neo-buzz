@@ -192,7 +192,7 @@ namespace NeoBuzz.Transient
             x3 = Math.Min(Math.Max(x3, x2), top);
             bands.SetTarget(x1, x2, x3);
             if (force) bands.Settle();
-            double[] centre = { Math.Sqrt(20 * x1), Math.Sqrt(x1 * x2), Math.Sqrt(x2 * x3), Math.Sqrt(x3 * top) };
+            Span<double> centre = stackalloc double[] { Math.Sqrt(20 * x1), Math.Sqrt(x1 * x2), Math.Sqrt(x2 * x3), Math.Sqrt(x3 * top) };
             for (int b = 0; b < 4; b++)
             {
                 MicroGain.Times(centre[b], BandSpeed[speed], out double f, out double sl);

@@ -1,0 +1,9 @@
+N	Threshold	Hysteresis	Ratio	Range	Attack	Hold	Release	Lookahead	Detection	Sidechain	Key low cut	Key high cut	Listen	Output	Delta	Amount	Mix
+B	625	300	1000	0	459	606	630	0	0	0	0	1000	0	240	0	1000	1000
+P	Bass — Tighten the Tail	0=550 4=352 5=485 6=577 8=1
+P	Drums — Kick, Clean the Spill	4=129 5=577 6=659 7=40 10=262 11=521
+P	Drums — Snare, Tight	0=650 1=400 4=81 5=539 7=80 10=511
+P	Drums — Toms, Gentle Expander	0=575 1=400 2=463 3=60 4=270 5=630 6=726
+P	Gate — Reference Settings	6=697
+P	Noise — Hiss Between Takes	0=312 3=30 6=750 10=565 11=673
+P	Vocals — Soft Gate Between Phrases	0=475 1=500 2=367 3=72 5=697 6=788 10=469

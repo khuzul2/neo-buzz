@@ -1,0 +1,29 @@
+{
+ "id": "org.neobuzz.neo-multiband",
+ "name": "Neo Multiband",
+ "folder": "NeoMultiband",
+ "namespace": "NeoBuzz.Multiband",
+ "engine": "MultibandEngine",
+ "machine": "NeoMultibandMachine",
+ "editor": "NeoMultibandEditor",
+ "kind": "effect",
+ "features": [
+  "compressor",
+  "mastering"
+ ],
+ "au": "NMbd",
+ "description": "Multiband dynamics with an external sidechain",
+ "process": "sidechain",
+ "idle": true,
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Bands",
+    "raw:0"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

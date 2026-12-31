@@ -1,0 +1,28 @@
+{
+ "id": "org.neobuzz.neo-clipper",
+ "name": "Neo Clipper",
+ "folder": "NeoClipper",
+ "namespace": "NeoBuzz.Clipper",
+ "engine": "ClipperEngine",
+ "machine": "NeoClipperMachine",
+ "editor": "NeoClipperEditor",
+ "kind": "effect",
+ "features": [
+  "distortion",
+  "mastering"
+ ],
+ "au": "NClp",
+ "description": "Clipper with drive, a soft knee and a true-peak ceiling",
+ "process": "stereo",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Drive",
+    "raw:180"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

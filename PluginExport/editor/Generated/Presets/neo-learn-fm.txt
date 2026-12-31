@@ -1,0 +1,10 @@
+N	Mod Ratio	FM Depth	Mod Decay	Feedback	Metallic Edge	Velocity to FM	Attack	Decay	Sustain	Release	Unison / Spread	Output
+B	333	320	651	0	0	500	75	704	0	418	0	573
+P	Bass — FM Pluck	1=550 2=460 3=200 7=555 8=400 9=380 11=629
+P	Bass — Growl	0=500 1=700 2=634 3=550 5=400 7=594 8=700 11=585
+P	Keys — Glass Bell	0=635 1=450 2=793 4=250 5=400 7=842 9=721 11=546
+P	Keys — Tine Piano	4=450 5=600 8=150 9=515
+P	Lead — Bright Glass	0=597 1=500 2=693 3=300 4=300 6=151 7=624 8=750 9=539 10=250 11=444
+P	Lead — Clean Sine	1=80 2=735 5=300 6=301 7=649 8=800 9=485 10=150 11=408
+P	Pad — Slow Bells	0=554 1=250 2=826 4=100 5=300 6=726 7=812 8=600 9=818 10=400 11=579
+P	Percussion — Metal Hit	0=743 1=800 2=360 3=400 4=700 6=0 7=500 11=696

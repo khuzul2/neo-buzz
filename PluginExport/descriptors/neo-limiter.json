@@ -1,0 +1,33 @@
+{
+ "id": "org.neobuzz.neo-limiter",
+ "name": "Neo Limiter",
+ "folder": "NeoLimiter",
+ "namespace": "NeoBuzz.Limiter",
+ "engine": "LimiterEngine",
+ "machine": "NeoLimiterMachine",
+ "editor": "NeoLimiterEditor",
+ "kind": "effect",
+ "features": [
+  "limiter",
+  "mastering"
+ ],
+ "au": "NLim",
+ "description": "True-peak limiter",
+ "process": "stereo",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "InputGain",
+    "raw:180"
+   ]
+  ],
+  "settle": 0.5,
+  "automate": [
+   "Input gain",
+   "Ceiling",
+   "Release"
+  ]
+ }
+}

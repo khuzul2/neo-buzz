@@ -1,0 +1,28 @@
+{
+ "id": "org.neobuzz.neo-chip",
+ "name": "Neo Chip",
+ "folder": "NeoChip",
+ "namespace": "NeoBuzz.Chip",
+ "engine": "ChipEngine",
+ "machine": "NeoChipMachine",
+ "editor": "NeoChipEditor",
+ "kind": "instrument",
+ "features": [
+  "synthesizer"
+ ],
+ "au": "NChi",
+ "description": "Sound-chip synth: three pulse voices, noise and an arpeggio",
+ "process": "synth",
+ "tempo": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "P1Duty",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003
+ }
+}

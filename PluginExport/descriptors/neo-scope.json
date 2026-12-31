@@ -1,0 +1,23 @@
+{
+ "id": "org.neobuzz.neo-scope",
+ "name": "Neo Scope",
+ "folder": "NeoScope",
+ "namespace": "NeoBuzz.Scope",
+ "engine": "ScopeEngine",
+ "machine": "NeoScopeMachine",
+ "editor": "NeoScopeEditor",
+ "kind": "effect",
+ "features": [
+  "analyzer"
+ ],
+ "au": "NSco",
+ "description": "Oscilloscope and vectorscope",
+ "process": "adapter",
+ "adapter": "ScopeAdapter",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [],
+  "settle": 0.5
+ }
+}

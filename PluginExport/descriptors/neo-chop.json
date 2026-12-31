@@ -1,0 +1,32 @@
+{
+ "id": "org.neobuzz.neo-chop",
+ "name": "Neo Chop",
+ "folder": "NeoChop",
+ "namespace": "NeoBuzz.Chop",
+ "engine": "ChopEngine",
+ "machine": "NeoChopMachine",
+ "editor": "NeoChopEditor",
+ "kind": "effect",
+ "features": [
+  "glitch"
+ ],
+ "au": "NChp",
+ "description": "Stutter, repeat, retrigger, tape stop, gate and pan in time",
+ "process": "adapter",
+ "adapter": "ChopAdapter",
+ "notesIn": true,
+ "live": true,
+ "tailSeconds": 4,
+ "test": {
+  "changes": [
+   [
+    "StutterOn",
+    "raw:0"
+   ]
+  ],
+  "settle": 0.5,
+  "informational": [
+   "defaults"
+  ]
+ }
+}

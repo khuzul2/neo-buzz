@@ -1,0 +1,11 @@
+N	Material	Exciter Mode	Strike / Pressure	Geometry	Damping	Body Size	Attack	Decay	Sustain	Release	Unison / Spread	Output
+B	50	0	550	0	200	550	75	718	1000	539	0	704
+P	Bell — Bronze	0=1000 2=700 3=1000 4=50 5=500 9=750 11=515
+P	Bow — Cello Strings	0=250 1=1000 4=250 5=850 6=564 9=577 10=250 11=408
+P	Breath — Open Pipe	0=400 1=950 2=350 3=330 5=400 6=595 11=552
+P	Glass — Crystal Bowl	0=700 1=250 2=400 3=800 4=100 5=450 6=151 9=721 10=200 11=377
+P	Harp — Soft Pick	0=450 1=550 2=300 4=300 9=606 10=150 11=394
+P	Kalimba — Thumb Piano	0=150 1=100 2=400 3=550 4=350 5=150 9=485 11=650
+P	Marimba — Rosewood	3=670 4=450 9=447
+P	Plate — Struck Steel	0=950 1=50 2=900 3=1000 5=300 9=668 11=525
+P	Pluck — Nylon Guitar	0=300 1=500 4=400 5=600 11=615

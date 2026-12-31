@@ -1,0 +1,27 @@
+{
+ "id": "org.neobuzz.neo-dither",
+ "name": "Neo Dither",
+ "folder": "NeoDither",
+ "namespace": "NeoBuzz.Dither",
+ "engine": "DitherEngine",
+ "machine": "NeoDitherMachine",
+ "editor": "NeoDitherEditor",
+ "kind": "effect",
+ "features": [
+  "mastering"
+ ],
+ "au": "NDit",
+ "description": "Dither with noise shaping",
+ "process": "stereo",
+ "latency": false,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Bits",
+    "raw:24"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

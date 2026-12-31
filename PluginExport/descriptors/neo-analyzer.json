@@ -1,0 +1,30 @@
+{
+ "id": "org.neobuzz.neo-analyzer",
+ "name": "Neo Analyzer",
+ "folder": "NeoAnalyzer",
+ "namespace": "NeoBuzz.Analyzer",
+ "engine": "AnalyzerEngine",
+ "machine": "NeoAnalyzerMachine",
+ "editor": "NeoAnalyzerEditor",
+ "kind": "effect",
+ "features": [
+  "analyzer"
+ ],
+ "au": "NAna",
+ "description": "Spectrum analyzer",
+ "process": "adapter",
+ "adapter": "AnalyzerAdapter",
+ "live": true,
+ "extra": [
+  "NeoBuzz.Analysis/Fft.cs",
+  "NeoBuzz.Analysis/Loudness.cs",
+  "NeoBuzz.Analysis/LoudnessMeter.cs",
+  "NeoBuzz.Analysis/Spectrum.cs",
+  "NeoBuzz.Analysis/Stereo.cs"
+ ],
+ "tailSeconds": 0,
+ "test": {
+  "changes": [],
+  "settle": 0.5
+ }
+}

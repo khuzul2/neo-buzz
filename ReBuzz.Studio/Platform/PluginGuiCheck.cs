@@ -218,7 +218,8 @@ namespace ReBuzz.Studio.Platform
             string dir = System.IO.Directory.Exists(path) ? System.IO.Path.Combine(path, "Contents", "MacOS") : System.IO.Path.GetDirectoryName(path);
             string file = System.IO.Path.Combine(dir, OperatingSystem.IsWindows() ? "neo_editor.dll" : OperatingSystem.IsMacOS() ? "neo_editor.dylib" : "neo_editor.so");
             if (!System.IO.File.Exists(file))
-                foreach (var f in System.IO.Directory.GetFiles(dir, "*neo_editor*")) { file = f; break; }
+                foreach (var f in System.IO.Directory.GetFiles(dir, "*neo_editor*")) { file = f; break; }   // (a name clap-wrapper may have prefixed)
+            if (!System.IO.File.Exists(file)) file = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path.TrimEnd('/', '\\')), "NeoBuzz Libraries", System.IO.Path.GetFileName(file));   // shared by the bundles
             if (!System.IO.File.Exists(file)) return (null, null, "no neo_editor library next to " + path);
             if (!System.Runtime.InteropServices.NativeLibrary.TryLoad(file, out var lib)) return (null, null, "could not load " + file);
             if (!System.Runtime.InteropServices.NativeLibrary.TryGetExport(lib, "ned_test_hotspot", out var h) || !System.Runtime.InteropServices.NativeLibrary.TryGetExport(lib, "ned_test_inject", out var i))

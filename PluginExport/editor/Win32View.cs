@@ -22,6 +22,8 @@ namespace NeoExport
         [DllImport("user32")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
         [DllImport("user32")] static extern IntPtr SetCapture(IntPtr h);
         [DllImport("user32")] static extern bool ReleaseCapture();
+        struct POINT { public int X, Y; }
+        [DllImport("user32")] static extern bool ScreenToClient(IntPtr h, POINT* p);
         [DllImport("user32")] static extern IntPtr SetFocus(IntPtr h);
         [DllImport("user32")] static extern IntPtr LoadCursorW(IntPtr inst, IntPtr name);
         [DllImport("user32")] static extern nint DefWindowProcW(IntPtr h, uint msg, nuint w, nint l);
@@ -44,7 +46,7 @@ namespace NeoExport
             IntPtr inst = GetModuleHandleW(null);
             if (!registered)
             {
-                var c = new WNDCLASSEXW { cbSize = (uint)sizeof(WNDCLASSEXW), style = 0x8 /*CS_DBLCLKS*/, lpfnWndProc = &WndProc, hInstance = inst, hCursor = LoadCursorW(IntPtr.Zero, (IntPtr)32512) };
+                var c = new WNDCLASSEXW { cbSize = (uint)sizeof(WNDCLASSEXW), style = 0 /* no CS_DBLCLKS: the second press of a double-click is a press like any other, and the kit counts the clicks */, lpfnWndProc = &WndProc, hInstance = inst, hCursor = LoadCursorW(IntPtr.Zero, (IntPtr)32512) };
                 fixed (char* name = ClassName) { c.lpszClassName = (IntPtr)name; RegisterClassExW(&c); }
                 registered = true;
             }
@@ -103,7 +105,7 @@ namespace NeoExport
                         case 0x0205: v.owner.MouseUp(x, y, 3); return 0;
                         case 0x0200: v.owner.MouseMove(x, y); return 0;
                         case 0x020A:   // WM_MOUSEWHEEL: screen coordinates, delta in the high word of wParam
-                            v.owner.Wheel(v.lw / 2, v.lh / 2, (short)((w >> 16) & 0xFFFF) / 120.0); return 0;
+                            { var at = new POINT { X = x, Y = y }; ScreenToClient(h, &at); v.owner.Wheel(at.X, at.Y, (short)((w >> 16) & 0xFFFF) / 120.0); return 0; }
                         case 0x000F: v.Paint(); ValidateRect(h, IntPtr.Zero); return 0;
                         case 0x0014: return 1;   // WM_ERASEBKGND
                     }

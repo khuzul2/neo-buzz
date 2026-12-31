@@ -1,0 +1,30 @@
+{
+ "id": "org.neobuzz.neo-mutate",
+ "name": "Neo Mutate",
+ "folder": "NeoMutate",
+ "namespace": "NeoBuzz.Mutate",
+ "engine": "MutateEngine",
+ "machine": "NeoMutateMachine",
+ "editor": "NeoMutateEditor",
+ "kind": "instrument",
+ "features": [],
+ "au": "NMut",
+ "description": "A melody loop that changes bit by bit: sends notes to another track",
+ "process": "adapter",
+ "adapter": "MutateAdapter",
+ "notesOut": true,
+ "live": true,
+ "data": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Rate",
+    "raw:4"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "notes": true
+ }
+}

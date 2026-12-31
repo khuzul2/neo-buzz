@@ -1,0 +1,10 @@
+N	Record	Stop	Play	Undo	Redo	Clear	Multiply	Sync	Quantise	Multiply by	Pedal	Feedback	Monitor	Reverse	Half speed	Crossfade	Loop level	Max loop	Undo levels	Mix	Amount
+B	0	0	0	0	0	0	0	1	0	0	0	1000	1	0	0	458	600	1	3	1000	1000
+P	Bar — Bar Looper	
+P	Beat — Beat Catcher	8=1 15=281
+P	Bed — Slow Decay Bed	11=250 15=589 16=510
+P	Layers — Fading Layers	11=550 15=532 16=570
+P	Octave — Octave Down Wash	11=850 12=0 14=1 15=635 16=580
+P	Sketch — Free Sketch	7=0 15=766
+P	Stack — Endless Stack	9=2 17=2 18=7
+P	Tape — Backwards Tape	11=900 13=1 15=635 16=580

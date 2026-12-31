@@ -43,6 +43,13 @@
     <Compile Include="$(M)NeoBuzz.Editor.Avalonia\**\*.cs" Link="Neo\EditorAvalonia\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The keyboard under the machine windows (docs/specs/studio-mvp.md §3.12); KeyboardHost.cs stands in for the app's side of it. -->
+    <Compile Include="$(M)NeoBuzz.ManifestEditor\Keyboard\MachineKeyboard.cs" Link="Neo\Keyboard\MachineKeyboard.cs" />
+    <Compile Include="$(M)NeoBuzz.ManifestEditor\Core\KeyboardFace.cs" Link="Neo\Keyboard\KeyboardFace.cs" />
+    <Compile Include="..\..\ReBuzz\Core\Keyboards\NoteMonitor.cs" Link="Neo\Keyboard\NoteMonitor.cs" />
+    <EmbeddedResource Include="Generated\Presets\*.txt" LogicalName="presets/%(Filename)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\ReBuzzGUI\BuzzGUI.Common\BuzzGUI.Common.csproj" />
     <ProjectReference Include="..\..\ReBuzzGUI\BuzzGUI.Interfaces\BuzzGUI.Interfaces.csproj" />
     <PackageReference Include="Avalonia" Version="12.1.4" />
@@ -53,4 +60,9 @@
   </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="NeoEditorSmoke" /></ItemGroup>
   <Import Project="Generated\Sources.g.props" />
+  <!-- .NET 10's compiler writes the address of a preinitialized constant table without its relocation in some loops on ARM64 (Neo Amp's tone stack read
+       from a wild pointer and took the host down on Apple silicon). Tables made at start-up instead of at compile time do not have the problem. -->
+  <ItemGroup Condition="$(RuntimeIdentifier.EndsWith('-arm64'))">
+    <IlcArg Include="--nopreinitstatics" />
+  </ItemGroup>
 </Project>

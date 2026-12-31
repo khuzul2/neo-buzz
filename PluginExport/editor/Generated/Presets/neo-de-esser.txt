@@ -1,0 +1,9 @@
+N	Detector	Frequency	Width	Threshold	Ratio	Action	Max reduction	Attack	Release	Lookahead	Listen	Output	Delta	Amount	Mix
+B	0	5668	400	750	463	0	333	435	411	200	0	240	0	1000	1000
+P	Drums — Harsh Hats and Cymbals	0=1 1=6958 2=600 3=600 7=304 8=458
+P	Find the Sibilance (Listen)	10=1
+P	Mastering — Tame a Bright Master	0=1 1=7233 2=600 3=533 4=367 5=3 6=167 7=565 8=635
+P	Vocal — Female, Strong	1=6356 2=280 3=800 4=598 6=500 9=300
+P	Vocal — Gentle De-ess	4=367 6=250
+P	Vocal — Male, Warm Shelf	1=4865 3=767 5=2
+P	Vocal — Transparent (Linear Phase Split)	5=1
