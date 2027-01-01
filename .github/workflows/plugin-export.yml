@@ -14,10 +14,12 @@ jobs:
     - uses: actions/setup-dotnet@v5
       with: { dotnet-version: '10.0.x' }
     - run: dotnet build PluginExport/selftest -c Release -v:q -nologo 2>&1 | tail -2
+    - name: Probe (collections by another thread, no allocation on this one)
+      run: cd diag && dotnet run -c Release | tail -3
     - name: Repeat
       run: |
         S=PluginExport/selftest/bin/Release/net10.0/SelfTest.dll
-        for round in $(seq 8); do
+        for round in $(seq 16); do
           for k in 1 2 3; do dotnet $S > s-$round-$k.log 2>&1 & done; wait
         done
         for f in s-*.log; do tail -1 $f; done | sort | uniq -c
