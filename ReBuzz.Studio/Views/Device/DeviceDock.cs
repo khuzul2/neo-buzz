@@ -8,6 +8,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
@@ -22,6 +24,9 @@ namespace ReBuzz.Studio.Views.Device
     {
         static readonly Dictionary<IMachine, Window> floating = new();
 
+        /// <summary>#369: whether Detail ▸ Device shows one device in full (DevicePage) instead of the track's chain (ChainView).</summary>
+        public const string OnePageKey = "DeviceOnePage";
+
         readonly ReBuzzCore core;
         readonly StudioSelection selection;
         readonly Shell.EmptyState hint;
@@ -29,20 +34,34 @@ namespace ReBuzz.Studio.Views.Device
         readonly List<Visual> watchedAncestors = new();
         IMachine shown;
         DevicePage page;
+        ChainView chain;
+        TopLevel top;
+        bool onePage;
         bool attached;
 
         public DeviceDock(ReBuzzCore core)
         {
             this.core = core;
             selection = StudioSelection.For(core);
+            onePage = DevicePage.Read(OnePageKey, false);
             Background = StudioTokens.SurfacePanelBrush;
             hint = new Shell.EmptyState(core);
             followFloat = m => { if (attached && m == shown) { shown = null; Follow(); } };
             Avalonia.Automation.AutomationProperties.SetName(this, "Device");
         }
 
-        /// <summary>The device page of the selected machine, when it is docked here.</summary>
+        /// <summary>The device page of the selected machine, when it is docked here in full-page mode.</summary>
         public DevicePage Page => page;
+
+        /// <summary>The track's device chain, when docked here in chain mode (#369).</summary>
+        public ChainView Chain => chain;
+
+        /// <summary>#369: true shows one machine's full DevicePage; false (default) shows the track's ChainView.</summary>
+        public bool OnePage
+        {
+            get => onePage;
+            set => SetOnePage(value);
+        }
 
         public IMachine Machine => shown;
 
@@ -59,6 +78,8 @@ namespace ReBuzz.Studio.Views.Device
             attached = true;
             selection.Changed += SelectionChanged;
             FloatChanged += followFloat;
+            top = TopLevel.GetTopLevel(this);
+            top?.AddHandler(KeyDownEvent, OnTopLevelKeyDown, RoutingStrategies.Tunnel);
             WatchAncestors();
             Follow();
         }
@@ -69,9 +90,33 @@ namespace ReBuzz.Studio.Views.Device
             if (!attached) return;
             attached = false;
             UnwatchAncestors();
+            top?.RemoveHandler(KeyDownEvent, OnTopLevelKeyDown);
+            top = null;
             selection.Changed -= SelectionChanged;
             FloatChanged -= followFloat;
             Clear();
+        }
+
+        void OnTopLevelKeyDown(object sender, KeyEventArgs e)
+        {
+            // #369: Ctrl/Cmd+F with the chain in front opens the full DevicePage with its search focused.
+            if (!IsEffectivelyVisible || onePage || shown == null) return;
+            var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+            if (e.Key == Key.F && e.KeyModifiers == command)
+            {
+                SetOnePage(true);
+                page?.Parameters.FocusSearch();
+                e.Handled = true;
+            }
+        }
+
+        void SetOnePage(bool value)
+        {
+            DevicePage.Write(OnePageKey, value);
+            if (onePage == value) return;
+            onePage = value;
+            Clear();
+            Follow();
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -111,16 +156,15 @@ namespace ReBuzz.Studio.Views.Device
         {
             if (attached && !IsEffectivelyVisible)
             {
-                if (page != null && !ReferenceEquals(shown, selection.Machine))
+                if ((page != null || chain != null) && !ReferenceEquals(shown, selection.Machine))
                     Clear();
                 return;
             }
             var m = selection.Machine;
-            if (m == shown && Child != null) return;
-            Clear();
-            shown = m;
             if (m == null)
             {
+                if (shown == null && ReferenceEquals(Child, hint)) return;
+                Clear();
                 bool bare = Shell.EmptyState.SongIsEmpty(core);
                 hint.Update(true, bare ? "none:bare" : "none", "No machine selected",
                     bare ? "The device view shows a machine's parameters. Start with a sound, or search every machine."
@@ -129,6 +173,29 @@ namespace ReBuzz.Studio.Views.Device
                 Child = hint;
                 return;
             }
+
+            if (!onePage)
+            {
+                // #369: chain view by default; reuse the existing ChainView when selection moves so unchanged chains don't rebuild.
+                if (page != null) { page.Release(); page = null; }
+                if (chain == null)
+                {
+                    chain = new ChainView(core);
+                    chain.OpenFullRequested += target =>
+                    {
+                        selection.SelectMachine(target, this);
+                        SetOnePage(true);
+                    };
+                }
+                shown = m;
+                if (!ReferenceEquals(Child, chain)) Child = chain;
+                chain.Show(m);
+                return;
+            }
+
+            if (m == shown && page != null && Child != null) return;
+            Clear();
+            shown = m;
             if (floating.TryGetValue(m, out var w) && w.IsVisible)
             {
                 var b = new Button { Content = "Dock" };
@@ -138,6 +205,7 @@ namespace ReBuzz.Studio.Views.Device
             }
             page = new DevicePage(m, floating: false);
             page.FloatToggled += () => Float(m);
+            page.ChainRequested += () => SetOnePage(false);
             Child = Framed(m, page);
         }
 
@@ -155,8 +223,10 @@ namespace ReBuzz.Studio.Views.Device
         void Clear()
         {
             page?.Release();
+            chain?.Release();
             shown = null;
             page = null;
+            chain = null;
             Child = null;
         }
 
