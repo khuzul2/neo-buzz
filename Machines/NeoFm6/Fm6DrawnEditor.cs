@@ -102,6 +102,7 @@ namespace NeoBuzz.Fm6
             {
                 // A host without an undo history: the edit stands.
             }
+            ctx.PollOutside();   // Classic | Drawn and the picture follow now, not at the editor's next tick
         }
 
         // The pitch: a square root either way of no change, so that a vibrato and a drop of four octaves both have room.
