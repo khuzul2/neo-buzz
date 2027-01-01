@@ -152,6 +152,8 @@ namespace ReBuzz.Studio.Shell.Design
         public static readonly IBrush ErrorTextBrush = Themed(() => Tokens.Set.ErrorText);
         public static readonly IBrush AccentBrush = Themed(() => Tokens.Accent);
         public static readonly IBrush SelectionFillBrush = Themed(() => Tokens.SelectionFill);
+        /// <summary>Text on a lit button (#369): readable on the selection's fill in both themes.</summary>
+        public static readonly IBrush SelectionTextBrush = Themed(() => TextOn(SelectionFill));
         public static readonly IBrush PlayBrush = Themed(() => Tokens.Play);
         public static readonly IBrush RecordBrush = Themed(() => Tokens.Record);
         public static readonly IBrush OverrideBrush = Themed(() => Tokens.Override);

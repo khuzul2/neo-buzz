@@ -523,7 +523,7 @@ namespace ReBuzz.Studio.Views.Machines
             b.IsEnabled = enabled;
             b.Background = on ? StudioTokens.SelectionFillBrush : StudioTokens.SurfaceControlBrush;
             b.BorderBrush = on ? StudioTokens.AccentBrush : StudioTokens.SurfaceBorderBrush;
-            b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+            b.Foreground = on ? StudioTokens.SelectionTextBrush : StudioTokens.TextSecondaryBrush;
         }
 
         /// <summary>Shows the card for an entry (null: hides it).</summary>

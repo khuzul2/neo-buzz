@@ -58,6 +58,7 @@ namespace ReBuzz.Studio.Tests
                 Reset();
                 foreach (var p in Params.Take(3)) Core.PinStore.Set("Lead", p.Name, true);
                 Select(Lead);
+                ((DeviceDock)Window.Detail.DevicePage).OnePage = true;      // #369: one device in full; the chain has its own test below
                 Window.ShowDevice();
                 Settle();
                 Window.UpdateLayout();
@@ -89,6 +90,7 @@ namespace ReBuzz.Studio.Tests
                 Layer?.Close();
                 MidiEngine.SimulatedInputs = null;
                 Reset();
+                DevicePage.Write(DeviceDock.OnePageKey, false);
                 foreach (var p in Params.Take(3)) Core.PinStore.Set("Lead", p.Name, false);
                 Close(Window);
             }
@@ -112,6 +114,27 @@ namespace ReBuzz.Studio.Tests
         static Point Center(Visual v, Visual to) => v.TranslatePoint(new Point(v.Bounds.Width / 2, v.Bounds.Height / 2), to)!.Value;
 
         // ------------------------------------------------------------------ map mode
+
+        /// <summary>#369: the controls on the device chain map the same way as the ones of the complete page.</summary>
+        [AvaloniaTest]
+        public void MapModeReachesTheControlsOfTheDeviceChain()
+        {
+            using var st = new Stage();
+            var dock = (DeviceDock)st.Window.Detail.DevicePage;
+            dock.OnePage = false;
+            Settle();
+            st.Window.ToggleMapMode();
+            Settle();
+            st.Rescan();
+            var cells = dock.Chain.Boxes.Single(b => b.Machine == st.Lead).Cells;
+            Assert.That(cells, Is.Not.Empty);
+            var cell = cells[0];
+            Assert.That(st.Layer.Spots.Select(s => s.Target), Does.Contain(TargetOf(cell)));
+            Click(st.Window, Center(cell, st.Window));
+            Assert.That(st.Layer.Mode.Armed, Is.EqualTo(TargetOf(cell)), "a click arms it");
+            Send(Pads, CC(0, 21, 100));
+            Assert.That(st.Layer.Mode.Armed, Is.Null, "the knob that moved has it");
+        }
 
         [AvaloniaTest]
         public void MapModeOutlinesTheControlsAClickArmsOneAndTheNextControlMovedMapsIt()

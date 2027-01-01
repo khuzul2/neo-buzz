@@ -719,6 +719,8 @@ namespace ReBuzz.Studio.Tests
                 Window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
                 Window.Show();
                 Window.ShowView("Machines");
+                // #369: Detail > Device now defaults to the track's ChainView; these P3e tests assert that selecting a machine opens its full DevicePage at once.
+                Dock.OnePage = true;
                 Settle();
             }
 
@@ -734,6 +736,7 @@ namespace ReBuzz.Studio.Tests
             {
                 if (DeviceDock.FloatingWindowOf(Bass) is { } w) w.Close();
                 if (DeviceDock.FloatingWindowOf(Comp) is { } w2) w2.Close();
+                DevicePage.Write(DeviceDock.OnePageKey, false);
                 Window.Close();
                 Song.Dispose();
             }
