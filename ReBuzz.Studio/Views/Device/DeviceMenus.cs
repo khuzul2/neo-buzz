@@ -126,6 +126,14 @@ namespace ReBuzz.Studio.Views.Device
             bool automatable = !p.IsInput && p.Parameter.Type != ParameterType.Note && core?.Arrangement != null;
             items.Add(Item(HasLane(machine, p) ? "Show _Automation Lane" : "_Automate", () => Automate(machine, p), automatable));
             items.Add(ModulateMenu(machine, p));
+            if (core?.MidiMapping is { } mapping && !p.IsInput && p.Parameter.Type != ParameterType.Note && mapping.EntryOf(machine)?.Id is { } track)
+            {
+                // #369: the page of controls in front (the track's controller page), from any control of the chain.
+                var target = MidiMapping.TargetOf(p.Parameter, p.Track);
+                items.Add(ChainPageEdits.SlotOf(core, track, target) >= 0
+                    ? Item("Remove from Pa_ge", () => { ChainPageEdits.Remove(core, track, target); changed?.Invoke(); })
+                    : Item("Add to Pa_ge", () => { ChainPageEdits.Add(core, track, target); changed?.Invoke(); }));
+            }
             items.Add(new Separator());
             items.Add(Check("_Lock", p.CanLock && p.Locked, () => { SetLocked(machine, p, !p.Locked); changed?.Invoke(); }, p.CanLock && core?.PinStore != null,
                 "Left out of Randomize and Morph (saved in the song)"));
