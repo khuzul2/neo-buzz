@@ -42,7 +42,7 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>Under this width the bar wraps onto two lines.</summary>
         public const double NarrowBar = 520;
 
-        readonly Button editorButton, parametersButton, browseParametersButton, commandsButton, floatButton, presetsButton, keysButton, tracksButton;
+        readonly Button chainButton, editorButton, parametersButton, browseParametersButton, commandsButton, floatButton, presetsButton, keysButton, tracksButton;
         readonly TextBlock title;
         readonly DeviceKeys keys;
 
@@ -57,6 +57,11 @@ namespace ReBuzz.Studio.Views.Device
                 AddHandler(PointerPressedEvent, (s, e) => { if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not TextBox && !IsKeyboardFocusWithin) Focus(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
             Background = StudioTokens.SurfacePanelBrush;
             AutomationProperties.SetName(this, "Device page");
+
+            // #369: first button in the bar returns to the track's device chain (hidden when floating).
+            chainButton = Tab("Chain", "Show every device of this track");
+            chainButton.IsVisible = !floating;
+            chainButton.Click += (s, e) => ChainRequested?.Invoke();
 
             title = new TextBlock
             {
@@ -95,9 +100,11 @@ namespace ReBuzz.Studio.Views.Device
 
             var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { editorButton, browseParametersButton } };
             var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { commandsButton, tracksButton, keysButton, presetsButton, floatButton } };
-            bar = new Grid { Margin = new Thickness(8, 0, 8, 0), ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto,Auto"), RowDefinitions = new RowDefinitions("32,Auto") };
+            bar = new Grid { Margin = new Thickness(8, 0, 8, 0), ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,*,Auto,Auto"), RowDefinitions = new RowDefinitions("32,Auto") };
             title.MaxWidth = 240;
             barParts = (title, tabs, right);
+            chainButton.Margin = new Thickness(0, 0, 8, 0);
+            bar.Children.Add(chainButton);
             bar.Children.Add(title);
             bar.Children.Add(tabs);
             view.Toolbar.Margin = new Thickness(12, 0, 8, 0);
@@ -167,12 +174,17 @@ namespace ReBuzz.Studio.Views.Device
                 commandsButton.IsVisible = hasCommands;
 
                 bool canMeasure = !double.IsInfinity(width) && width > 0 && TopLevel.GetTopLevel(bar) != null;
-                double titleW = 0, tabsW = 0, rightW = 0;
+                double chainW = 0, titleW = 0, tabsW = 0, rightW = 0;
                 double minSearchW = (view.Search.MinWidth > 0 ? view.Search.MinWidth : 140) + 20 + (ModulationBoard.Of(machine) != null ? 222 : 0);
 
                 barParts.Title.MaxWidth = 240;
                 if (canMeasure)
                 {
+                    if (chainButton.IsVisible)
+                    {
+                        chainButton.Measure(new Size(double.PositiveInfinity, 32));
+                        chainW = chainButton.DesiredSize.Width;
+                    }
                     barParts.Title.Measure(new Size(240, 32));
                     barParts.Tabs.Measure(new Size(double.PositiveInfinity, 32));
                     barParts.Right.Measure(new Size(double.PositiveInfinity, 32));
@@ -181,12 +193,12 @@ namespace ReBuzz.Studio.Views.Device
                     rightW = barParts.Right.DesiredSize.Width;
                 }
 
-                bool wrap = width < NarrowBar || (canMeasure && titleW + tabsW + minSearchW + rightW + 4 > width);
+                bool wrap = width < NarrowBar || (canMeasure && chainW + titleW + tabsW + minSearchW + rightW + 4 > width);
                 narrow = wrap;
 
                 if (wrap)
                 {
-                    bool compactRow0 = width < NarrowBar || (canMeasure && 64 + tabsW + rightW + 12 > width);
+                    bool compactRow0 = width < NarrowBar || (canMeasure && chainW + 64 + tabsW + rightW + 12 > width);
                     if (compactRow0 && hasTracks)
                     {
                         tracksButton.IsVisible = false;
@@ -196,7 +208,7 @@ namespace ReBuzz.Studio.Views.Device
                             rightW = barParts.Right.DesiredSize.Width;
                         }
                     }
-                    bool stillTight = width < NarrowBar || (canMeasure && 64 + tabsW + rightW + 12 > width);
+                    bool stillTight = width < NarrowBar || (canMeasure && chainW + 64 + tabsW + rightW + 12 > width);
                     if (stillTight && hasCommands)
                     {
                         commandsButton.IsVisible = false;
@@ -206,7 +218,7 @@ namespace ReBuzz.Studio.Views.Device
                             rightW = barParts.Right.DesiredSize.Width;
                         }
                     }
-                    barParts.Title.MaxWidth = canMeasure ? Math.Clamp(width - tabsW - rightW - 12, 48, 240) : 64;
+                    barParts.Title.MaxWidth = canMeasure ? Math.Clamp(width - chainW - tabsW - rightW - 12, 48, 240) : 64;
                 }
 
                 void At(Control c, int row, int col, int span = 1)
@@ -215,14 +227,15 @@ namespace ReBuzz.Studio.Views.Device
                     Grid.SetColumn(c, col);
                     Grid.SetColumnSpan(c, span);
                 }
-                At(barParts.Title, 0, 0);
-                At(barParts.Tabs, 0, 1);
-                At(barParts.Right, 0, 4);
-                if (wrap) At(view.Toolbar, 1, 0, 5);
-                else At(view.Toolbar, 0, 2);
+                At(chainButton, 0, 0);
+                At(barParts.Title, 0, 1);
+                At(barParts.Tabs, 0, 2);
+                At(barParts.Right, 0, 5);
+                if (wrap) At(view.Toolbar, 1, 0, 6);
+                else At(view.Toolbar, 0, 3);
                 view.Toolbar.HorizontalAlignment = wrap ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
                 view.Toolbar.Margin = wrap ? new Thickness(0, 0, 0, 4) : new Thickness(12, 0, 8, 0);
-                double room = !canMeasure ? double.PositiveInfinity : Math.Max(0, width - titleW - tabsW - rightW);
+                double room = !canMeasure ? double.PositiveInfinity : Math.Max(0, width - chainW - titleW - tabsW - rightW);
                 view.SetCountShown(wrap || room >= 270);
                 view.Toolbar.MaxWidth = wrap
                     ? (canMeasure ? Math.Max(120, width) : double.PositiveInfinity)
@@ -239,6 +252,7 @@ namespace ReBuzz.Studio.Views.Device
         public DeviceView Parameters => view;
         public bool EditorShown => false;
         public Control EditorContent => null;
+        public Button ChainButton => chainButton;
         public Button EditorButton => editorButton;
         public Button ParametersButton => parametersButton;
         public Button BrowseParametersButton => browseParametersButton;
@@ -250,6 +264,9 @@ namespace ReBuzz.Studio.Views.Device
 
         /// <summary>The Float button (Dock in a window) was pressed.</summary>
         public event Action FloatToggled;
+
+        /// <summary>#369: the Chain button was pressed to return to the track's device chain.</summary>
+        public event Action ChainRequested;
 
         static string Title(IMachine m) => m.DLL?.Info?.Name is { Length: > 0 } t && t != m.Name ? $"{m.Name} · {t}" : m.Name;
 
