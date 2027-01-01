@@ -1,5 +1,5 @@
-N	Model	Hardness	Position	Velocity to hardness	Mallet noise	Decay	Damping tilt	Brightness	Release damping	Modes	Stretch	Inharmonicity	Tremolo rate	Tremolo depth	Stereo spread	Volume	Tremolo sync	Tremolo feel	Source	Mix	Amount
-B	2	486	220	600	100	867	250	500	556	12	500	0	691	0	400	917	0	0	0	1000	500
+N	Model	Hardness	Position	Velocity to hardness	Mallet noise	Decay	Damping tilt	Brightness	Release damping	Modes	Stretch	Inharmonicity	Tremolo rate	Tremolo depth	Stereo spread	Volume	Tremolo sync	Tremolo feel	Source	Mix	Amount	Built-in noise
+B	2	486	220	600	100	867	250	500	556	12	500	0	691	0	400	917	0	0	0	1000	500	1
 P	Bars — Bright Metal Bars	0=3 1=862 2=400 4=60 5=825 7=650 8=867 14=600 15=665
 P	Bars — Soft Wooden Bars	0=0 1=334 2=280 3=500 4=60 5=556 6=750 7=450 9=8 15=828
 P	Bars — Tremolo Bars	2=330 6=300 8=825 12=737 13=700 15=778

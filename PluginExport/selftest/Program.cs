@@ -528,6 +528,9 @@ namespace NeoExport
                 var a = new Rig(fac, id, 1, 1); double off = a.Run(Hit); a.Run(Hit, new Ev { Kind = 0, A = src, V = 1 }, new Ev { Time = 1, Kind = 1, A = 60, V = 0.8 });     // the bodies are tuned to the notes held
                 double pk = 0; for (int i = 0; i < 60; i++) pk = Math.Max(pk, a.Run(Hit));
                 Check(src >= 0 && off < 1e-6 && pk > 1e-3, $"Neo Mallet: the resonator rings from the audio input ({pk:F3})");
+                var b = new Rig(fac, id, 1, 1); b.Run(null, new Ev { Kind = 0, A = src, V = 1 }, new Ev { Time = 1, Kind = 1, A = 60, V = 0.8 });
+                double alone = 0; for (int i = 0; i < 20; i++) alone = Math.Max(alone, b.Run());
+                Check(alone > 0.01, $"and with nothing coming in, from its built-in noise ({alone:F3})");
             }
         }
 

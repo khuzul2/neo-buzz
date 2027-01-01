@@ -360,6 +360,23 @@
    "description": "Resonator only: effect strength, 100% = the settings as they stand, 0 = the input unchanged (bit for bit), 200% = exaggerated (a longer decay)",
    "how": "Scales the decay time of the bodies, so the ringing grows or fades without changing its tuning; at 0% the machine is out of the signal path and the input passes bit for bit. It does nothing in Mallet mode.",
    "sound": "Turn it down to hear the ringing fade out of the sound, and up to make the resonances longer."
+  },
+  {
+   "index": 21,
+   "id": "SelfNoise",
+   "name": "Built-in noise",
+   "group": "Resonator",
+   "min": 0,
+   "max": 1,
+   "default": 1,
+   "kind": "switch",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "description": "Resonator only: while no audio comes in, each held note is driven by a soft noise of its own; audio coming in takes over at once",
+   "how": "On: with nothing coming in, the notes you hold ring from a built-in noise, louder for a harder key; the moment audio comes in it drives the bodies alone, and the noise comes back with the next note after ten seconds of silence. Off: no audio, no sound.",
+   "sound": "A breathy, pitched ring, like air blown across the bodies, so the Resonator plays before anything is routed into it."
   }
  ],
  "timings": [

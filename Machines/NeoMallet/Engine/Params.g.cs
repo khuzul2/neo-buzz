@@ -29,7 +29,8 @@ namespace NeoBuzz.Mallet
         public const int Source = 18;
         public const int Mix = 19;
         public const int Amount = 20;
-        public const int Count = 21;
+        public const int SelfNoise = 21;
+        public const int Count = 22;
     }
 
     internal static class Params
@@ -60,6 +61,7 @@ namespace NeoBuzz.Mallet
             new ParamDef(P.Source, "Source", "Source", 0, 1, 0, MapKind.Enum, names: new[] { "Mallet", "Resonator" }, group: "Resonator", description: "Where the energy comes from: a note strikes (or plucks) a body (Mallet), or the audio wired into the machine rings one body for each held note (Resonator)", how: "Mallet: every note strikes a body of its own and the audio input is ignored. Resonator: nothing is struck, the audio wired into the machine drives one body for each held note.", sound: "Mallet plays tuned percussion; Resonator turns drums, noise or any sound into pitched ringing that follows your keys, and is silent when nothing is wired in."),
             new ParamDef(P.Mix, "Mix", "Mix", 0, 1000, 1000, MapKind.Percent, group: "Resonator", description: "Resonator only: dry/wet, the audio coming in against the sound of the bodies (the dry signal is not delayed: there is no latency)", how: "Blends the audio wired into the machine with the sound of the bodies; it does nothing in Mallet mode.", sound: "At 100% you hear only the bodies; lower values keep the input, so a drum loop stays and gains a pitched ring."),
             new ParamDef(P.Amount, "Amount", "Amount", 0, 1000, 500, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Resonator", description: "Resonator only: effect strength, 100% = the settings as they stand, 0 = the input unchanged (bit for bit), 200% = exaggerated (a longer decay)", how: "Scales the decay time of the bodies, so the ringing grows or fades without changing its tuning; at 0% the machine is out of the signal path and the input passes bit for bit. It does nothing in Mallet mode.", sound: "Turn it down to hear the ringing fade out of the sound, and up to make the resonances longer."),
+            new ParamDef(P.SelfNoise, "SelfNoise", "Built-in noise", 0, 1, 1, MapKind.Switch, group: "Resonator", description: "Resonator only: while no audio comes in, each held note is driven by a soft noise of its own; audio coming in takes over at once", how: "On: with nothing coming in, the notes you hold ring from a built-in noise, louder for a harder key; the moment audio comes in it drives the bodies alone, and the noise comes back with the next note after ten seconds of silence. Off: no audio, no sound.", sound: "A breathy, pitched ring, like air blown across the bodies, so the Resonator plays before anything is routed into it."),
         };
     }
 
@@ -99,6 +101,11 @@ namespace NeoBuzz.Mallet
                     int v0 = raw(P.Source);
                     return v0 == 1;
                 }
+                case P.SelfNoise:
+                {
+                    int v0 = raw(P.Source);
+                    return v0 == 1;
+                }
                 default:
                     return true;
             }
@@ -114,6 +121,7 @@ namespace NeoBuzz.Mallet
                 case P.Noise: return "Applies when Source is Mallet";
                 case P.Mix: return "Applies when Source is Resonator";
                 case P.Amount: return "Applies when Source is Resonator";
+                case P.SelfNoise: return "Applies when Source is Resonator";
                 default: return null;
             }
         }

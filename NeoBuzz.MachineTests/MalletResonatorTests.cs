@@ -99,15 +99,16 @@ namespace NeoBuzz.MachineTests
         [Test]
         public void AnOldSavedStateLoadsThroughTheChainAndRendersBitIdentical()
         {
-            // A song saved at version 0 holds the 16 parameters of the base; the chain gives the two of the tempo-time control and the new three their defaults, and the render is the base's.
+            // A song saved at version 0 holds the 16 parameters of the base; the chain gives the two of the tempo-time control and the resonator's three their defaults, Built-in noise Off, and the render is the base's.
             int length = (int)(Rate * (MalletPack.Beat * 24 + 1.8));
             var (name, vals) = FactoryPresets().First(p => p.Name == "Bars — Tremolo Bars");
             var saved = new int[16];
             for (int i = 0; i < 16; i++) saved[i] = vals.TryGetValue(i, out int x) ? x : Params.Table[i].Default;
             var now = MalletMigrations.Chain.MigrateGlobals(0, saved);
-            Assert.That(now.Length, Is.EqualTo(21));
+            Assert.That(now.Length, Is.EqualTo(22));
             Assert.That(now.Take(16), Is.EqualTo(saved), "nothing a song saved moves");
             Assert.That(now[P.Source], Is.EqualTo(0), "Source is Mallet");
+            Assert.That(now[P.SelfNoise], Is.EqualTo(0), "Built-in noise is Off");
             var v = new ParamValues(Params.Table);
             for (int i = 0; i < now.Length; i++) v.Set(i, now[i]);
             var e = new MalletEngine(v); e.SetSampleRate(Rate);
@@ -296,14 +297,104 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
-        public void WithNoInputTheOutputIsSilent()
+        public void WithNoInputAndTheBuiltInNoiseOffTheOutputIsSilent()
         {
-            var (e, _) = Make(v => { Plain(v, 5, 4, 20, 16); Resonator(v); });
+            var (e, _) = Make(v => { Plain(v, 5, 4, 20, 16); Resonator(v); v.Set(P.SelfNoise, 0); });
             int len = Rate * 2;
             var ev = new List<(int, Action)> { (0, () => { e.NoteOn(1, 48, 1f); e.NoteOn(2, 60, 1f); e.NoteOn(3, 67, 1f); }), (Rate, () => e.NoteOff(2)) };
             var t = RenderIn(e, null, len, 256, ev);
             for (int i = 0; i < len; i++)
                 if (t.L[i] != 0f || t.R[i] != 0f) Assert.Fail($"sample {i} is {t.L[i]}, {t.R[i]}: no input, no sound");
+        }
+
+        // ------------------------------------------------------------------------------------------ the built-in noise: a resonator with nothing coming in still plays
+
+        static List<(int, Action)> HeldChord(MalletEngine e, int off, float vel = 0.8f)
+        {
+            var ev = new List<(int, Action)>();
+            foreach (int n in new[] { 57, 60, 64 }) { int k = n; ev.Add((0, () => e.NoteOn(k, k, vel))); ev.Add((off, () => e.NoteOff(k))); }
+            return ev;
+        }
+
+        [Test]
+        public void EveryResonatorPresetPlaysWithNothingComingIn()
+        {
+            int len = Rate * 6, off = Rate * 2 / 256 * 256;
+            foreach (var (name, vals) in ResonatorPresets())
+            {
+                var v = new ParamValues(Params.Table);
+                foreach (var kv in vals) v.Set(kv.Key, kv.Value);
+                var e = new MalletEngine(v); e.SetSampleRate(Rate);
+                var t = RenderIn(e, null, len, 256, HeldChord(e, off));
+                var x = Mono(t);
+                double first = Measure.Rms(x, 0, Rate / 10), held = Measure.Rms(x, Rate, Rate), peak = Measure.Peak(x, 0, len);
+                TestContext.Out.WriteLine($"{name}: the first 100 ms {Measure.Db(first):0.0} dB, held {Measure.Db(held):0.0} dB, peak {Measure.Db(peak):0.0} dBFS");
+                Assert.That(Measure.Db(first), Is.GreaterThan(-36.0), $"{name}: heard as soon as the keys go down");
+                Assert.That(Measure.Db(held), Is.GreaterThan(-36.0), $"{name}: and for as long as they are held");
+                Assert.That(Measure.Db(peak), Is.LessThan(-1.0), $"{name}: not hot");
+                Assert.That(Measure.Peak(x, off + (int)(Rate * 3.9), 1000), Is.LessThan(1e-4), $"{name}: silent once the keys are up and Release is over");
+                Assert.That(ClickDetector.Find(t.L, t.R), Is.Empty, $"{name}: no clicks");
+            }
+        }
+
+        [Test]
+        public void TheBuiltInNoiseFollowsVelocity()
+        {
+            double Level(float vel)
+            {
+                var (e, _) = Make(v => { Plain(v, 4, 2, 20, 12); Resonator(v); });
+                return Measure.Rms(Mono(RenderIn(e, null, Rate * 2, 256, HeldChord(e, Rate * 3, vel))), Rate / 2, Rate);
+            }
+            Assert.That(Measure.Db(Level(0.8f) / Level(0.4f)), Is.EqualTo(6.0).Within(0.1));
+        }
+
+        [Test]
+        public void AudioFromTheStartLeavesNoTraceOfTheBuiltInNoise([Values(16, 64, 256)] int block)
+        {
+            var input = WhiteNoise(Rate, 0.3f, 8);
+            Take Go(int on)
+            {
+                var (e, _) = Make(v => { Plain(v, 2, 1, 20, 12); Resonator(v); v.Set(P.SelfNoise, on); });
+                return RenderIn(e, input, Rate, block, HeldChord(e, Rate * 2));
+            }
+            Assert.That(Hash(Go(1)), Is.EqualTo(Hash(Go(0))), "with audio in, the switch changes nothing, bit for bit");
+        }
+
+        [Test]
+        public void AudioTakesOverFromTheBuiltInNoiseWithoutAClickAndItReturnsAfterALongSilence()
+        {
+            // Nothing for 1 s, a soft tone for 1 s, nothing again: the noise stops for the tone, stays out while the same and new notes are held, and a note after 10 s of silence has it back.
+            int len = Rate * 16, a = Rate, b = 2 * Rate;
+            var input = new float[len];
+            for (int i = a; i < b; i++) input[i] = (float)(0.1 * Math.Sin(Math.PI * (i - a) / Rate) * Math.Sin(2 * Math.PI * 220 * (i - a) / Rate));
+            var (e, _) = Make(v => { Plain(v, 4, 0.3, 20, 12); Resonator(v); Set(v, P.Release, 50); });
+            int At(double s) => (int)(s * Rate) / 256 * 256;
+            var ev = new List<(int, Action)>
+            {
+                (0, () => e.NoteOn(1, 57, 0.8f)), (At(5), () => e.NoteOff(1)), (At(6), () => e.NoteOn(2, 57, 0.8f)), (At(7), () => e.NoteOff(2)),
+                (At(13), () => e.NoteOn(3, 57, 0.8f)),
+            };
+            var t = RenderIn(e, input, len, 256, ev);
+            var x = Mono(t);
+            Assert.That(Measure.Rms(x, Rate / 4, Rate / 2), Is.GreaterThan(0.01), "before the audio the noise rings");
+            Assert.That(Measure.Peak(x, At(3.5), Rate), Is.LessThan(1e-4), "after it the held note is silent: the noise does not fill the gaps of a loop");
+            Assert.That(Measure.Peak(x, At(6), Rate), Is.LessThan(1e-4), "and so is a new note");
+            Assert.That(Measure.Rms(x, At(13.5), Rate), Is.GreaterThan(0.01), "a note after ten seconds of silence rings again");
+            Assert.That(ClickDetector.Find(t.L, t.R), Is.Empty, "no clicks");
+        }
+
+        [Test]
+        public void TheBuiltInNoiseGivesTheSameSamplesAtEveryBlockSizeAndIsNotInTheDry()
+        {
+            string Go(int block, double mix = 60)
+            {
+                var (e, _) = Make(v => { Plain(v, 2, 1, 20, 12); Resonator(v); Set(v, P.Mix, mix); });
+                var t = RenderIn(e, null, Rate, block, HeldChord(e, Rate / 2 / 256 * 256));
+                return mix == 0 ? Measure.Peak(t.L, 0, Rate).ToString() : Hash(t);
+            }
+            Assert.That(Go(16), Is.EqualTo(Go(256)));
+            Assert.That(Go(64), Is.EqualTo(Go(256)));
+            Assert.That(Go(256, 0), Is.EqualTo("0"), "Mix 0%: the input, which is silence");
         }
 
         [Test]
@@ -601,6 +692,7 @@ namespace NeoBuzz.MachineTests
         {
             Assert.That(Params.Table[P.Source].Names, Is.EqualTo(new[] { "Mallet", "Resonator" }));
             Assert.That(Params.Table[P.Source].Default, Is.EqualTo(0), "Mallet is the default");
+            Assert.That(Params.Table[P.SelfNoise].Default, Is.EqualTo(1), "Built-in noise is On in a new machine");
             Assert.That(Params.Table[P.Mix].Value(Params.Table[P.Mix].Default), Is.EqualTo(1.0).Within(1e-9), "Mix 100 %");
             Assert.That(Params.Table[P.Amount].Value(Params.Table[P.Amount].Default), Is.EqualTo(100).Within(1e-9), "Amount 100 %");
             Assert.That(Params.Table[P.Amount].Value(Params.Table[P.Amount].Max), Is.EqualTo(200).Within(1e-9), "Amount up to 200 %");

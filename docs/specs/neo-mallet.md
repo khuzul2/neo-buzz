@@ -54,15 +54,15 @@ at full velocity stay under -1 dBFS and click-free (`TheLevelIsThatOfAnInstrumen
 
 ## 5. Parameters and state
 
-`Params.def` (21 parameters, version 2; the first 16): Model, Hardness (ms), Position (%), Velocity to hardness (%), Mallet noise (%), Decay (s), Damping tilt (%), Brightness (%),
-Release damping (ms), Modes (4 to 32), Stretch (cents), Inharmonicity (%), Tremolo rate (Hz), Tremolo depth (%), Stereo spread (%), Volume (dB); then Source, Mix (%), Amount (%).
+`Params.def` (22 parameters, version 3; the first 16): Model, Hardness (ms), Position (%), Velocity to hardness (%), Mallet noise (%), Decay (s), Damping tilt (%), Brightness (%),
+Release damping (ms), Modes (4 to 32), Stretch (cents), Inharmonicity (%), Tremolo rate (Hz), Tremolo depth (%), Stereo spread (%), Volume (dB); then Source, Mix (%), Amount (%), Built-in noise (On or Off).
 New parameters are appended. Every continuous parameter is smoothed: Volume, tremolo and spread have their own ramps, the rest go through the per-tick slew and the per-sample gain glide.
 
 ## 6. Editor
 
 House style (NeoEditor): the Model drop-down, the **mode drawing** (a line per mode on a log axis of frequency against the note, its height the mode's gain at the strike
 position and Brightness, the carrier lit), Modes, Stretch and Inharmonicity; Exciter (Hardness, Position, Velocity to hardness, Mallet noise); Decay and damping (Decay, Damping tilt,
-Brightness, Release damping); Tremolo; Resonator (AI1b: Source, Mix, Amount; Mix and Amount are dimmed in Mallet mode, and Hardness, Velocity to hardness and Mallet noise in Resonator mode); Output (Volume, Stereo spread, meter). Mac gallery shots `843-neo-mallet-editor` (dark and light, with the Church Bell preset) and `844-neo-mallet-resonator-editor`.
+Brightness, Release damping); Tremolo; Resonator (AI1b: Source, Mix, Amount, Built-in noise; the last three are dimmed in Mallet mode, and Hardness, Velocity to hardness and Mallet noise in Resonator mode); Output (Volume, Stereo spread, meter). Mac gallery shots `843-neo-mallet-editor` (dark and light, with the Church Bell preset) and `844-neo-mallet-resonator-editor`.
 
 ## 7. Presets
 
@@ -110,12 +110,17 @@ declares one audio input (`InputCount = 1`, `Generator = true`).
 - **Mallet mode** is unchanged: the wire, Mix and Amount are not read, and every existing preset and an old saved state render bit for bit what they did (`EveryExistingPresetRendersBitIdenticalToTheBase`,
   `AnOldSavedStateLoadsThroughTheChainAndRendersBitIdentical`, `MalletModeIgnoresTheInputMixAndAmount`).
 - **Resonator mode:** the wired audio (the mean of its two channels) drives one body for each held note, the same modes, tilt, brightness and tremolo as a struck note. The drive is normalised so each mode adds
-  the same power to white noise; a gate rises over 5 ms when the note is held and falls with Release damping when it is let go; nothing rings without a held note. A held chord tunes white noise within 1 cent
+  the same power to white noise; a gate rises over 5 ms when the note is held and falls with Release damping when it is let go; nothing rings without a held note. What a held note does with no audio coming in is Built-in noise's choice (below). A held chord tunes white noise within 1 cent
   (measured 0.305 cent worst). Hardness, Position, Mallet noise and Velocity to hardness do not apply and the editor dims them.
 - **Mix and Amount** through the shared helper (`FxStage`): Mix is dry/wet with no latency (the dry is not delayed), Amount 0 % gives the input bit for bit, 100 % the settings as they stand, 200 % a longer
   decay (Amount scales Decay on a log rule). Switching Source in a running song fades the sounding notes in 5 ms: no click.
-- **Wiring:** in the Machines view or with the agent's `connect`, a source (Neo Drums, a noise, an effect's output) is wired into Neo Mallet like an effect's input. With nothing wired the Resonator is silent.
-- **Tests:** `MalletResonatorTests` (the gates above, the tuning, the gate rise and fall, silence with no input, Mix and Amount at 0 % bit-exact, no click at block sizes 16, 64 and 256, the same samples at every block size, no
-  zipper noise above -60 dB under automation of Mix, Amount and Position, 0 bytes over 2000 blocks with 16 voices and 32 modes, no denormals in the tails, the three presets audible and clearly different) and, through
+- **Wiring:** in the Machines view or with the agent's `connect`, a source (Neo Drums, a noise, an effect's output) is wired into Neo Mallet like an effect's input. With nothing wired the Resonator rings from its built-in noise, or is silent with Built-in noise Off.
+  In a plug-in host the audio comes from the device's sidechain input.
+- **Built-in noise** (state version 3, On in a new machine): with nothing coming in, a held note is driven by white noise of its own, its level following the note's velocity, with a 30 ms burst at the start so slow bodies
+  speak at once. Input above -60 dBFS takes over at the sample it arrives (the noise falls in 20 ms) and keeps the noise out of the gaps of a loop: it comes back only with a note played after ten seconds without audio, or
+  after Source is switched. Audio that is there from a note's start leaves the output bit for bit what it is with the switch Off, and the noise is never in the dry. A song saved before version 3 loads with it Off and sounds as it did; a plug-in state saved
+  before it takes the default, On, because a silent Resonator there was reported as a fault.
+- **Tests:** `MalletResonatorTests` (the gates above, the tuning, the gate rise and fall, silence with no input and Built-in noise Off, Mix and Amount at 0 % bit-exact, no click at block sizes 16, 64 and 256, the same samples at every block size, no
+  zipper noise above -60 dB under automation of Mix, Amount and Position, 0 bytes over 2000 blocks with 16 voices and 32 modes, no denormals in the tails, the three presets audible and clearly different; for Built-in noise: every preset heard with nothing coming in, its velocity, no trace of it under audio, the takeover and the return without a click) and, through
   the Studio engine, `InstrumentInputResonatorTests` (a Neo Drums loop wired in rings at the held note's pitch, save and load keep the wire and the sound sample for sample).
 - **Presets:** "Resonator — Tuned Drum Ring", "Resonator — Chord on Noise", "Resonator — Soft Resonant Bed" (the guide and `Presets.txt` say what to wire in).

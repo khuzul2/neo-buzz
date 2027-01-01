@@ -3,7 +3,7 @@
 //     z[n+1] = z[n] * r e^{j w} + g x[n],   output = Re z less half the input (the mode's velocity),
 // which is a 2-pole resonator with its own frequency, gain and T60 (Adrien 1991; Cook, Real Sound Synthesis). Mallet source: x is a
 // raised-cosine force pulse (area 1) whose contact time follows Hardness and velocity, plus a little noise; Resonator source (AI1b): x is
-// the audio wired into the machine, and a voice is a bank tuned to a held note (Mix and Amount through the shared helper act in this mode only; in
+// the audio wired into the machine (or, while none comes in, a noise of its own: Built-in noise), and a voice is a bank tuned to a held note (Mix and Amount through the shared helper act in this mode only; in
 // Mallet mode the input is ignored and the engine reads the raw settings, bit for bit as before). Coefficients follow the settings with a short slew; a released
 // voice is damped by Release damping, a stolen or killed one fades out in 5 ms (a raised cosine, so the fade has no corner). 16 voices. Pure; no allocation after construction.
 
@@ -29,6 +29,12 @@ namespace NeoBuzz.Mallet
         const double Ln10x3 = -3.0 * 2.302585092994046;      // r = 10^(-3 / (T60 fs)) = exp(this / (T60 fs))
         const float LimitKnee = 0.7f, LimitCeiling = 0.89f;
         const float NoiseGain = 4f;
+        /// <summary>The built-in noise of a resonator's note at full velocity, its burst at the start (times the steady level) and the burst's time constant, seconds.</summary>
+        const float SelfLevel = 0.3f, SelfBurst = 5f;
+        const double SelfBurstSeconds = 0.03;
+        /// <summary>Input above this (-60 dBFS) is audio coming in: it silences the built-in noise, which comes back with the first note after this many seconds without any.</summary>
+        const float HeardLevel = 1e-3f;
+        const double QuietSeconds = 10;
         const double SlewPerTick = 0.012;
 
         const int Free = 0, Held = 1, Released = 2, Fading = 3;
@@ -76,6 +82,10 @@ namespace NeoBuzz.Mallet
         readonly int[] pendKey = new int[Voices];
         readonly float[] pendNote = new float[Voices], pendVel = new float[Voices];
         readonly float[] panL = new float[Voices], panR = new float[Voices];
+        readonly float[] burst = new float[Voices];
+        bool heard;                                // audio came in: the built-in noise is out until a note after a long silence
+        long quietFor;
+        float selfGain, selfStep, burstFall;       // the built-in noise's level, 0 to 1, over 20 ms
         long clock;
         bool sustainDown;
         float releaseCoef = 0.999f;
@@ -93,7 +103,7 @@ namespace NeoBuzz.Mallet
         // Block buffers.
         readonly float[] xin = new float[MaxBlock];
         readonly float[] outL = new float[MaxBlock], outR = new float[MaxBlock];
-        readonly float[] drive = new float[Tick], acc = new float[Tick], damp = new float[Tick];
+        readonly float[] drive = new float[Tick], acc = new float[Tick], damp = new float[Tick], own = new float[Tick];
         readonly float[] hann = new float[HannSize + 2];
 
         int tickLeft;
@@ -155,6 +165,8 @@ namespace NeoBuzz.Mallet
         {
             fs = rate;
             volume.Setup(0.02, rate); tremDepth.Setup(0.03, rate); tremRate.Setup(0.05, rate); spread.Setup(0.05, rate / Tick);
+            selfStep = (float)(1.0 / (0.02 * rate)); burstFall = (float)PortableMath.Exp(-1.0 / (SelfBurstSeconds * rate));
+            heard = false; quietFor = 0; selfGain = 0f;
             OutMeter.SetSampleRate(rate);
             fx.SetSampleRate(rate);
             resonatorMode = raw.Choice(P.Source) == 1;
@@ -193,6 +205,7 @@ namespace NeoBuzz.Mallet
             if (r) fx.Sync();
             if (r == resonatorMode) return;
             resonatorMode = r;
+            heard = false; quietFor = 0; selfGain = 0f;
             values = r ? fx.Effective : raw;
             AllNotesOff(true);
             Update(true);
@@ -201,7 +214,7 @@ namespace NeoBuzz.Mallet
         bool OnlyTheInputSettingsChanged()
         {
             for (int i = 0; i < Params.Table.Length; i++)
-                if (values.IsDirty(i) && i != P.Source && i != P.Mix && i != P.Amount) return false;
+                if (values.IsDirty(i) && i != P.Source && i != P.Mix && i != P.Amount && i != P.SelfNoise) return false;
             return true;
         }
 
@@ -242,6 +255,7 @@ namespace NeoBuzz.Mallet
             bool res = resonatorMode;
             if (res)
             {
+                if (quietFor >= (long)(QuietSeconds * fs)) heard = false;
                 for (int v = 0; v < Voices; v++)
                     if (state[v] == Held && resonator[v] && key[v] == k) { sustained[v] = false; return; }   // a held bank stays one bank
             }
@@ -338,6 +352,8 @@ namespace NeoBuzz.Mallet
             {
                 damper[v] = 0f;
                 pulseLen[v] = 0; pulsePos[v] = 0;
+                burst[v] = SelfBurst;
+                noise[v] = new Rng(0x9E3779B1u + (uint)(age[v] * 2654435761u));
             }
             else
             {
@@ -485,6 +501,7 @@ namespace NeoBuzz.Mallet
         {
             for (int i = 0; i < m; i++) { outL[pos + i] = 0f; outR[pos + i] = 0f; }
             double top = TopFraction * fs;
+            bool self = resonatorMode && SelfNoise(pos, m);
             float sp = spreadNow;
             for (int v = 0; v < Voices; v++)
             {
@@ -510,6 +527,16 @@ namespace NeoBuzz.Mallet
                 if (res)
                 {
                     for (int i = 0; i < m; i++) drive[i] = xin[pos + i] * damp[i];
+                    if (self)
+                    {
+                        float level = SelfLevel * velocity[v], x = burst[v];
+                        for (int i = 0; i < m; i++)
+                        {
+                            drive[i] += own[i] * level * (1f + x) * noise[v].NextBipolar() * damp[i];
+                            x *= burstFall;
+                        }
+                        burst[v] = x < 1e-6f ? 0f : x;
+                    }
                 }
                 else
                 {
@@ -602,6 +629,25 @@ namespace NeoBuzz.Mallet
                 outL[pos + i] = DspMath.Flush(SoftLimit(outL[pos + i] * g));
                 outR[pos + i] = DspMath.Flush(SoftLimit(outR[pos + i] * g));
             }
+        }
+
+        /// <summary>
+        /// The built-in noise's level for the chunk into <see cref="own"/>; false when it is silent. It listens to the very samples the chunk is about to
+        /// render, so audio that is there from a note's start leaves no trace of the noise.
+        /// </summary>
+        bool SelfNoise(int pos, int m)
+        {
+            bool audio = false;
+            for (int i = 0; i < m; i++) if (Math.Abs(xin[pos + i]) > HeardLevel) { audio = true; break; }
+            if (audio) { heard = true; quietFor = 0; } else quietFor += m;
+            float to = !heard && values.On(P.SelfNoise) ? 1f : 0f;
+            if (selfGain == 0f && to == 0f) return false;
+            for (int i = 0; i < m; i++)
+            {
+                selfGain = to > selfGain ? Math.Min(to, selfGain + selfStep) : Math.Max(to, selfGain - selfStep);
+                own[i] = selfGain;
+            }
+            return true;
         }
 
         /// <summary>Flushes tiny state to zero and frees a voice that has died away (or a damped one).</summary>

@@ -39,7 +39,7 @@ It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes 
 
 - Modes above 0.45 of the sample rate are dropped, so high notes on a bright model have fewer modes.
 - A strike on a node (Position 50 % with a bar's second mode) leaves that mode out; the tone changes with Position.
-- In Resonator mode nothing rings without a held note, and nothing without a wire: with no input the machine is silent. Mallet mode ignores the wire, Mix and Amount.
+- In Resonator mode nothing rings without a held note. With no input a held note rings from `Built-in noise` (On by default; Off in older songs, where it is silent). Mallet mode ignores the wire, Mix and Amount.
 - A Resonator body rings at the held notes' pitches, so a drum loop wants notes that fit the song's key.
 - `Tremolo rate` is ignored while `Tremolo sync` is not Free; `Tremolo feel` only applies with it.
 - `Stretch` and `Inharmonicity` act on the Custom and Pluck models only.

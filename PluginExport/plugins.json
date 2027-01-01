@@ -2324,7 +2324,7 @@
     "Damping"
    ]
   },
-  "paramCount": 21,
+  "paramCount": 22,
   "params": [
    "Model|0|10|0|enum",
    "Hardness|0|1000|486|exp",
@@ -2346,7 +2346,8 @@
    "Tremolo feel|0|3|0|enum",
    "Source|0|1|0|enum",
    "Mix|0|1000|1000|pct",
-   "Amount|0|1000|500|lin"
+   "Amount|0|1000|500|lin",
+   "Built-in noise|0|1|1|switch"
   ],
   "latencyDependsOnParams": false
  },
