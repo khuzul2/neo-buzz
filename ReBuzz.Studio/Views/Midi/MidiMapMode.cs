@@ -154,7 +154,7 @@ namespace ReBuzz.Studio.Views.Midi
             error = null;
             var mm = Mapping;
             if (mm == null || target == null) { error = "MIDI mapping is not available."; return false; }
-            var scopeNow = target.IsCommand ? MapScope.Global : scope;
+            var scopeNow = target.IsCommand || mm.SelectedTrackId == null ? MapScope.Global : scope;
             var drive = mm.InfoOf(target) is { } info ? new MapDrive { Min = Range(info.Range).min, Max = Range(info.Range).max, Invert = info.Invert, Takeover = info.Takeover } : null;
             var result = mm.BeginMap(target, scopeNow, drive);
             if (!result.Ok) { error = result.Error; lastMapped = result.Error; Changed?.Invoke(); return false; }

@@ -440,6 +440,10 @@ namespace ReBuzz.Studio.Shell
             over.Click += (s, e) => ToggleOverdub();
             menu.Items.Add(loops);
             menu.Items.Add(over);
+            menu.Items.Add(new Separator());
+            var moves = new MenuItem { Header = "What Moves This…" };
+            moves.Click += (s, e) => (TopLevel.GetTopLevel(this) as MainWindow)?.MapLayer?.Open(record);
+            menu.Items.Add(moves);
             menu.Opened += (s, e) =>
             {
                 loops.IsChecked = Core?.Arrangement?.Takes.LoopTakes == true;

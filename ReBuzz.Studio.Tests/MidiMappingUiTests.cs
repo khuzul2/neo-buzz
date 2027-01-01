@@ -301,33 +301,36 @@ namespace ReBuzz.Studio.Tests
             var rect = layer.ButtonRect(cell);
             Assert.That(rect.Width, Is.GreaterThan(10));
             Click(st.Window, new Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-            Assert.That(layer.Popover, Is.Not.Null, "the MIDI button opens the popover");
-            var pop = layer.Popover;
+            Assert.That(layer.Panel, Is.Not.Null, "the MIDI button opens the What Moves It panel");
+            var pop = layer.Panel;
             Assert.That(pop.TitleText, Does.Contain("Lead"));
-            Assert.That(pop.TrackScope.Content!.ToString(), Is.EqualTo("This track: Lead"));
-            Assert.That(pop.StateText, Does.StartWith("Not mapped"));
+            Assert.That(pop.TrackScope.Content!.ToString(), Is.EqualTo("This Track: Lead"));
+            Assert.That(pop.EmptyText, Is.Not.Null);
 
-            // Listen in the popover: the next control moved maps, in the scope chosen.
+            // Listen in the panel: the next control moved maps, in the scope chosen.
             pop.GlobalScope.IsChecked = true;
-            pop.ListenButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            Assert.That(pop.StateText, Does.StartWith("Listening"));
+            pop.ControllerButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.That(pop.ListenText, Does.Contain("Move a knob"));
             Send(Pads, CC(0, 30, 90));
-            Assert.That(pop.StateText, Does.StartWith("Mapped to CC 30"));
+            Assert.That(pop.ControllerRows, Has.Count.EqualTo(1));
+            Assert.That(pop.ControllerRows[0].Badge.Text, Does.StartWith("CC 30"));
             Assert.That(Mapping.GlobalEntries.Single().Source.Number, Is.EqualTo(30));
 
             // Range, invert and takeover edit the mapping.
-            pop.Low.Value = 25m;
-            pop.High.Value = 75m;
-            pop.InvertBox.IsChecked = true;
-            pop.TakeoverBox.SelectedIndex = 2;
+            var row = pop.ControllerRows[0];
+            row.Low.Value = 25m;
+            row.High.Value = 75m;
+            row.OptionsButton.IsChecked = true;
+            row.InvertBox.IsChecked = true;
+            row.TakeoverBox.SelectedIndex = 2;
             var info = Mapping.InfoOf(MapTarget.Parameter("Lead", cell.Param.Parameter.Name));
             Assert.That(info.Range, Does.StartWith("25"));
             Assert.That(info.Invert, Is.True);
             Assert.That(info.Takeover, Is.EqualTo(Takeover.Scale));
-            pop.UnmapButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            row.RemoveButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Assert.That(Mapping.GlobalEntries, Is.Empty);
-            pop.DoneButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            Assert.That(layer.Popover, Is.Null);
+            layer.Close();
+            Assert.That(layer.Panel, Is.Null);
         }
 
         [AvaloniaTest]
@@ -343,8 +346,8 @@ namespace ReBuzz.Studio.Tests
             Assert.That(headers, Does.Contain("_Bind to MIDI Controller"));
             menu.Items.OfType<MenuItem>().First(i => i.Header?.ToString() == "_Bind to MIDI Controller").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
             Settle();
-            Assert.That(st.Layer.Popover, Is.Not.Null);
-            Assert.That(st.Layer.Popover.StateText, Does.StartWith("Mapped to CC 5 · Pads"), "the popover says it in full");
+            Assert.That(st.Layer.Panel, Is.Not.Null);
+            Assert.That(st.Layer.Panel.ControllerRows[0].Badge.Text, Does.StartWith("CC 5 · Pads"), "the panel says it in full");
             st.Layer.Close();
             Settle();
             // The badge's right click.
@@ -519,11 +522,11 @@ namespace ReBuzz.Studio.Tests
             var middle = Center(loop, st.Window);
             st.Window.MouseMove(middle);
             Settle();
-            Assert.That(st.Layer.Popover, Is.Null);
+            Assert.That(st.Layer.Panel, Is.Null);
             bool was = Core.Looping;
             Click(st.Window, middle);
             Settle();
-            Assert.That(st.Layer.Popover, Is.Null, "no popover: the button took its click");
+            Assert.That(st.Layer.Panel, Is.Null, "no panel: the button took its click");
             Assert.That(Core.Looping, Is.Not.EqualTo(was), "Loop toggled");
             Core.Looping = was;
         }
@@ -608,14 +611,17 @@ namespace ReBuzz.Studio.Tests
         {
             using var st = new Stage();
             var cell = st.Cells[0];
+            Mapping.MapControl(new MapSource("Pads", MapKind.ControlChange, 0, 5), KnobEncoding.Absolute, TargetOf(cell), MapScope.Global);
             var pop = st.Layer.Open(cell);
             Settle();
             Assert.That(pop, Is.Not.Null);
-            Assert.That(pop.Low.Parent, Is.SameAs(pop.High.Parent), "from and to share a row");
-            Assert.That(pop.Low.Parent, Is.InstanceOf<StackPanel>().With.Property("Orientation").EqualTo(Avalonia.Layout.Orientation.Horizontal));
-            pop.Low.Value = 20m;
-            pop.High.Value = 60m;
-            Assert.That(pop.RangeSentence, Is.EqualTo("20% to 60% of the parameter's range"));
+            Assert.That(pop.ControllerRows, Has.Count.EqualTo(1));
+            var row = pop.ControllerRows[0];
+            Assert.That(row.Low.Parent, Is.SameAs(row.High.Parent), "from and to share a row");
+            Assert.That(row.Low.Parent, Is.InstanceOf<StackPanel>().With.Property("Orientation").EqualTo(Avalonia.Layout.Orientation.Horizontal));
+            row.Low.Value = 20m;
+            row.High.Value = 60m;
+            Assert.That(row.RangeSentence.Text, Is.EqualTo("20% to 60% of the parameter's range"));
             st.Layer.Close();
         }
 

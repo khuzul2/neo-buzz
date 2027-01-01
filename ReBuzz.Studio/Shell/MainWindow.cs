@@ -232,12 +232,28 @@ namespace ReBuzz.Studio.Shell
         public TransportBar Transport => transport;
 
         Views.Midi.MapLayer mapLayer;
+        Views.Midi.MapList mapList;
+        Grid bodyHost;
 
-        /// <summary>The MIDI map layer (MM1): map mode, badges, the MIDI button and the popover.</summary>
+        /// <summary>The MIDI map layer (MM1): map mode, badges, the MIDI button and the "What Moves It" panel (#374).</summary>
         internal Views.Midi.MapLayer MapLayer => mapLayer;
 
-        /// <summary>Map mode on or off (Edit &gt; MIDI Map Mode).</summary>
+        /// <summary>The "Everything Mapped" list docked at the right while Map mode is on (#374).</summary>
+        internal Views.Midi.MapList MapList => mapList;
+
+        /// <summary>Map mode on or off (Edit &gt; MIDI Map).</summary>
         internal void ToggleMapMode() => mapLayer?.Mode.Toggle();
+
+        /// <summary>Turns Map mode on with the list filtered to the requested kind(s) (#374).</summary>
+        internal void OpenMapList(bool midi, bool modulation, bool expandAddByName = false, IModulator preselect = null)
+        {
+            if (mapLayer == null || mapList == null) return;
+            mapList.SetFilter(midi, modulation);
+            if (!mapLayer.Mode.Active) mapLayer.Mode.Enter();
+            if (expandAddByName) mapList.OpenAddByName(preselect);
+            mapList.Refresh();
+            UpdateMapListLayout();
+        }
 
         /// <summary>The window's own menu (null on a Mac, where the menu bar has it).</summary>
         public Menu WindowMenu => menu;
@@ -433,7 +449,10 @@ namespace ReBuzz.Studio.Shell
             centre.Children.Add(detail);
             body.Children.Add(browser);
             body.Children.Add(centre);
-            root.Children.Add(body);
+            bodyHost = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            Grid.SetColumn(body, 0);
+            bodyHost.Children.Add(body);
+            root.Children.Add(bodyHost);
             if (host.Core.MidiMapping != null)
             {
                 Views.Midi.SelectionBridge.Attach(host.Core);
@@ -441,11 +460,16 @@ namespace ReBuzz.Studio.Shell
                 Content = null;
                 shell.Children.Add(frame);
                 mapLayer = new Views.Midi.MapLayer(host.Core, root);
+                mapList = new Views.Midi.MapList(host.Core, mapLayer);
+                mapLayer.MapList = mapList;
+                Grid.SetColumn(mapList, 1);
+                bodyHost.Children.Add(mapList);
+                mapList.VisibilityChanged += UpdateMapListLayout;
                 shell.Children.Add(mapLayer);
                 Content = shell;
                 mapLayer.Attach(this);
                 DockPanel.SetDock(mapLayer.Banner, Dock.Top);
-                root.Children.Insert(root.Children.IndexOf(body), mapLayer.Banner);
+                root.Children.Insert(root.Children.IndexOf(bodyHost), mapLayer.Banner);
                 Action<IMachine, Views.Device.DeviceParam> openPopover = (machine, p) => mapLayer?.OpenForTarget(ReBuzz.Core.MidiMapping.TargetOf(p.Parameter, p.Track));
                 Views.Device.DeviceMenus.OpenMapPopover = openPopover;
                 Closed += (s, e) => { if (Views.Device.DeviceMenus.OpenMapPopover == openPopover) Views.Device.DeviceMenus.OpenMapPopover = null; };
@@ -462,6 +486,7 @@ namespace ReBuzz.Studio.Shell
             detail.Changed += ApplyDetailLayout;
             browser.Changed += FitPanels;
             body.SizeChanged += (s, e) => FitPanels();
+            SizeChanged += (s, e) => UpdateMapListLayout();
             ApplyDetailLayout();
             SyncToolButtons();
             transport.IsEnabled = true;
@@ -508,6 +533,30 @@ namespace ReBuzz.Studio.Shell
             }
             if (detail != null && body.Bounds.Height > 0)
                 detail.MaxHeight = detail.IsMaximised ? double.PositiveInfinity : Math.Max(Views.Detail.DetailPanel.BarHeight, body.Bounds.Height - MinMainHeight);
+            UpdateMapListLayout();
+        }
+
+        /// <summary>#374: docks the Map list at the right (320 px) at 1100 px and wider, or overlays it in narrow windows.</summary>
+        void UpdateMapListLayout()
+        {
+            if (mapList == null || bodyHost == null) return;
+            double w = !double.IsNaN(Width) && Width > 0
+                ? (Bounds.Width > 0 ? Math.Min(Bounds.Width, Width) : Width)
+                : Bounds.Width;
+            bool overlay = mapList.IsVisible && w > 0 && w < Views.Midi.MapList.OverlayThreshold;
+            mapList.IsOverlay = overlay;
+            if (overlay)
+            {
+                Grid.SetColumn(mapList, 0);
+                mapList.HorizontalAlignment = HorizontalAlignment.Right;
+                mapList.ZIndex = 10;
+            }
+            else
+            {
+                Grid.SetColumn(mapList, 1);
+                mapList.HorizontalAlignment = HorizontalAlignment.Stretch;
+                mapList.ZIndex = 0;
+            }
         }
 
         // ------------------------------------------------------------------ menus and keys
@@ -693,13 +742,15 @@ namespace ReBuzz.Studio.Shell
             yield return Command("device.find", mac, FindParameter, () => detail?.DevicePage != null);
             yield return Command("device.window", mac, OpenSelectedDeviceWindow, () => SelectedMachineForWindow() != null);
             yield return Command("view.samples", mac, () => Views.Samples.SamplesWindow.Open(this), () => host.Core != null);
-            yield return Command("view.modulation", mac, () => Views.Modulation.ModulationMatrixWindow.Open(null, this), () => host.Core != null);
+            yield return Command("view.modulation", mac, () => OpenMapList(midi: false, modulation: true), () => host.Core?.MidiMapping != null,
+                () => mapLayer?.Mode.Active == true && mapList?.ModulationChip.IsChecked == true && mapList?.MidiChip.IsChecked != true);
             // Fork (ux-overhaul.md P6b): ReBuzz.exe's tool windows.
             yield return MenuEntry.Separator;
             yield return Command("view.cpu", mac, () => Tools.CpuMonitorWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.CpuMonitorWindow.Current != null);
             yield return Command("view.recorder", mac, () => Tools.HardDiskRecorderWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.HardDiskRecorderWindow.Current != null);
             yield return Command("view.console", mac, () => Tools.DebugConsoleWindow.Open(host, this), null, () => Tools.DebugConsoleWindow.Current != null);
-            yield return Command("view.midibindings", mac, () => Tools.MidiBindingsWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.MidiBindingsWindow.Current != null);
+            yield return Command("view.midibindings", mac, () => OpenMapList(midi: true, modulation: false), () => host.Core?.MidiMapping != null,
+                () => mapLayer?.Mode.Active == true && mapList?.MidiChip.IsChecked == true && mapList?.ModulationChip.IsChecked != true);
             yield return Command("view.midipage", mac, () => Views.Inspector.MidiControllerPageWindow.Open(host, this), () => host.Core?.MidiMapping != null, () => Views.Inspector.MidiControllerPageWindow.Current != null);
             yield return Command("view.pianokeyboard", mac, () => Tools.PianoKeyboardWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.PianoKeyboardWindow.Current != null);
         }
@@ -1278,6 +1329,7 @@ namespace ReBuzz.Studio.Shell
             SyncToolButtons();
             if (detail?.IsClipPropertiesVisible == true) detail.ClipProperties?.UpdateStatus();
             mapLayer?.Refresh();
+            mapList?.Refresh();
             if (detail?.IsAudio == true && detail.IsOpen) audioPage?.Refresh();
             browser?.Refresh();
             undo.Refresh();
@@ -1575,6 +1627,7 @@ namespace ReBuzz.Studio.Shell
         protected override void OnClosed(EventArgs e)
         {
             refresh.Stop();
+            mapList?.Detach();
             mapLayer?.Detach();
             browser?.Dispose();
             Views.Sequence.SequenceTab.ClipChosen -= OnSequenceClipChosen;

@@ -378,11 +378,11 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>The cell of a parameter (made when asked), for tests and the jump.</summary>
         public DeviceCell Cell(DeviceParam p) => cells.TryGetValue(p, out var c) ? c : null;
 
+        internal Midi.MovesPanel LastMovesPanel { get; private set; }
+
         void Menu(DeviceCell cell)
         {
-            var menu = DeviceMenus.ForParam(machine, cell.Param, cell.BeginType, () => Changed?.Invoke());
-            LastMenu = menu;
-            menu.Open(cell);
+            LastMovesPanel = DeviceMenus.OpenMoves(machine, cell.Param, cell.BeginType, () => Changed?.Invoke(), cell);
         }
 
         /// <summary>Scrolls to the section's first card: its left edge when sideways, its top else. False if no card shows it.</summary>

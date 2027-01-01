@@ -259,7 +259,6 @@ namespace ReBuzz.Studio.Tests.Ux
                 ("CPU Monitor", () => CpuMonitorWindow.Open(Studio.Host, window)),
                 ("Signal Analysis: Voice", () => SignalAnalysisWindow.Open(Studio.Host, voice, window)),
                 ("Hard Disk Recorder", () => HardDiskRecorderWindow.Open(Studio.Host, window)),
-                ("MIDI Bindings", () => MidiBindingsWindow.Open(Studio.Host, window)),
                 ("Piano Keyboard", () => PianoKeyboardWindow.Open(Studio.Host, window)),
             })
             {

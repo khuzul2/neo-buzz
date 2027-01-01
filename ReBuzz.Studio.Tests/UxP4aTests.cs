@@ -237,7 +237,6 @@ namespace ReBuzz.Studio.Tests
                 ("tool/signal", () => ReBuzz.Studio.Shell.Tools.SignalAnalysisWindow.Open(host, voice, window)),
                 ("tool/recorder", () => ReBuzz.Studio.Shell.Tools.HardDiskRecorderWindow.Open(host, window)),
                 ("tool/console", () => ReBuzz.Studio.Shell.Tools.DebugConsoleWindow.Open(host, window)),
-                ("tool/midi", () => ReBuzz.Studio.Shell.Tools.MidiBindingsWindow.Open(host, window)),
                 ("tool/piano", () => { Core.MIDIFocusMachine = voice; return ReBuzz.Studio.Shell.Tools.PianoKeyboardWindow.Open(host, window); }),
                 ("dialog/latency", () => { var d = new ReBuzz.Studio.Shell.Tools.LatencyDialog(voice); d.Show(window); return d; }),
                 ("dialog/songprops", () => { var d = new ReBuzz.Studio.Shell.Tools.SongPropertiesDialog(Core); d.Show(window); return d; }),
@@ -250,15 +249,11 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 yield return new Surface(name, tool);
             }
-            // P5b: the Samples view and the modulation matrix are surfaces too.
+            // P5b: the Samples view is a surface too (#374: ModulationMatrixWindow folded into MapList).
             var samples = ReBuzz.Studio.Views.Samples.SamplesWindow.Open();
             opened.Add(samples);
             Settle();
             yield return new Surface("samples", samples);
-            var matrix = ReBuzz.Studio.Views.Modulation.ModulationMatrixWindow.Open();
-            opened.Add(matrix);
-            Settle();
-            yield return new Surface("modulation", matrix);
             Call("machine_add", Args(("gear", "Neo Utility"), ("name", "Plain")));
             Core.UiHost.OpenParameterWindow(Core.SongCore.MachinesList.First(m => m.Name == "Plain"), null);
             var parameters = ReBuzz.Studio.Platform.StudioMachineUiHost.ParameterWindowOf(Core.SongCore.MachinesList.First(m => m.Name == "Plain"));

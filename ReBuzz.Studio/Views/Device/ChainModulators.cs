@@ -244,7 +244,7 @@ namespace ReBuzz.Studio.Views.Device
             foreach (var p in DeviceLayout.Build(source.Machine).Macros.Take(ControlCount))
             {
                 var param = p;
-                var cell = new DeviceCell(source.Machine, param, core, accent, c => DeviceMenus.ForParam(source.Machine, param, c.BeginType, Poll).Open(c), null, param.MacroLabel);
+                var cell = new DeviceCell(source.Machine, param, core, accent, c => DeviceMenus.OpenMoves(source.Machine, param, c.BeginType, Poll, c), null, param.MacroLabel);
                 cells.Add(cell);
                 controls.Children.Add(cell);
             }

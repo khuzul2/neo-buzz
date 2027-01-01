@@ -326,7 +326,7 @@ namespace ReBuzz.Studio.Views.Device
                 var param = p;
                 var cell = new DeviceCell(
                     machine, param, core, accent,
-                    c => DeviceMenus.ForParam(machine, param, c.BeginType, () => RebuildCells()).Open(c),
+                    c => DeviceMenus.OpenMoves(machine, param, c.BeginType, () => RebuildCells(), c),
                     _ => { },
                     labelOverride: param.MacroLabel);
                 cells.Add(cell);

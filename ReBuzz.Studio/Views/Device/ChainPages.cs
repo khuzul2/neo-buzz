@@ -101,7 +101,7 @@ namespace ReBuzz.Studio.Views.Device
                 if (!layouts.TryGetValue(machine.Name, out var layout)) layouts[machine.Name] = layout = DeviceLayout.Build(machine);
                 var param = layout.All.FirstOrDefault(p => p.Parameter != null && target.Equals(MidiMapping.TargetOf(p.Parameter, p.Track)));
                 if (param == null) continue;
-                var cell = new DeviceCell(machine, param, core, DeviceColour.Of(machine), c => DeviceMenus.ForParam(machine, param, c.BeginType, Poll).Open(c), null, param.MacroLabel ?? param.FullName);
+                var cell = new DeviceCell(machine, param, core, DeviceColour.Of(machine), c => DeviceMenus.OpenMoves(machine, param, c.BeginType, Poll, c), null, param.MacroLabel ?? param.FullName);
                 cells.Add(cell);
                 var from = new TextBlock { Text = $"{slot + 1} · {machine.Name}", FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, MaxWidth = Math.Max(DeviceCell.CellWidth, cell.Width) - 4, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Left };
                 ToolTip.SetTip(from, $"Knob {slot + 1} of a controller · {machine.Name}");
