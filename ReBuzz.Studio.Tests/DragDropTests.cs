@@ -209,8 +209,8 @@ namespace ReBuzz.Studio.Tests
             Point Empty(int pos)
             {
                 Settle();
-                var last = Canvas.Rows[^1];
-                return new Point(Canvas.Geometry.XOf(pos * Bar) + 0.5 * Canvas.Geometry.TickWidth, Canvas.YOf(last) + last.Height + 12);
+                double below = Canvas.Rows.Count > 0 ? Canvas.YOf(Canvas.Rows[^1]) + Canvas.Rows[^1].Height : SequenceGeometry.RulerHeight;
+                return new Point(Canvas.Geometry.XOf(pos * Bar) + 0.5 * Canvas.Geometry.TickWidth, below + 12);
             }
 
             public override DropResult OnEmpty(IReadOnlyList<BrowserDragData> items, int pos = 0) { var r = Canvas.DropAt(items, Empty(pos)); Settle(); return r; }

@@ -132,6 +132,7 @@ namespace ReBuzz.Studio.Shell
                 if (signature.SelectedIndex + 1 != Math.Max(1, Core.SessionCore?.BeatsPerBar ?? 4)) layout.SetBeatsPerBar(signature.SelectedIndex + 1);
             };
             tap.Click += (s, e) => Core?.SessionLayout?.TapTempo();
+            record.ContextMenu = RecordMenu();
             BorderBrush = StudioTokens.SurfaceBorderBrush;
             BorderThickness = new Thickness(0, 0, 0, 1);
             ToolTip.SetTip(play, StudioKeymap.Tip("transport.play", "Space plays and stops in every view"));
@@ -400,7 +401,7 @@ namespace ReBuzz.Studio.Shell
             string active = ActiveViewName?.Invoke();
             if ((active == "Arrangement" || active == "Sequence") && takes != null && core.SongCore?.Machines.Any(m => takes.IsArmed(m)) == true)
             {
-                takes.Start(core.Looping);
+                takes.Start(core.Looping && takes.LoopTakes);
                 Refresh();
                 return;
             }
@@ -425,6 +426,26 @@ namespace ReBuzz.Studio.Shell
             if (InArrangement) { if (core.Arrangement?.Takes is { } takes) takes.Overdub = !takes.Overdub; }
             else core.SessionLayout?.SetSessionRecord(!core.SessionLayout.IsSessionRecording, Views.StudioSelection.For(core).Scene ?? 0);
             Refresh();
+        }
+
+        /// <summary>#372: how Record records, on the button's right click: the Arrangement's Loop Recording and Overdub.</summary>
+        ContextMenu RecordMenu()
+        {
+            var menu = new ContextMenu();
+            var loops = new MenuItem { Header = "Loop Recording: Each Pass a Take", ToggleType = MenuItemToggleType.CheckBox };
+            var over = new MenuItem { Header = "Overdub", ToggleType = MenuItemToggleType.CheckBox };
+            ToolTip.SetTip(loops, "While the song loops, each pass of a recording in the Arrangement is a take on a take lane; Shift-drag or C on a take comps it onto the main lane");
+            ToolTip.SetTip(over, StudioKeymap.Tip("transport.overdub"));
+            loops.Click += (s, e) => { if (Core?.Arrangement?.Takes is { } takes) takes.LoopTakes = !takes.LoopTakes; };
+            over.Click += (s, e) => ToggleOverdub();
+            menu.Items.Add(loops);
+            menu.Items.Add(over);
+            menu.Opened += (s, e) =>
+            {
+                loops.IsChecked = Core?.Arrangement?.Takes.LoopTakes == true;
+                over.IsChecked = OverdubOn;
+            };
+            return menu;
         }
 
         /// <summary>What was played lately on armed tracks becomes a clip, from the selected scene on.</summary>

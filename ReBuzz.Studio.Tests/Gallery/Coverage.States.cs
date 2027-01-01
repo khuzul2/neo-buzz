@@ -81,9 +81,9 @@ namespace ReBuzz.Studio.Tests
                 window.ShowView("Arrangement");
                 var seq = Tab<SequenceView>(window, "Arrangement");
                 Settle();
-                var toggle = seq.TopBar.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First();
+                var toggle = seq.AutomationButton;
                 string finding = FocusByKeyboard(toggle);
-                CoverShot(window, "633-focus-ring-toggle-and-list", "The focus ring on a toggle button of the Arrangement toolbar.", "Press Tab in the Arrangement tab." + finding);
+                CoverShot(window, "633-focus-ring-toggle-and-list", "The focus ring on the Arrangement's Automation button.", "Press Tab in the Arrangement tab." + finding);
             });
 
             Try("634-tooltip-browser-rail", () =>

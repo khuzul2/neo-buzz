@@ -222,6 +222,11 @@ namespace ReBuzz.Studio.Shell.Commands
             yield return new ViewKey(A, K("Cmd+R"), "Rename the track's machine");
             yield return new ViewKey(A, K("Cmd+Enter"), "Open the menu");
             yield return new ViewKey(A, "E", "Show or hide the envelope curves");
+            yield return new ViewKey(A, "A", "Automation mode: each track's curve over its clips");
+            yield return new ViewKey(A, "+ / −", "Zoom in or out");
+            yield return new ViewKey(A, "Click a track's name", "Show its level, pan, sends and inputs");
+            yield return new ViewKey(A, "Drag a track header's bottom edge", "Make the track taller (double-click: as it was)");
+            yield return new ViewKey(A, "Right-click the ruler", "Follow, bar length, Tempo and Markers rows, zoom");
             yield return new ViewKey(A, K("Esc"), "Deselect");
 
             const string S = "Session";

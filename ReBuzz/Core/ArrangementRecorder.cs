@@ -122,6 +122,9 @@ namespace ReBuzz.Core
         /// <summary>Over a clip, record into its clip (at clip time) instead of a new one.</summary>
         public bool Overdub { get; set; }
 
+        /// <summary>#372: while the song loops, each pass of a recording is a take on a take lane (the Record button's menu turns it off).</summary>
+        public bool LoopTakes { get; set; } = true;
+
         /// <summary>What happened last, in words (null when nothing needs saying).</summary>
         public string Status { get; private set; }
 

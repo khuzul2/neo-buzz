@@ -269,8 +269,15 @@ namespace ReBuzz.Studio.Tests
 
             rig.Press("Arm Lead for recording");
             Assert.That(Core.Arrangement.Takes.IsArmed(machine), Is.True, "the header's R arms the track");
-            rig.Press("Loop recording");
-            rig.Press("Record arrangement");
+            // #372: the top bar's Record, while the song loops; its right-click menu has Loop Recording (on) and Overdub.
+            var how = rig.Window.Transport.RecordButton.ContextMenu!;
+            how.Open(rig.Window.Transport.RecordButton);
+            Settle();
+            Assert.That(how.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header), Is.EqualTo(new[] { "Loop Recording: Each Pass a Take", "Overdub" }));
+            Assert.That(how.Items.OfType<Avalonia.Controls.MenuItem>().First().IsChecked, Is.True, "each pass is a take unless it is turned off");
+            how.Close();
+            Core.Looping = true;
+            rig.Press("Record");
             Assert.That(Core.Arrangement.Takes.IsRecording, Is.True, "Record starts: " + rig.View.StatusLine.Text + " / " + Core.Arrangement.Takes.Status);
             Assert.That(Core.Arrangement.Takes.IsLoopRecording, Is.True);
 
@@ -287,7 +294,7 @@ namespace ReBuzz.Studio.Tests
                 }
             }
             rig.PlayTo(9 * Bar);
-            rig.Press("Record arrangement");
+            rig.Press("Record");
             Assert.That(Core.Arrangement.Takes.IsRecording, Is.False);
             Assert.That(Core.Arrangement.Takes.Status, Is.Null.Or.Empty, "no complaint");
             Settle();
@@ -386,7 +393,7 @@ namespace ReBuzz.Studio.Tests
 
             Assert.That(Core.Arrangement.Takes.Start(false), Is.EqualTo("Arm a track first."), "an unarmed song doesn't record");
             rig.Press("Arm Lead for recording");
-            rig.Press("Record arrangement");
+            rig.Press("Record");
             Assert.That(Core.Arrangement.Takes.IsRecording, Is.True);
             rig.PlayTo(10);
             Core.SendMIDIInput(On(60));
@@ -399,7 +406,7 @@ namespace ReBuzz.Studio.Tests
             Dispatcher.UIThread.RunJobs();
             rig.PlayTo(24);
             Assert.That(Core.Arrangement.Takes.IsRecording, Is.True);
-            rig.Press("Record arrangement");
+            rig.Press("Record");
             Assert.That(Core.Arrangement.Takes.IsRecording, Is.False);
             Assert.That(Core.Session.Clock, Is.EqualTo(-1).Or.LessThan(0), "stopping records stops the transport");
 
@@ -424,14 +431,14 @@ namespace ReBuzz.Studio.Tests
             Core.SongCore.PlayPosition = 8;
             rig.Press("Overdub");
             Assert.That(Core.Arrangement.Takes.Overdub, Is.True);
-            rig.Press("Record arrangement");
+            rig.Press("Record");
             Assert.That(Core.Arrangement.Takes.IsRecording, Is.True, rig.View.StatusLine.Text);
             rig.PlayTo(12);
             Core.SendMIDIInput(On(64));
             rig.PlayTo(14);
             Core.SendMIDIInput(Off(64));
             rig.PlayTo(20);
-            rig.Press("Record arrangement");
+            rig.Press("Record");
             Assert.That(machine.Clips.Count, Is.EqualTo(1), "no new clip");
             Assert.That(lead.Events.Count, Is.EqualTo(1), "and no new clip");
             Assert.That(Notes(clip).OrderBy(n => n.Time).ToArray(), Is.EqualTo(new[] { new ClipNote(2 * TB, 3 * TB, 60, 99), new ClipNote(4 * TB, 2 * TB, 64, 99) }), "the new note at clip time (tick 12 of the song is tick 4 of the clip)");
@@ -451,13 +458,13 @@ namespace ReBuzz.Studio.Tests
             {
                 Core.OutputLatencySamples = 2 * ReBuzzCore.masterInfo.SamplesPerTick;       // what is heard is two ticks behind what is rendered
                 rig.Press("Arm Lead for recording");
-                rig.Press("Record arrangement");
+                rig.Press("Record");
                 rig.PlayTo(12);
                 Core.SendMIDIInput(On(60));
                 rig.PlayTo(16);
                 Core.SendMIDIInput(Off(60));
                 rig.PlayTo(20);
-                rig.Press("Record arrangement");
+                rig.Press("Record");
                 var clip = new ClipEditor(Core).Read(lead).Single().Clip;
                 Assert.That(Notes(clip), Is.EqualTo(new[] { new ClipNote(10 * TB, 4 * TB, 60, 99) }), "played at 12 while 2 ticks were still to be heard: tick 10");
             }
@@ -487,9 +494,9 @@ namespace ReBuzz.Studio.Tests
             bool couldUndo = Core.SongCore.ActionStack.CanUndo;
             Core.SongCore.PlayPosition = 0;
             rig.Press("Arm Lead for recording");
-            rig.Press("Record arrangement");
+            rig.Press("Record");
             rig.PlayTo(6);
-            rig.Press("Record arrangement");
+            rig.Press("Record");
             Assert.That(Core.Arrangement.Takes.Status, Does.Contain("Nothing"));
             Assert.That(Core.SongCore.ActionStack.CanUndo, Is.EqualTo(couldUndo), "no step for nothing");
             Assert.That(Core.Arrangement.ToXml(), Is.Null, "an old song still saves without an arrangement subsection");
@@ -498,13 +505,13 @@ namespace ReBuzz.Studio.Tests
             // Overdub over the shared clip: it is written, and the status line says whose it is.
             Core.SongCore.PlayPosition = 0;
             rig.Press("Overdub");
-            rig.Press("Record arrangement");
+            rig.Press("Record");
             rig.PlayTo(4);
             Core.SendMIDIInput(On(72));
             rig.PlayTo(6);
             Core.SendMIDIInput(Off(72));
             rig.PlayTo(10);
-            rig.Press("Record arrangement");
+            rig.Press("Record");
             Assert.That(Notes(clip).Any(n => n.Note == 72 && n.Time == 4 * TB), Is.True, string.Join(" ", Notes(clip)) + " / " + Core.Arrangement.Takes.Status + " / clips " + lead.Machine.Clips.Count + " clips " + string.Join(",", lead.Events.Keys));
             Assert.That(Core.Arrangement.Takes.Status, Does.Contain("2 places"), "the warning: " + Core.Arrangement.Takes.Status);
         }
@@ -781,12 +788,12 @@ namespace ReBuzz.Studio.Tests
                 SongLength(48);
                 MakeTake(lead.Machine, "Take A", 48, 40);
                 rig.Press("Arm Lead for recording");
-                rig.Press("Record arrangement");
+                rig.Press("Record");
                 rig.PlayTo(6);
                 rig.RunTicks(1);
                 Settle();
                 Studio.Screenshot(rig.Window, "ar5-recording");
-                rig.Press("Record arrangement");
+                rig.Press("Record");
                 rig.Window.Detail.Close();
 
                 var problems = new List<string>();
@@ -806,7 +813,7 @@ namespace ReBuzz.Studio.Tests
                     if (b.CornerRadius != new CornerRadius(StudioStyles.CornerRadius)) problems.Add($"radius: {label}");
                 }
                 Assert.That(problems, Is.Empty);
-                foreach (var name in new[] { "Arm Lead for recording", "Record arrangement", "Loop recording", "Overdub", "Back to arrangement" })
+                foreach (var name in new[] { "Arm Lead for recording", "Mute Lead", "Takes of Lead", "Automation mode", "Add track" })
                     Assert.That(all.Any(c => Avalonia.Automation.AutomationProperties.GetName(c) == name), Is.True, name);
 
                 foreach (var theme in new[] { AppearanceTheme.Light, AppearanceTheme.Dark })

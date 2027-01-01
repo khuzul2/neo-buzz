@@ -893,3 +893,15 @@ The Device panel shows the whole chain of the selected track, as the user chose 
 - **The keyboard** is under the chain as it was under the page, and plays the chain's instrument whichever device is selected.
 - **A lit button's text** is readable on the selection's fill in the light theme too (`StudioTokens.SelectionTextBrush`).
 - **Tests:** `DeviceChainTests`, `ChainExtrasTests`, `MidiMappingUiTests`; gallery 992 to 994.
+
+### SU5: the simpler interface, step 5 (`ux/5-arrangement`, #372)
+
+The Arrangement's headers grow and it has an Automation mode, as the user chose (5A and 5C).
+
+- **Headers that grow** (`Views/Sequence/ArrangementHeaders.cs`): a track is its name over mute, solo, arm and its level, 44 pt high. A click on its name opens it, and the one before closes: the level with its value, pan, sends, the automation buttons and the inputs. A track made taller shows the same as room comes: drag the header's bottom edge (a double-click: as it was) or Track Height in its menu. Heights are saved with the song; which header is open is not. A click on a clip never changes a height, so nothing moves under the pointer.
+- **The header's menu** (`ArrangementHeaders.Menu.cs`, also Track ▸ in the Arrangement's menu): device window, rename, fold, height, Add Lane, Add Automation Lane, Curve on Clips, Takes.
+- **Automation mode** (A, or the button over the headers; `ArrangementCanvas.Tracks.cs`): every track shows one parameter's curve over its clips, and its header says which (the clip curve's choice, saved with the song). The gestures are the automation lanes'. The first click on a clip starts a curve across it. A clip is selected and moved by its name. The lanes of automation clips are not shown in the mode, since the track's curve shows what they hold.
+- **Each control once:** the view's toolbar is gone. Record is the top bar's; its right-click menu has Loop Recording (on: while the song loops, each pass is a take) and Overdub. Follow, bar length, Tempo and Markers rows, Curves on Clips and zoom are in the ruler's right-click menu; + and − zoom. The Tempo and Markers rows show once the song changes tempo or has markers, or when asked for. Back to Arrangement shows over the ruler's end while the Session plays tracks.
+- **Saved with the song:** `Height` and `Row` elements in the Arrangement subsection, only when set. A song without them opens with the heights above.
+- **Limit:** a sound dropped on the Tempo or Markers row goes to the Master, so that needs one of them shown; the Master's device chain and the Machines view take it too.
+- **Tests:** `ArrangementViewTests`, `ArrangementRecordingTests`, `AutomationLaneTests`; gallery 995 to 997.

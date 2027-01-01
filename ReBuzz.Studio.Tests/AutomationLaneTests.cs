@@ -157,6 +157,7 @@ namespace ReBuzz.Studio.Tests
             /// <summary>The "A" button of a track and the list it offers: picks a parameter by name.</summary>
             public void AddLane(string machine, string parameter)
             {
+                Canvas.OpenTrackHeader(Core.Song.Machines.First(m => m.Name == machine));      // #372: the button shows on an open header
                 Settle();
                 Click(Of(View.Headers.Find<Button>($"Add automation lane for {machine}")!));
                 Assert.That(View.Headers.LastPicker, Is.Not.Null, "the button offers the parameter list");
@@ -703,7 +704,7 @@ namespace ReBuzz.Studio.Tests
                     if (string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(b))) problems.Add("a button without a name: " + ((ContentControl)b).Content);
                 }
                 Assert.That(problems, Is.Empty);
-                foreach (var name in new[] { "Add automation lane for Lead", $"Record {Cutoff} of Lead", $"Remove lane {Cutoff} of Lead", "Add lane for Lead", "Mute Lead", "Solo Lead" })
+                foreach (var name in new[] { "Add automation lane for Lead", $"Record {Cutoff} of Lead", $"Remove lane {Cutoff} of Lead", "Clip curve of Lead", "Mute Lead", "Solo Lead" })
                     Assert.That(all.Any(c => Avalonia.Automation.AutomationProperties.GetName(c) == name), Is.True, name);
 
                 foreach (var theme in new[] { AppearanceTheme.Light, AppearanceTheme.Dark })

@@ -71,6 +71,8 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 try
                 {
+                    seq.Arrangement.OpenTrackHeader(Core.Song.Machines.First(m => m.Name == "Lead"));
+                    Settle();
                     Click(window, Centre(seq.Headers.Find<Button>("Add automation lane for Lead")!, window));
                     Assert.That(seq.Headers.LastPicker, Is.Not.Null, "the A button offers the parameter list");
                     Settle();

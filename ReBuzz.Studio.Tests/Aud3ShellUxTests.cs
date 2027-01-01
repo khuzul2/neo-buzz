@@ -261,8 +261,7 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 var sv = w.SequenceView!;
                 Assert.That(sv.Arrangement.IsVisible, Is.True, "SequenceView is strictly Arrangement view");
-                Assert.That(sv.TopBar.IsVisible, Is.True, "32 px top toolbar is visible");
-                Assert.That(sv.TopBar.Bounds.Height, Is.GreaterThanOrEqualTo(SequenceView.TopBarHeight - 1));
+                Assert.That(sv.AutomationButton.IsEffectivelyVisible && sv.AddTrackButton.IsEffectivelyVisible, Is.True, "#372: its own two buttons are over the headers; the rest is the top bar's and the ruler menu's");
 
                 // Plain M mutes undoably; Ctrl/Cmd+M does not swallow minimize.
                 Assert.That(bass.IsMuted, Is.False);
@@ -653,12 +652,11 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(w.Detail.Bounds.Height, Is.EqualTo(beforeDetailH + 80).Within(10), "dragging Detail grip upward enlarges Piano Roll");
                 Assert.That(seq.Arrangement.Bounds.Height, Is.LessThan(beforeArrH - 50), "enlarging Detail panel shrinks arrangement view above it");
 
-                // 3. 1-click [⧉] pop-up UI button on Arrangement track header and Session track header opens the machine's GUI window.
-                var arrPop = seq.Headers.Find<Button>("Open Bass window");
-                Assert.That(arrPop, Is.Not.Null, "Arrangement track header has [⧉] Open window button");
-                arrPop!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                // 3. The Arrangement track header's menu (#372) and the Session track header's [⧉] button open the machine's GUI window.
+                var arrPop = seq.Headers.TrackItems(bass).OfType<MenuItem>().First(i => i.Header as string == "Open Device Window");
+                arrPop.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
                 Settle();
-                Assert.That(StudioMachineUiHost.GuiWindowOf(bass), Is.Not.Null, "clicking [⧉] in Arrangement opens Bass GUI window");
+                Assert.That(StudioMachineUiHost.GuiWindowOf(bass), Is.Not.Null, "Open Device Window in the Arrangement opens Bass GUI window");
                 StudioMachineUiHost.GuiWindowOf(bass)?.Close();
                 Settle();
 

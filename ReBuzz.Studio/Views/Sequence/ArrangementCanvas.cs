@@ -339,7 +339,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 return;
             }
             bool hadRows = rows.Count > 0;
-            rows = ArrangementLayout.Build(Song, core.Arrangement);
+            rows = BuildRows();
             if (hadRows) RevealNewTakeLanes();
             shownTakes = rows.Where(r => r.Lane != null && core.Arrangement?.RoleOf(r.Lane) == LaneRole.Take).Select(r => r.Lane).ToHashSet();
             items.Clear();
@@ -732,6 +732,7 @@ namespace ReBuzz.Studio.Views.Sequence
                             }
                             DrawCrossfades(ctx, row);
                             DrawLoose(ctx, area, row, y);
+                            if (row.Param != null) DrawParameter(ctx, area, row, y);
                             if (session != null && session.IsArrangementOverridden(row.Lane))
                             {
                                 using var dim = ctx.PushOpacity(0.55);
@@ -882,7 +883,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 else if (core.Arrangement?.RoleOf(item.Sequence) == LaneRole.Automation) DrawAutomationLine(ctx, spec.Clip, s, sx, sw, h);
                 else DrawPreview(ctx, spec.Clip, s, sx, sw, h, palette.Note);
             }
-            if (envelopesOn && core.Arrangement?.RoleOf(item.Sequence) != LaneRole.Automation) DrawEnvelopes(ctx, item, segments, h);
+            if (envelopesOn && !automationMode && core.Arrangement?.RoleOf(item.Sequence) != LaneRole.Automation) DrawEnvelopes(ctx, item, segments, h);
 
             // The name, the loop and the shared badge, in a strip above the preview.
             var textBrush = Look.BlockText ?? Brushes.Black;
@@ -1654,6 +1655,9 @@ namespace ReBuzz.Studio.Views.Sequence
                     case Key.R when IsAudioSelected: return ReverseSelected();
                     case Key.C: return CompAtCursor();
                     case Key.E: Envelopes = !Envelopes; return true;
+                    case Key.A: AutomationMode = !AutomationMode; return true;
+                    case Key.OemPlus or Key.Add: ZoomBy(1); return true;
+                    case Key.OemMinus or Key.Subtract: ZoomBy(-1); return true;
                     case Key.Return when selected != null: ClipDoubleClicked?.Invoke(selected.Clip); return true;
                     case Key.P when selected != null: ClipOpened?.Invoke(selected.Clip); return true;
                     case Key.Escape: ClearSelection(); return true;

@@ -277,7 +277,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(all, Does.Not.Contain("Rec"));
             Assert.That(all, Does.Not.Contain("dropout"), "nor the audio's health: the badge is the window's");
             Assert.That(texts, Does.Contain("■  Stop all"), "its own stop for clips stays: it is not a transport");
-            Assert.That(texts.Any(t => t.Contains("Overdub")), Is.True);
+            Assert.That(all, Does.Not.Contain("Overdub"), "#371: nor Overdub");
         }
 
         // ------------------------------------------------------------------ the master meter

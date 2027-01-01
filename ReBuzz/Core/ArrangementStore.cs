@@ -30,6 +30,8 @@ namespace ReBuzz.Core
         readonly HashSet<string> takesHidden = new HashSet<string>(StringComparer.Ordinal);
         readonly List<(string Machine, Session.ColumnKey Key)> lanes = new List<(string, Session.ColumnKey)>();
         readonly Dictionary<string, Session.ColumnKey> envelopes = new Dictionary<string, Session.ColumnKey>(StringComparer.Ordinal);
+        readonly Dictionary<string, int> heights = new Dictionary<string, int>(StringComparer.Ordinal);
+        bool? tempoRow, markersRow;
 
         internal ArrangementStore(ReBuzzCore buzz)
         {
@@ -101,6 +103,39 @@ namespace ReBuzz.Core
             Changed?.Invoke();
         }
 
+        /// <summary>#372: the lowest and highest track height a person can set, in points.</summary>
+        public const int MinTrackHeight = 44, MaxTrackHeight = 400;
+
+        /// <summary>#372: the height a person gave a track, in points; null for the view's own.</summary>
+        public int? TrackHeight(string machine) => machine != null && heights.TryGetValue(machine, out int h) ? h : null;
+
+        public void SetTrackHeight(string machine, int? height)
+        {
+            if (machine == null) return;
+            if (height is { } h)
+            {
+                h = Math.Clamp(h, MinTrackHeight, MaxTrackHeight);
+                if (heights.TryGetValue(machine, out int old) && old == h) return;
+                heights[machine] = h;
+            }
+            else if (!heights.Remove(machine)) return;
+            Changed?.Invoke();
+        }
+
+        /// <summary>#372: whether the Tempo row is shown: as the person chose, or null (shown once the song changes tempo).</summary>
+        public bool? TempoRow
+        {
+            get => tempoRow;
+            set { if (tempoRow != value) { tempoRow = value; Changed?.Invoke(); } }
+        }
+
+        /// <summary>#372: whether the Markers row is shown: as the person chose, or null (shown once the song has markers).</summary>
+        public bool? MarkersRow
+        {
+            get => markersRow;
+            set { if (markersRow != value) { markersRow = value; Changed?.Invoke(); } }
+        }
+
         /// <summary>A role or a fold changed (views redraw).</summary>
         public event Action Changed;
 
@@ -139,13 +174,20 @@ namespace ReBuzz.Core
         {
             Recorder.Clear();
             Takes.Reset();
-            if (roles.Count == 0 && folded.Count == 0 && lanes.Count == 0 && takesHidden.Count == 0 && envelopes.Count == 0) return;
+            if (roles.Count == 0 && folded.Count == 0 && lanes.Count == 0 && takesHidden.Count == 0 && envelopes.Count == 0 && heights.Count == 0 && tempoRow == null && markersRow == null) return;
             ClearRoles();
             folded.Clear();
             takesHidden.Clear();
             lanes.Clear();
             envelopes.Clear();
+            ClearView();
             Changed?.Invoke();
+        }
+
+        void ClearView()
+        {
+            heights.Clear();
+            tempoRow = markersRow = null;
         }
 
         void ClearRoles()
@@ -176,6 +218,11 @@ namespace ReBuzz.Core
             foreach (var (machine, key) in envelopes.OrderBy(e => e.Key, StringComparer.Ordinal))
                 if (machines.Contains(machine))
                     root.Add(new XElement("Envelope", new XAttribute("machine", machine), new XAttribute("group", key.Group), new XAttribute("index", key.Index), new XAttribute("track", key.Track)));
+            foreach (var (machine, height) in heights.OrderBy(h => h.Key, StringComparer.Ordinal))
+                if (present.Contains(machine))
+                    root.Add(new XElement("Height", new XAttribute("machine", machine), new XAttribute("points", height)));
+            if (tempoRow is { } tempo) root.Add(new XElement("Row", new XAttribute("kind", "tempo"), new XAttribute("shown", tempo)));
+            if (markersRow is { } markers) root.Add(new XElement("Row", new XAttribute("kind", "markers"), new XAttribute("shown", markers)));
             return root.HasElements ? root : null;
         }
 
@@ -186,6 +233,7 @@ namespace ReBuzz.Core
             takesHidden.Clear();
             lanes.Clear();
             envelopes.Clear();
+            ClearView();
             Recorder.Clear();
             Takes.Reset();
             if (root == null || root.Name.LocalName != "Arrangement") return;
@@ -210,6 +258,15 @@ namespace ReBuzz.Core
                     && !lanes.Contains((name, new Session.ColumnKey(Num("group"), Num("index"), Num("track")))))
                     lanes.Add((name, new Session.ColumnKey(Num("group"), Num("index"), Num("track"))));
             }
+            foreach (var x in root.Elements("Height"))
+                if ((string)x.Attribute("machine") is { Length: > 0 } name && int.TryParse((string)x.Attribute("points"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int points))
+                    heights[name] = Math.Clamp(points, MinTrackHeight, MaxTrackHeight);
+            foreach (var x in root.Elements("Row"))
+                if (bool.TryParse((string)x.Attribute("shown"), out bool shown))
+                {
+                    if ((string)x.Attribute("kind") == "tempo") tempoRow = shown;
+                    else if ((string)x.Attribute("kind") == "markers") markersRow = shown;
+                }
             foreach (var x in root.Elements("Envelope"))
             {
                 int Num(string a) => int.TryParse((string)x.Attribute(a), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : -1;

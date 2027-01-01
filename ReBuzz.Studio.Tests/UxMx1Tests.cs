@@ -418,6 +418,7 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 var seq = (SequenceView)tab.Content!;
                 var headers = seq.Headers;
+                foreach (var name in new[] { "Bass", "Pad" }) Core.Arrangement.SetTrackHeight(name, 160);      // #372: tall enough for the mixer row
                 headers.Rebuild();
                 Settle();
                 var strips = headers.MixerStrips;
