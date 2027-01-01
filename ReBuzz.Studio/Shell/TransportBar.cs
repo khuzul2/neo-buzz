@@ -199,7 +199,7 @@ namespace ReBuzz.Studio.Shell
         /// A button's lit look in a state colour: the Fluent theme's brushes for it (its checked or accent state), on this
         /// control only. The glyph is black or white, whichever reads better on the colour.
         /// </summary>
-        static void Lit(Avalonia.Controls.Control c, string kind, Func<Color> colour, bool checkedOnly = false)
+        internal static void Lit(Avalonia.Controls.Control c, string kind, Func<Color> colour, bool checkedOnly = false)
         {
             // The brushes follow the theme (the colour is the token's in the set in use; the glyph reads on it).
             var fill = StudioTokens.Themed(colour);

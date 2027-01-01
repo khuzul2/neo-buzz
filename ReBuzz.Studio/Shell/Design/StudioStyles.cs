@@ -18,6 +18,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -163,18 +164,20 @@ namespace ReBuzz.Studio.Shell.Design
                 (TemplatedControl.PaddingProperty, new Thickness(8, 2, 0, 3)),
                 (TemplatedControl.FontSizeProperty, StudioTokens.FontBody)));
             // Fork (UX2, PA-1): one "on" for every toggle button: the selection fill, white text (Fluent's accent and the pale variant are gone).
+            // #367: through the checked resources (the same colours by default), so a button with a lit colour of its own (the transport's record red,
+            // TransportBar.Lit) shows it: a plain brush here painted over it, and Record was lit blue.
             styles.Add(new Style(x => x.OfType<ToggleButton>().Class(":checked").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
             {
                 Setters =
                 {
-                    new Setter(ContentPresenter.BackgroundProperty, StudioTokens.SelectionFillBrush),
-                    new Setter(ContentPresenter.BorderBrushProperty, StudioTokens.SelectionFillBrush),
-                    new Setter(TextElement.ForegroundProperty, StudioTokens.White),
+                    new Setter(ContentPresenter.BackgroundProperty, new DynamicResourceExtension("ToggleButtonBackgroundChecked")),
+                    new Setter(ContentPresenter.BorderBrushProperty, new DynamicResourceExtension("ToggleButtonBorderBrushChecked")),
+                    new Setter(TextElement.ForegroundProperty, new DynamicResourceExtension("ToggleButtonForegroundChecked")),
                 },
             });
             styles.Add(new Style(x => x.OfType<ToggleButton>().Class(":checked"))
             {
-                Setters = { new Setter(TemplatedControl.ForegroundProperty, StudioTokens.White) },
+                Setters = { new Setter(TemplatedControl.ForegroundProperty, new DynamicResourceExtension("ToggleButtonForegroundChecked")) },
             });
             // A selected row is the selection fill with white text in both themes (A-103: pale blue in light).
             styles.Add(new Style(x => x.OfType<ListBoxItem>().Class(":selected").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))

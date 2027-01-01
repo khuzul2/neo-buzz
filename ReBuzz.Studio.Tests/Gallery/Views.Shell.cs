@@ -27,6 +27,7 @@ using ReBuzz.Core.Session;
 using ReBuzz.Gallery;
 using ReBuzz.Studio.Platform;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Commands;
 using ReBuzz.Studio.Shell.Preferences;
 using ReBuzz.Studio.Views;
 using ReBuzz.Studio.Views.Machines;
@@ -189,6 +190,23 @@ namespace ReBuzz.Studio.Tests
                 Core.ExecuteCommand(BuzzCommand.Stop);
                 RunTicks(2);
                 Settle();
+            });
+            // #367: one box that finds anything, and the line that says what is under the mouse.
+            Try("890-search-everything", () =>
+            {
+                window.OpenSearch();
+                window.SearchBox.Query = "mix";
+                Settle();
+                Shot(window, "890-search-everything", "Search everything: actions with their keys, tracks, things to add, settings and controls that match “mix”, best first.", (KeyText.IsMac ? "⇧⌘P" : "Ctrl+Shift+P") + ", or Edit ▸ Search Everything…");
+                window.OpenSearch();
+                Settle();
+            });
+            Try("891-hint-line", () =>
+            {
+                window.Hint.Show(ToolTip.GetTip(window.Transport.MetronomeButton) as string);
+                Settle();
+                Shot(window, "891-hint-line", "The hint line at the bottom: the name of what is under the mouse, its key and what it does; the audio's health stays at the left and the engine's figures at the right.", "Move the mouse over anything.");
+                window.Hint.Show(null);
             });
         }
     }

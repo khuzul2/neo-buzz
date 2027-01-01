@@ -756,7 +756,7 @@ namespace ReBuzz.Studio.Views.Sequence
             }
         }
 
-        readonly record struct ClipBrushes(IBrush Fill, IBrush Highlight, IBrush Shadow, IPen LoopDash);
+        readonly record struct ClipBrushes(IBrush Fill, IBrush Highlight, IBrush Shadow, IPen LoopDash, IBrush Note);
         static readonly Dictionary<Color, ClipBrushes> clipBrushCache = new();
         static readonly Dictionary<uint, IPen> cachedPens = new();
 
@@ -769,9 +769,21 @@ namespace ReBuzz.Studio.Views.Sequence
                 var hi = new SolidColorBrush(Blend(colour, Colors.White, 0.5)).ToImmutable();
                 var sh = new SolidColorBrush(Blend(colour, Colors.Black, 0.66)).ToImmutable();
                 var dash = new Pen(sh, 1, DashStyle.Dash).ToImmutable();
-                clipBrushCache[colour] = set = new ClipBrushes(fill, hi, sh, dash);
+                clipBrushCache[colour] = set = new ClipBrushes(fill, hi, sh, dash, new SolidColorBrush(NoteShade(colour)).ToImmutable());
             }
             return set;
+        }
+
+        /// <summary>
+        /// The notes drawn on a clip of this colour (#367): its own hue, darkened on a light clip and lightened on a dark one until it reads
+        /// (at least 3:1). One bright green for every clip was lost on the green ones.
+        /// </summary>
+        internal static Color NoteShade(Color clip)
+        {
+            var towards = StudioTokens.TextOn(clip);
+            for (double f = 0.6; f < 1; f += 0.1)
+                if (Blend(clip, towards, f) is var shade && StudioTokens.Contrast(shade, clip) >= 3.2) return shade;
+            return towards;
         }
 
         static IPen PenFor(IBrush brush, double thickness)
@@ -868,7 +880,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 if (i > 0) ctx.DrawLine(palette.LoopDash, new Point(sx, 1), new Point(sx, h - 1));
                 if (audio != null) DrawWaveform(ctx, audio, item, s, sx, sw, h, shadow);
                 else if (core.Arrangement?.RoleOf(item.Sequence) == LaneRole.Automation) DrawAutomationLine(ctx, spec.Clip, s, sx, sw, h);
-                else DrawPreview(ctx, spec.Clip, s, sx, sw, h);
+                else DrawPreview(ctx, spec.Clip, s, sx, sw, h, palette.Note);
             }
             if (envelopesOn && core.Arrangement?.RoleOf(item.Sequence) != LaneRole.Automation) DrawEnvelopes(ctx, item, segments, h);
 
@@ -932,7 +944,7 @@ namespace ReBuzz.Studio.Views.Sequence
             return w + 3;
         }
 
-        void DrawPreview(DrawingContext ctx, IClip p, ClipSegment s, double sx, double sw, double h)
+        void DrawPreview(DrawingContext ctx, IClip p, ClipSegment s, double sx, double sw, double h, IBrush note)
         {
             if (p.Length <= 0) return;
             if (!previews.TryGetValue(p, out var marks))
@@ -954,7 +966,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 double laneHeight, yy;
                 if (m.FixedHeight) { laneHeight = 4; yy = marginTop + m.Lane / (double)m.Lanes * drawHeight; }
                 else { double lh = drawHeight / m.Lanes; laneHeight = lh * 0.9; yy = marginTop + 0.1 * lh / 2 + m.Lane / (double)m.Lanes * drawHeight; }
-                var brush = m.Kind switch { PreviewKind.Off => Look.Off, PreviewKind.Parameter => Look.Param, _ => Look.Note };
+                var brush = m.Kind switch { PreviewKind.Off => Look.Off, PreviewKind.Parameter => Look.Param, _ => note };
                 double width = m.Length > 0 ? Math.Max(3, m.Length * drawWidth) : lineWidth;
                 ctx.DrawRectangle(brush, Look.EventBorder, new Rect(Math.Round(x) + 0.5, Math.Round(area.Y + yy) + 0.5, width, Math.Max(1, laneHeight)));
             }

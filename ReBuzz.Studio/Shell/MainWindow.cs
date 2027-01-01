@@ -38,6 +38,7 @@ namespace ReBuzz.Studio.Shell
         readonly TransportBar transport;
         readonly TextBlock status = new TextBlock { Margin = new Thickness(8, 3), FontSize = 12, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };
         readonly AudioHealthBadge health;
+        readonly HintLine hint = new HintLine();
         readonly ProblemBar problems = new ProblemBar();
         readonly TabControl tabs = new TabControl();
         readonly Shell.ViewSwitcher switcher = new Shell.ViewSwitcher();
@@ -114,7 +115,11 @@ namespace ReBuzz.Studio.Shell
             var statusRow = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(health, Dock.Left);
             statusRow.Children.Add(health);
+            // #367: what is under the mouse, from the tooltips, fills the line; the engine's figures and the notices keep their room at the right.
+            DockPanel.SetDock(status, Dock.Right);
             statusRow.Children.Add(status);
+            statusRow.Children.Add(hint);
+            hint.Watch(this);
             var statusBar = new Border { Child = statusRow, BorderBrush = StudioTokens.SurfaceBorderBrush, BorderThickness = new Thickness(0, 1, 0, 0) };
             DockPanel.SetDock(statusBar, Dock.Bottom);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(statusBar, 4);
@@ -591,6 +596,8 @@ namespace ReBuzz.Studio.Shell
             yield return Command("edit.duplicate", mac, Duplicate);
             yield return Command("edit.delete", mac, Delete);
             yield return MenuEntry.Separator;
+            yield return Command("edit.search", mac, OpenSearch, () => host.Core != null);
+            yield return MenuEntry.Separator;
             yield return Command("edit.selectall", mac, SelectAll);
             yield return Command("edit.deselect", mac, DeselectAll);
             yield return MenuEntry.Separator;
@@ -869,6 +876,7 @@ namespace ReBuzz.Studio.Shell
             Bind("edit.copy", Copy);
             Bind("edit.paste", Paste);
             Bind("edit.duplicate", Duplicate);
+            Bind("edit.search", OpenSearch);
             Bind("edit.selectall", SelectAll);
             Bind("edit.deselect", DeselectAll, Modified);
             Bind("edit.rename", Rename);
@@ -1325,6 +1333,76 @@ namespace ReBuzz.Studio.Shell
             tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<Views.Machines.MachineView>().FirstOrDefault()?.OpenBrowser();
         }
 
+        // ---- search everything (#367)
+
+        Commands.SearchBox search;
+        Panel searchLayer;
+
+        /// <summary>The search box while it is open (tests), or null.</summary>
+        internal Commands.SearchBox SearchBox => searchLayer != null ? search : null;
+
+        /// <summary>Edit ▸ Search Everything…: one box over the window that finds and runs anything; again, Esc or a click beside it closes it.</summary>
+        internal void OpenSearch()
+        {
+            if (searchLayer != null) { CloseSearch(); return; }
+            if (host.Core == null || Avalonia.Controls.Primitives.OverlayLayer.GetOverlayLayer(this) is not { } overlay) return;
+            var before = FocusManager?.GetFocusedElement();
+            search = new Commands.SearchBox(SearchItems) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 72, 16, 16) };
+            var layer = new Panel { Background = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Colors.Black, 0.4), Children = { search } };
+            layer.Bind(WidthProperty, overlay.GetObservable(BoundsProperty, b => b.Width));
+            layer.Bind(HeightProperty, overlay.GetObservable(BoundsProperty, b => b.Height));
+            layer.PointerPressed += (s, e) => { if (e.Source == layer) { CloseSearch(); e.Handled = true; } };
+            search.Closed += () =>
+            {
+                CloseSearch();
+                before?.Focus();   // so that Cut, Delete and the like act where they would have
+            };
+            searchLayer = layer;
+            overlay.Children.Add(layer);
+            UpdateLayout();
+            search.Open();
+        }
+
+        void CloseSearch()
+        {
+            if (searchLayer == null) return;
+            (searchLayer.Parent as Panel)?.Children.Remove(searchLayer);
+            searchLayer = null;
+            search = null;
+        }
+
+        /// <summary>Everything the search finds, read as it opens: the menus first, then the song, what can be added, the settings, and the machines' controls.</summary>
+        internal IReadOnlyList<Commands.SearchItem> SearchItems()
+        {
+            bool mac = App.MacMenus;
+            var menus = MenuModel(mac).ToList();
+            if (mac) menus.Add(Sub(Product.Name, () => AppMenuModel()));
+            // The commands that have a key or a button and no menu entry.
+            menus.Add(Sub("Transport", () => MenuEntry.UnlessRendering(new[]
+            {
+                Command("transport.play", mac, () => transport.Play(), () => host.Core != null),
+                Command("transport.stop", mac, () => transport.Stop(), () => host.Core != null),
+            })));
+            menus.Add(Sub("Session", () => new[] { Command("view.mixer", mac, ToggleSessionMixer, () => host.Core?.SessionLayout != null) }));
+            var items = new List<Commands.SearchItem>(Commands.SearchModel.FromMenus(menus).Where(i => i.Title != StudioKeymap.Get("edit.search").Text));
+            var core = host.Core;
+            if (core?.SongCore == null) return items;
+            void ShowMachine(IMachine m)
+            {
+                StudioSelection.For(core).SelectMachine(m, this);
+                ShowDevice();
+            }
+            items.AddRange(Commands.SearchSources.Machines(core, ShowMachine));
+            items.AddRange(Commands.SearchSources.Sounds(Views.Browser.MachineBrowserModel.For(core, host.Registry), ShowMachine));
+            items.AddRange(Commands.SearchSources.Settings(host.Agent != null ? new PrefsModel(host.Agent.Host.AppControl) : null, page => PreferencesWindow.Open(host, page)));
+            items.AddRange(Commands.SearchSources.Controls(core, (m, name) =>
+            {
+                ShowMachine(m);
+                if ((detail?.DevicePage as Views.Device.DeviceDock)?.Page?.Parameters is { } controls) controls.Query = name;
+            }));
+            return items;
+        }
+
         /// <summary>The Machine View, with these machines selected.</summary>
         void ShowMachines(IReadOnlyList<MachineCore> machines)
         {
@@ -1341,6 +1419,9 @@ namespace ReBuzz.Studio.Shell
 
         /// <summary>The audio-health badge (tests).</summary>
         internal AudioHealthBadge Health => health;
+
+        /// <summary>The hint line (tests).</summary>
+        internal HintLine Hint => hint;
 
         /// <summary>
         /// The song's machines as the user sees them in the Machine View: not the Master, not the

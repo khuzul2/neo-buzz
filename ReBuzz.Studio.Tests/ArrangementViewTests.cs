@@ -41,7 +41,7 @@ namespace ReBuzz.Studio.Tests
             Dispatcher.UIThread.RunJobs();
         }
 
-        sealed class Rig : IDisposable
+        internal sealed class Rig : IDisposable
         {
             public MainWindow Window { get; }
             public SequenceView View { get; }

@@ -265,6 +265,7 @@ namespace ReBuzz.Studio.Views.Sequence
             horizontal.ValueChanged += (s, e) => { if (!syncing) Arrangement.ScrollTo(e.NewValue, Arrangement.Geometry.ScrollY); };
             vertical.ValueChanged += (s, e) => { if (!syncing) Arrangement.ScrollTo(Arrangement.Geometry.ScrollX, e.NewValue); };
             zoom.ValueChanged += (s, e) => { if (!syncing) Arrangement.SetZoom(e.NewValue, null); };
+            Shell.TransportBar.Lit(record, "ToggleButton", () => StudioTokens.Record, checkedOnly: true);   // #367: red, as the transport's
             record.Click += (s, e) => ToggleRecording();
             envelopes.Click += (s, e) => Arrangement.Envelopes = envelopes.IsChecked == true;
             Arrangement.EnvelopesChanged += () => { envelopes.IsChecked = Arrangement.Envelopes; SequenceEnvelopes.Remember(Arrangement.Envelopes); };
@@ -338,6 +339,9 @@ namespace ReBuzz.Studio.Views.Sequence
             }
             StudioSelection.For(core).Changed += FollowSelection;
             FollowSelection(null);
+            // #367: its highlighted track is the selected one. Another view can have cleared the selection while this one kept its cursor:
+            // the track looked selected and the Device panel said "No machine selected".
+            if (StudioSelection.For(core).Machine == null) OnArrangementSelection();
             ApplyLook();
             state.Changed += OnStateChanged;
             OnStateChanged();

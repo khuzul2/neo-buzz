@@ -93,6 +93,7 @@ namespace ReBuzz.Studio.Shell.Commands
             C("edit.paste", "Edit", "_Paste", "Cmd+V"),
             C("edit.duplicate", "Edit", "_Duplicate", "Cmd+D", help: "Machines, arrangement blocks and clips, placed right after themselves"),
             C("edit.delete", "Edit", "De_lete", "Delete|Back", "Back|Delete", native: false, help: "The selection; in the Session View the clip leaves its slot (with Shift its clip goes)"),
+            C("edit.search", "Edit", "Search Everything…", "Shift+Cmd+P", help: "Finds any action, track, control, sound or setting by name, and runs or shows it"),
             C("edit.selectall", "Edit", "Select _All", "Cmd+A"),
             C("edit.deselect", "Edit", "Deselect All", "Shift+Cmd+A|Esc"),
             C("edit.rename", "Edit", "Re_name…", "Cmd+R", help: "The selected machine, track or clip"),
