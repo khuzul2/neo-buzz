@@ -104,11 +104,11 @@ namespace ReBuzz.Studio.Views.Machines
         /// Fork (#373): smooth horizontal cubic Bézier curve from the output port to the input port.
         /// Drawn backwards (destination left of source), the handles still exit right and enter left with a gentle vertical bow so the curve reads cleanly.
         /// </summary>
-        public static WireShape Wire(Rect src, Rect dst, Point? from = null)
+        public static WireShape Wire(Rect src, Rect dst, Point? from = null, bool side = false)
         {
             if (src.Intersects(dst)) return default;
             Point sp = from ?? OutPort(src);
-            Point dp = InPort(dst);
+            Point dp = side ? SidePort(dst) : InPort(dst);
 
             double dx = dp.X - sp.X, dy = dp.Y - sp.Y;
             Point c1, c2;
@@ -125,6 +125,9 @@ namespace ReBuzz.Studio.Views.Machines
                 c1 = new Point(sp.X + h, sp.Y + bow);
                 c2 = new Point(dp.X - h, dp.Y - bow);
             }
+
+            // #376: a sidechain wire comes in from above.
+            if (side) c2 = new Point(dp.X, dp.Y - Math.Clamp(Math.Max(Math.Abs(dx), Math.Abs(dy)) * 0.35, 28, 120));
 
             var mid = BezierPoint(sp, c1, c2, dp, 0.5);
             var tan = BezierTangent(sp, c1, c2, dp, 0.5);
@@ -233,6 +236,12 @@ namespace ReBuzz.Studio.Views.Machines
         public const double PortRadius = 4.5, PortHoverRadius = 6.0, PortHit = 8;
 
         public static Point InPort(Rect box) => new Point(box.X, box.Center.Y);
+
+        /// <summary>#376: a sidechain's port, at the middle of the top edge.</summary>
+        public static Point SidePort(Rect box) => new Point(box.Center.X, box.Y);
+
+        /// <summary>#376: the two halves of a box a wire is dropped on, when the machine has a sidechain: the top one is the sidechain.</summary>
+        public static Rect DropHalf(Rect box, bool sidechain) => new Rect(box.X, sidechain ? box.Y : box.Center.Y, box.Width, box.Height / 2);
 
         public static Point OutPort(Rect box) => new Point(box.Right, box.Center.Y);
 

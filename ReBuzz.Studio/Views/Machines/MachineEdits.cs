@@ -113,11 +113,22 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>
         /// A new wire, at 0 dB and centred (MachineControl's connect drag); false if Buzz's rules say no. <paramref name="output"/> is the
         /// source's output it leaves from, 0-based (docs/specs/multi-output.md): 0, the main one, for a plain connect from the menu or a drop.
+        /// <paramref name="input"/> is the input it goes into: 0, or the sidechain.
         /// </summary>
-        public static bool Connect(ReBuzzCore core, IMachine src, IMachine dst, int output = 0)
+        public static bool Connect(ReBuzzCore core, IMachine src, IMachine dst, int output = 0, int input = 0)
         {
             if (src == null || dst == null || !core.SongCore.CanConnectMachines(src, dst)) return false;
             if (output < 0 || output >= Math.Max(1, src.OutputChannelCount)) output = 0;
+            if (input == SidechainRouting.Channel && SidechainRouting.Has(dst))
+            {
+                // #376: into the sidechain, and the machine listens to it; one undo step. A second key mixes with the first.
+                using (MachineEditing.Group(core))
+                {
+                    core.SongCore.ConnectMachines(src, dst, new[] { output }, new[] { input }, 0x4000, 0x4000);
+                    SidechainRouting.Listen(core, dst, true);
+                }
+                return true;
+            }
             core.SongCore.ConnectMachines(src, dst, new[] { output }, new[] { 0 }, 0x4000, 0x4000);
             return true;
         }

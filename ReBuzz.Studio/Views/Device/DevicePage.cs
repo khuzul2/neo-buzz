@@ -117,6 +117,9 @@ namespace ReBuzz.Studio.Views.Device
             var root = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(bar, Dock.Top);
             root.Children.Add(bar);
+            sidechain = new Views.Machines.SidechainPicker(machine.Graph?.Buzz as ReBuzzCore, machine, poll: true) { Margin = new Thickness(12, 2, 8, 4) };
+            DockPanel.SetDock(sidechain, Dock.Top);
+            root.Children.Add(sidechain);
             root.Children.Add(body);
             Content = root;
 
@@ -252,6 +255,9 @@ namespace ReBuzz.Studio.Views.Device
         public DeviceView Parameters => view;
         public bool EditorShown => false;
         public Control EditorContent => null;
+        /// <summary>#376: what the machine's second input listens to (hidden when it has one input).</summary>
+        public Views.Machines.SidechainPicker Sidechain => sidechain;
+        readonly Views.Machines.SidechainPicker sidechain;
         public Button ChainButton => chainButton;
         public Button EditorButton => editorButton;
         public Button ParametersButton => parametersButton;

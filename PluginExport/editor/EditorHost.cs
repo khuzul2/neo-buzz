@@ -116,6 +116,8 @@ namespace NeoExport
         readonly FakeBuzz buzz = new FakeBuzz();
         long events, frame;
         bool playing; double beat, tempo = 120;
+        /// <summary>When the sidechain was last louder than -80 dB (Environment.TickCount64); 0: not since the editor opened.</summary>
+        public long KeyHeard { get; private set; }
 
         /// <summary>The machine as the kit sees it; its Graph is this song.</summary>
         public FakeMachine Fake;
@@ -174,11 +176,14 @@ namespace NeoExport
                     beat = e.Beat + at * tempo / (60.0 * info.SamplesPerSec);
                     Clock();
                     const float s = 32768f;
+                    bool loud = false;
                     for (int i = 0; i < n; i++)
                     {
                         float* f = sh->TapAudio + ((e.Frame + at + i) & (Shared.TapFrames - 1)) * 4;
                         input[i].L = f[0] * s; input[i].R = f[1] * s; key[i].L = f[2] * s; key[i].R = f[3] * s;
+                        loud |= Math.Abs(f[2]) > 1e-4f || Math.Abs(f[3]) > 1e-4f;
                     }
+                    if (loud) KeyHeard = Environment.TickCount64;
                     work(machine, output, input, key, n);
                 }
             }

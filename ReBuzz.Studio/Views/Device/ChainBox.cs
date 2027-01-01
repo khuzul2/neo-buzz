@@ -50,6 +50,7 @@ namespace ReBuzz.Studio.Views.Device
         readonly List<DeviceCell> cells = new();
         readonly ModulatorStrip strip;
         readonly TextBlock foldedName;
+        readonly SidechainPicker sidechain;
 
         bool selected;
         bool folded;
@@ -168,12 +169,15 @@ namespace ReBuzz.Studio.Views.Device
                 Children = { presetsButton, editorButton, allControlsButton },
             };
 
+            // #376: what the device's second input listens to.
+            sidechain = new SidechainPicker(core, machine) { Margin = new Thickness(6, 0, 6, 4) };
+
             var header = new Border
             {
                 Background = StudioTokens.SurfacePanelBrush,
                 BorderBrush = StudioTokens.SurfaceBorderBrush,
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                Child = new StackPanel { Children = { titleRow, actionRow } },
+                Child = new StackPanel { Children = { titleRow, actionRow, sidechain } },
             };
 
             cellsPanel = new WrapPanel
@@ -252,6 +256,7 @@ namespace ReBuzz.Studio.Views.Device
         public Button UnfoldButton => unfoldButton;
         public IReadOnlyList<DeviceCell> Cells => cells;
         public ModulatorStrip Strip => strip;
+        public SidechainPicker Sidechain => sidechain;
         public ContextMenu LastPresetsMenu { get; private set; }
 
         public event Action<IMachine> SelectRequested;
@@ -357,6 +362,7 @@ namespace ReBuzz.Studio.Views.Device
             SyncPower();
             SyncName();
             if (folded) return;
+            sidechain.Refresh();
             foreach (var c in cells)
                 if (!c.Busy) c.Sync();
         }

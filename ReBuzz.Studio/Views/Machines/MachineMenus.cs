@@ -218,6 +218,25 @@ namespace ReBuzz.Studio.Views.Machines
             return menu;
         }
 
+        /// <summary>#376: which of the machine's two inputs each wire goes into.</summary>
+        MenuItem WireInputsMenu(IMachine machine)
+        {
+            var items = new List<object>();
+            foreach (var w in machine.Inputs.Where(i => i.Source != null).OrderBy(i => i.Source.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                var wire = w;
+                items.Add(Sub("From " + wire.Source.Name, Enumerable.Range(0, 2).Select(k => (object)new MenuItem
+                {
+                    Header = SidechainRouting.InputName(machine, k),
+                    Command = new Command(() => SidechainRouting.MoveWire(core, wire, k)),
+                    ToggleType = MenuItemToggleType.Radio,
+                    GroupName = "input-" + wire.Source.Name,
+                    IsChecked = wire.DestinationChannel == k,
+                })));
+            }
+            return items.Count > 0 ? Sub("Wires Into", items) : null;
+        }
+
         MenuItem WireOutputsMenu(IMachine machine)
         {
             var items = new List<object>();
@@ -297,6 +316,11 @@ namespace ReBuzz.Studio.Views.Machines
             menu.Items.Add(Sub("MIDI Input Channel", MidiChannels(machine)));
             foreach (var note in NoteItems(machine)) menu.Items.Add(note);
             if (WireOutputsMenu(machine) is { } wireOut) menu.Items.Add(wireOut);
+            if (SidechainRouting.Has(machine))
+            {
+                menu.Items.Add(Sub(SidechainRouting.NameOf(machine) + " Source", SidechainPicker.Items(core, machine)));
+                if (WireInputsMenu(machine) is { } wireIn) menu.Items.Add(wireIn);
+            }
             menu.Items.Add(Item("Latency…", () => _ = Shell.Tools.LatencyDialog.Ask(machine), !machine.IsControlMachine));
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Signal Analysis…", () => Shell.Tools.SignalAnalysisWindow.Open(Shell.StudioHost.Current, machine)));

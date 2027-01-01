@@ -15,6 +15,35 @@ namespace NeoExport
         static int bad;
         static void Check(bool ok, string what) { if (!ok) { bad++; Console.WriteLine("FAIL " + what); } }
 
+        /// <summary>#376: the row says what arrives, and the button switches the machine to it.</summary>
+        static unsafe void CheckSidechain(Shared* sh, EditorInstance e, SidechainBar bar, string id, string outDir)
+        {
+            void Shot(string name) { e.Tick(); using var bmp = e.TestWindow.CaptureRenderedFrame(); bmp?.Save(Path.Combine(outDir, id.Replace("org.neobuzz.", "") + "-sidechain-" + name + ".png")); }
+            Check(bar.Now == SidechainBar.State.OwnArriving, id + ": audio arrives and the machine listens to its own: " + bar.Now);
+            Shot("arriving");
+            if (id.EndsWith("neo-comp"))
+            {
+                while (Shared.Take(sh, out _, out _, out _)) { }
+                bar.Use();
+                int set = -1, raw = -1;
+                while (Shared.Take(sh, out int kind, out int index, out int v)) if (kind == Shared.EditValue) { set = index; raw = v; }
+                Check(set >= 0 && e.TestTable[set].Name == "Sidechain" && raw == 1, id + ": the button sets Sidechain to External in the host");
+                Check(bar.Now == SidechainBar.State.Arriving, id + ": and the row says it arrives");
+                Shot("on");
+                System.Threading.Thread.Sleep(350); e.Tick();                                   // the button's gesture ends, as a wheel turn's does
+                while (Shared.Take(sh, out _, out _, out _)) { }
+                SidechainBar.Steps = SidechainBar.StepsFor("Ableton Live 12 Suite");
+                var q = (Shared*)NativeMemory.AllocZeroed((nuint)sizeof(Shared));
+                q->Magic_ = Shared.Magic; q->Size = sizeof(Shared); q->ParamCount = e.TestTable.Length; q->Rate = 48000; q->Tempo = 120;
+                for (int i = 0; i < e.TestTable.Length; i++) q->Param[i] = e.TestTable[i].Default;
+                q->Param[set] = 1;
+                q->TapAudio = (float*)NativeMemory.AllocZeroed((nuint)(Shared.TapFrames * 16)); q->TapEvents = (TapEvent*)NativeMemory.AllocZeroed((nuint)(Shared.TapEventCount * sizeof(TapEvent)));
+                var none = EditorInstance.Create(q, id, 1.0); none.Tick();
+                Check(none.TestSidechainBar.Now == SidechainBar.State.Missing && none.TestSidechainBar.Words.Contains("Audio From"), id + ": nothing arrives: the steps");
+                using var bmp = none.TestWindow.CaptureRenderedFrame(); bmp?.Save(Path.Combine(outDir, "neo-comp-sidechain-missing.png"));
+            }
+        }
+
         static int Main(string[] args)
         {
             string outDir = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "neo-editor-smoke");
@@ -46,6 +75,7 @@ namespace NeoExport
                 Check(errors == 0, id + ": no Editor error panel");
                 e.GetSize(out uint w, out uint h);
                 Check(w > 100 && h > 60, $"{id}: size {w}x{h}");
+                if (e.TestSidechainBar is { } bar) CheckSidechain(sh, e, bar, id, outDir);
                 using (var bmp = win.CaptureRenderedFrame()) { Check(bmp != null, id + ": frame"); bmp?.Save(Path.Combine(outDir, id.Replace("org.neobuzz.", "") + ".png")); }
                 Check(sh->EdFrames >= 5, id + ": frames counted");
 

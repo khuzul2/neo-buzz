@@ -52,6 +52,7 @@ namespace ReBuzz.Studio.Views.Machines
         Vector moveDelta;
         IMachineConnection insertInto;
         IMachine connectFrom, connectTo;
+        bool connectSide;            // #376: the wire being made goes into the target's sidechain
         int connectOutput;      // fork (docs/specs/multi-output.md): the output (0-based) the wire being dragged leaves from
         Point connectPoint;
         Rect band;
@@ -276,6 +277,15 @@ namespace ReBuzz.Studio.Views.Machines
             var list = Ordered();
             for (int i = list.Count - 1; i >= 0; i--)
                 if (HasInput(list[i]) && MachineGeometry.Near(MachineGeometry.InPort(BoxOf(list[i])), p)) return list[i];
+            return null;
+        }
+
+        /// <summary>#376: the machine whose sidechain port is under a point.</summary>
+        IMachine SidePortAt(Point p)
+        {
+            var list = Ordered();
+            for (int i = list.Count - 1; i >= 0; i--)
+                if (SidechainRouting.Has(list[i]) && MachineGeometry.Near(MachineGeometry.SidePort(BoxOf(list[i])), p)) return list[i];
             return null;
         }
 
@@ -898,12 +908,15 @@ namespace ReBuzz.Studio.Views.Machines
             }
         }
 
+        /// <summary>#376: whether a wire goes into its destination's sidechain: dashed, and in from above.</summary>
+        internal static bool IsSidechainWire(IMachineConnection c) => c.DestinationChannel == SidechainRouting.Channel && SidechainRouting.Has(c.Destination);
+
         public WireShape WireOf(IMachineConnection c)
         {
             // Fork (docs/specs/multi-output.md): a wire from one of several outputs starts at that output's port.
             int count = OutputsOf(c.Source);
             Point? from = count > 1 ? MachineGeometry.OutPort(BoxOf(c.Source), Math.Min(c.SourceChannel, count - 1), count) : null;
-            return MachineGeometry.Wire(BoxOf(c.Source), BoxOf(c.Destination), from);
+            return MachineGeometry.Wire(BoxOf(c.Source), BoxOf(c.Destination), from, IsSidechainWire(c));
         }
 
         public IMachineConnection WireAt(Point logical)
@@ -1142,13 +1155,14 @@ namespace ReBuzz.Studio.Views.Machines
                     if (WireLook(c) is { } look)
                     {
                         // #373: every routed wire wears its track's colour (2 pt; dashed with a level pill when it is a send).
-                        var pen = WirePen(look.Colour, look.Send);
+                        bool dashed = look.Send || IsSidechainWire(c);
+                        var pen = WirePen(look.Colour, dashed);
                         var brush = CachedBrush(look.Colour);
                         if (dim)
                             using (ctx.PushOpacity(DimOpacity))
-                                DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush, sendWire: look.Send ? c : null);
+                                DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: dashed, arrowFill: brush, sendWire: look.Send ? c : null);
                         else
-                            DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush, sendWire: look.Send ? c : null);
+                            DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: dashed, arrowFill: brush, sendWire: look.Send ? c : null);
                     }
                     else if (tracks && litSet != null)
                     {
@@ -1170,7 +1184,7 @@ namespace ReBuzz.Studio.Views.Machines
                     int count = OutputsOf(connectFrom);
                     Point? port = count > 1 ? MachineGeometry.OutPort(src, Math.Min(connectOutput, count - 1), count) : null;
                     using (ctx.PushOpacity(0.5))
-                        DrawWire(ctx, MachineGeometry.Wire(src, dst, port), colours, line, arrow: false);
+                        DrawWire(ctx, MachineGeometry.Wire(src, dst, port, connectSide), colours, line, arrow: false);
                 }
 
                 var visibleMachines = cull ? new List<IMachine>(machines.Count) : machines;
@@ -1469,10 +1483,12 @@ namespace ReBuzz.Studio.Views.Machines
                     var pen = CachedPen(refused ? badCol : valid || !(drag == Drag.Connect) ? accentCol : ringCol, hot || refused ? 2.5 : 1.5);
                     double rad = hot ? hr : r;
                     ctx.DrawEllipse(PortFill, pen, MachineGeometry.InPort(box), rad, rad);
+                    if (SidechainRouting.Has(m)) ctx.DrawEllipse(PortFill, pen, MachineGeometry.SidePort(box), r - 1, r - 1);
                 }
                 if (refused)
                     ctx.DrawRectangle(null, CachedPen(badCol, 2), box.Deflate(1), 6, 6);
             }
+            DrawInputChoice(ctx);
             DrawDrop(ctx);
             string words = connectWhy ?? Refusal;
             if (words != null)
@@ -2208,18 +2224,46 @@ namespace ReBuzz.Studio.Views.Machines
             InvalidateVisual();
         }
 
+        /// <summary>#376: the wire these two already have into the machine's other input: a drop moves it.</summary>
+        static IMachineConnection OtherInputWire(IMachine from, IMachine to, bool side) =>
+            SidechainRouting.Has(to) ? from.Outputs.FirstOrDefault(o => o.Destination == to && o.DestinationChannel != (side ? SidechainRouting.Channel : 0)) : null;
+
+        /// <summary>#376: the box a wire is over in two halves, its sidechain above its input, the one a drop goes into filled.</summary>
+        void DrawInputChoice(DrawingContext ctx)
+        {
+            if (drag != Drag.Connect || connectTo == null || !SidechainRouting.Has(connectTo)) return;
+            var box = BoxOf(connectTo);
+            ctx.DrawRectangle(Shell.Design.StudioTokens.SurfacePanelBrush, null, box, 6, 6);
+            Half(true);
+            Half(false);
+
+            void Half(bool side)
+            {
+                bool lit = side == connectSide;
+                var half = MachineGeometry.DropHalf(box, side).Deflate(1);
+                ctx.DrawRectangle(lit ? Shell.Design.StudioTokens.AccentBrush : Shell.Design.StudioTokens.SurfacePanelBrush,
+                    CachedPen(Shell.Design.StudioTokens.Accent, 1), half, 4, 4);
+                var ft = new FormattedText(SidechainRouting.InputName(connectTo, side ? SidechainRouting.Channel : 0), CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    PlainFace, 12, lit ? Shell.Design.StudioTokens.SurfaceBaseBrush : Shell.Design.StudioTokens.TextPrimaryBrush);
+                ctx.DrawText(ft, new Point(half.Center.X - ft.Width / 2, half.Center.Y - ft.Height / 2));
+            }
+        }
+
         void DragConnect(Point p)
         {
             connectPoint = p;
-            var target = MachineAt(p) ?? InPortAt(p);
+            var target = MachineAt(p) ?? InPortAt(p) ?? SidePortAt(p);
             connectRefused = null;
             connectWhy = null;
+            connectSide = target != null && target != connectFrom && SidechainRouting.Has(target)
+                && (MachineGeometry.DropHalf(BoxOf(target), true).Contains(p) || MachineGeometry.Near(MachineGeometry.SidePort(BoxOf(target)), p))
+                && !MachineGeometry.Near(MachineGeometry.InPort(BoxOf(target)), p);
             if (target == null || target == connectFrom)
             {
                 connectTo = null;
                 Cursor = Cursor.Default;
             }
-            else if (core.SongCore.CanConnectMachines(connectFrom, target))
+            else if (core.SongCore.CanConnectMachines(connectFrom, target) || OtherInputWire(connectFrom, target, connectSide) != null)
             {
                 connectTo = target;
                 Cursor = UpArrowCursor;
@@ -2312,7 +2356,10 @@ namespace ReBuzz.Studio.Views.Machines
                 string why = connectWhy;
                 connectFrom = connectTo = connectRefused = null;
                 connectWhy = null;
-                if (commit && to != null) MachineEdits.Connect(core, from, to, output);
+                bool side = connectSide;
+                connectSide = false;
+                if (commit && to != null && OtherInputWire(from, to, side) is { } wire) SidechainRouting.MoveWire(core, wire, side ? SidechainRouting.Channel : 0);
+                else if (commit && to != null) MachineEdits.Connect(core, from, to, output, side ? SidechainRouting.Channel : 0);
                 else if (commit && refused != null && why != null)
                 {
                     // P3d: a refused drop says why, on the canvas, for two seconds; the song is untouched.

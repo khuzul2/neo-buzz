@@ -83,6 +83,7 @@ namespace NeoExport
         EditorHost host;
         NeoBuzz.Machine.NeoMachineBase Mach => machine as NeoBuzz.Machine.NeoMachineBase;
         WaveBar waveBar;
+        SidechainBar sidechainBar;
         readonly PluginData data = new PluginData();
         object dataStamp; int tableVersion, dataSeq = -1; long dataNext, tapSeen; int tapIdle;
         long frames;
@@ -181,6 +182,11 @@ namespace NeoExport
                 DockPanel.SetDock(waveBar, Dock.Bottom);
                 p.Children.Add(waveBar);
             }
+            if (traits.Live && (sidechainBar = SidechainBar.For(pluginId, fake, host)) != null)
+            {
+                DockPanel.SetDock(sidechainBar, Dock.Bottom);
+                p.Children.Add(sidechainBar);
+            }
             p.Children.Add(editor);
             var g = new Grid();                      // the preset list opens over the editor, inside what the host's scale scales
             g.Children.Add(p); g.Children.Add(presets.Layer);
@@ -277,6 +283,7 @@ namespace NeoExport
         internal Exception TestError;
         internal PluginData TestData => data;
         internal WaveBar TestWaveBar => waveBar;
+        internal SidechainBar TestSidechainBar => sidechainBar;
         internal EditorHost TestHost => host;
         internal object TestMachine => machine;
 
@@ -395,6 +402,7 @@ namespace NeoExport
                 else if (Environment.TickCount64 >= dataNext) { dataNext = Environment.TickCount64 + 250; SaveData(); }
             }
             waveBar?.Refresh();
+            sidechainBar?.Refresh();
             keys?.Tick();
             presets?.Tick();
             if (open.Count > 0 && !pointerDown && Environment.TickCount64 - lastSet > 300) EndGestures();   // a wheel turn, a key

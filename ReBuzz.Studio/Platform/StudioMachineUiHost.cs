@@ -182,6 +182,16 @@ namespace ReBuzz.Studio.Platform
         /// window is smaller than it (above the keyboard, where the machine has one).</param>
         static Window Make(IMachine machine, string title, Control content, Action closed, bool scroll, bool fixedSize = false)
         {
+            if (Views.Machines.SidechainRouting.Has(machine) && machine.Graph?.Buzz is ReBuzzCore core)
+            {
+                // #376: the editor's window has the sidechain's source menu too.
+                var picker = new Views.Machines.SidechainPicker(core, machine, poll: true) { Margin = new Thickness(12, 8, 12, 2) };
+                var panel = new DockPanel { LastChildFill = true };
+                DockPanel.SetDock(picker, Dock.Top);
+                panel.Children.Add(picker);
+                panel.Children.Add(content);
+                content = panel;
+            }
             var window = new Window
             {
                 Title = title,
