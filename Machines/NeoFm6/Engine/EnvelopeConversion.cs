@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Fm6
 {
@@ -126,7 +127,7 @@ namespace NeoBuzz.Fm6
                 {
                     rates[i] = r;
                     double takes = pitch ? SixOpPitchEnvelope.StageSeconds(i, rates, levels) : SixOpEnvelope.StageSeconds(i, rates, levels, outLevel, rateScaling);
-                    double d = Math.Abs(Math.Log((takes + 1e-3) / (want + 1e-3)));
+                    double d = Math.Abs(PortableMath.Log((takes + 1e-3) / (want + 1e-3)));
                     if (d < off - 1e-9) { off = d; best = r; }
                 }
                 rates[i] = best;

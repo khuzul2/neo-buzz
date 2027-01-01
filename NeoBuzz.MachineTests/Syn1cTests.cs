@@ -50,7 +50,7 @@ namespace NeoBuzz.MachineTests
             {
                 ("Keys", NeoBuzz.Keys.Params.Table, NeoBuzz.Keys.P.TremSync, NeoBuzz.Keys.P.TremFeel, NeoBuzz.Keys.P.Count),
                 ("Mallet", NeoBuzz.Mallet.Params.Table, NeoBuzz.Mallet.P.TremSync, NeoBuzz.Mallet.P.TremFeel, NeoBuzz.Mallet.P.Source),   // AI1b appended Source, Mix and Amount after the pair
-                ("FM6", NeoBuzz.Fm6.Params.Table, NeoBuzz.Fm6.P.LfoTime, NeoBuzz.Fm6.P.LfoFeel, NeoBuzz.Fm6.P.Count),
+                ("FM6", NeoBuzz.Fm6.Params.Table, NeoBuzz.Fm6.P.LfoTime, NeoBuzz.Fm6.P.LfoFeel, NeoBuzz.Fm6.P.PegEnv),   // #360 appended the drawn envelopes' parameters after the pair
                 ("Verb", NeoBuzz.Verb.Params.Table, NeoBuzz.Verb.P.PreSync, NeoBuzz.Verb.P.PreFeel, NeoBuzz.Verb.P.Count),
                 ("Space", NeoBuzz.Space.Params.Table, NeoBuzz.Space.P.PreSync, NeoBuzz.Space.P.PreFeel, NeoBuzz.Space.P.Count),
             })
@@ -292,7 +292,7 @@ namespace NeoBuzz.MachineTests
                 Assert.That(chain.Validate(), Is.Empty, name);
                 // The old song held every parameter but the last two, as the old table had them.
                 var keys = chain.Layout(0);
-                int later = name == "Mallet" ? 3 : 0;   // AI1b: Neo Mallet's Source, Mix and Amount come after the pair
+                int later = name == "Mallet" ? 3 : name == "FM6" ? NeoBuzz.Fm6.P.Count - NeoBuzz.Fm6.P.PegEnv : 0;   // AI1b: Neo Mallet's Source, Mix and Amount come after the pair; #360: Neo FM6's drawn envelopes do
                 Assert.That(keys.Length, Is.EqualTo(table.Length - 2 - later), name + ": the old layout is the table without the pair");
                 var old = new Dictionary<string, int>();
                 for (int i = 0; i < keys.Length; i++) old[keys[i]] = (i * 7 + 3) % (table[i].Max - table[i].Min + 1) + table[i].Min;

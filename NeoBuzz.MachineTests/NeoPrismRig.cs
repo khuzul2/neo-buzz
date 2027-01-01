@@ -45,7 +45,8 @@ namespace NeoBuzz.MachineTests
 
         public static PrismEngine Engine(ParamValues v, int rate = Rate)
         {
-            var e = new PrismEngine(v);
+            // As an offline render: what a change needs is made on the spot, however fast the test runs.
+            var e = new PrismEngine(v) { BuildInline = true };
             e.SetSampleRate(rate);
             return e;
         }

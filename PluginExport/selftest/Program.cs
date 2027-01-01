@@ -146,6 +146,9 @@ namespace NeoExport
             int pidx = Math.Min(2, table.Length - 1);   // a parameter to move: index 2
             if (info.Machine == "Neo Space") pidx = Array.FindIndex(table, t => t.Name == "Mix");   // its first ones ask for a new room, which a thread builds: it lands at whichever block comes then
             const int Blocks = 400;
+            // No collection during the loop: with them, macOS now and then counted one block of 5 to 7 KB in some plug-in (2 of 48 runs; 0 of 96 without).
+            bool noGc = false;
+            try { noGc = GC.TryStartNoGCRegion(100_000_000); } catch (InvalidOperationException) { }
             for (int blk = 0; blk < Blocks; blk++)
             {
                 var evs = new List<Ev>();
@@ -185,6 +188,7 @@ namespace NeoExport
             }
             Check(identical, $"{Blocks} blocks with parameter{(info.TakesNotes ? " and note" : "")} events: bit-identical to the engine used directly" + (identical ? "" : $" (first difference at sample {firstDiff}, largest {worst:G3})"));
             if (!info.NotesOut || !info.Instrument) Check(audible || info.Id == "org.neobuzz.neo-sampler", "the render is audible");
+            if (noGc && System.Runtime.GCSettings.LatencyMode == System.Runtime.GCLatencyMode.NoGCRegion) GC.EndNoGCRegion();
             Check(allocAfter - allocBefore == 0, $"process allocates nothing over 300 blocks ({allocAfter - allocBefore} bytes)");
 
             // ---- real notes: velocity, a chord, sixteen notes, and a note-off that ends only its own note (instruments only)

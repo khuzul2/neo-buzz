@@ -16,6 +16,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using System.Threading;
 using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Prism
@@ -92,8 +93,6 @@ namespace NeoBuzz.Prism
             public readonly double[] FrozenPh, FrozenAdv;
             // blur
             public readonly float[] Mb, BPrevPh, BAdv, BSyn;
-            // delay (lazily allocated only when DelayOn is enabled)
-            public float[] DRe, DIm;
             public bool PitchStale = true, ScrStale = true, BlurStale = true;
 
             public Chan(int nb)
@@ -103,13 +102,6 @@ namespace NeoBuzz.Prism
                 PrevZRe = new float[nb]; PrevZIm = new float[nb]; FrozenM = new float[nb];
                 FrozenPh = new double[nb]; FrozenAdv = new double[nb];
                 Mb = new float[nb]; BPrevPh = new float[nb]; BAdv = new float[nb]; BSyn = new float[nb];
-            }
-
-            public void EnsureDelay(int ring, int nb)
-            {
-                if (DRe != null) return;
-                DRe = new float[ring * nb];
-                DIm = new float[ring * nb];
             }
 
             public void Reset()
@@ -124,6 +116,19 @@ namespace NeoBuzz.Prism
             }
         }
 
+        /// <summary>The delay's memory, both channels: made when Delay is first wanted (it is most of the machine's memory), and handed over whole.</summary>
+        sealed class Rings
+        {
+            public readonly float[][] Re, Im;
+
+            public Rings(int length)
+            {
+                Re = new[] { new float[length], new float[length] };
+                Im = new[] { new float[length], new float[length] };
+            }
+        }
+
+        Rings rings;
         readonly Chan[] ch = new Chan[2];
         readonly float[] lRe, lIm, rRe, rIm;
         // scratch shared by the channels (they run one after the other)
@@ -193,10 +198,13 @@ namespace NeoBuzz.Prism
         /// <summary>Samples from an input to the output: the frame minus one.</summary>
         public int Latency => N - 1;
 
+        /// <summary>The delay has its memory. Until then the section stays off, whatever its switch says.</summary>
+        public bool DelayReady => Volatile.Read(ref rings) != null;
+
+        /// <summary>Makes the delay's memory if it has none (any thread but the audio thread while it plays live: it allocates).</summary>
         public void EnsureDelay()
         {
-            ch[0].EnsureDelay(ringSize, Nb);
-            ch[1].EnsureDelay(ringSize, Nb);
+            if (!DelayReady) Interlocked.CompareExchange(ref rings, new Rings(ringSize * Nb), null);
         }
 
         public void Reset()
@@ -255,7 +263,7 @@ namespace NeoBuzz.Prism
             target[1] = s.ScrOn ? 1f : 0f;
             target[2] = frozen ? 1f : 0f;
             target[3] = s.BlurOn ? 1f : 0f;
-            target[4] = s.DelayOn ? 1f : 0f;
+            target[4] = s.DelayOn && DelayReady ? 1f : 0f;
             for (int i = 0; i < Sections; i++)
             {
                 float d = target[i] - weight[i];
@@ -267,10 +275,7 @@ namespace NeoBuzz.Prism
 
             if (weight[1] > 0 || target[1] > 0) UpdateScramble(s);
             if (weight[4] > 0 || target[4] > 0)
-            {
-                EnsureDelay();
                 UpdateDelay(s);
-            }
             else valid = 0;
 
             RunChannel(ch[0], lRe, lIm, capture);
@@ -855,7 +860,8 @@ namespace NeoBuzz.Prism
 
         void Delay(Chan c, float[] re, float[] im, float[] oRe, float[] oIm)
         {
-            c.EnsureDelay(ringSize, Nb);
+            int side = c == ch[0] ? 0 : 1;
+            float[] dRe = rings.Re[side], dIm = rings.Im[side];
             int nb = Nb;
             int cur = slot;
             for (int k = 0; k < nb; k++)
@@ -868,13 +874,13 @@ namespace NeoBuzz.Prism
                 {
                     int src = cur - l;
                     if (src < 0) src += ringSize;
-                    yr = c.DRe[src * nb + k];
-                    yi = c.DIm[src * nb + k];
+                    yr = dRe[src * nb + k];
+                    yi = dIm[src * nb + k];
                 }
                 float g = l == 0 ? 0f : fbGain[k];
                 float wr = re[k] + g * yr, wi = im[k] + g * yi;
-                c.DRe[cur * nb + k] = wr > -1e-20f && wr < 1e-20f ? 0f : wr;
-                c.DIm[cur * nb + k] = wi > -1e-20f && wi < 1e-20f ? 0f : wi;
+                dRe[cur * nb + k] = wr > -1e-20f && wr < 1e-20f ? 0f : wr;
+                dIm[cur * nb + k] = wi > -1e-20f && wi < 1e-20f ? 0f : wi;
                 oRe[k] = yr;
                 oIm[k] = yi;
             }
