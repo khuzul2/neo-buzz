@@ -526,13 +526,18 @@ namespace ReBuzz.Studio.Tests
             // The walk is a ring that starts wherever the focus was: begin it at the first control on screen, as the window is read.
             if (order.Count > 1)
             {
-                (double, double) Rank(Avalonia.Input.IInputElement e) =>
+                Avalonia.Rect? At(Avalonia.Input.IInputElement e) =>
                     e is Avalonia.Visual v && Avalonia.VisualExtensions.TranslatePoint(v, new Avalonia.Point(0, 0), window) is { } p && p.Y >= 0 && p.Y < window.Bounds.Height
-                        ? (Math.Round(p.Y / 8), p.X) : (double.MaxValue, 0);
+                        ? new Avalonia.Rect(p, v.Bounds.Size) : null;
                 int start = 0;
                 int tab = order.FindIndex(e => e is Avalonia.Controls.TabItem);
                 if (tab >= 0) start = tab; // a window with a tab list reads it first
-                else for (int i = 1; i < order.Count; i++) if (Rank(order[i]).CompareTo(Rank(order[start])) < 0) start = i;
+                else if (order.Where(e => At(e) != null).OrderBy(e => At(e)!.Value.Y).FirstOrDefault() is { } top)
+                {
+                    // The leftmost of the first row: controls of one row may start a pixel apart, by their text's height.
+                    double row = At(top)!.Value.Y + At(top)!.Value.Height / 2;
+                    start = order.IndexOf(order.Where(e => At(e) is { } r && r.Y < row).OrderBy(e => At(e)!.Value.X).First());
+                }
                 order = order.Skip(start).Concat(order.Take(start)).ToList();
             }
             return order;

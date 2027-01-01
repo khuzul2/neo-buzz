@@ -183,6 +183,7 @@ namespace ReBuzz.Studio.Tests
                     // The box itself; the old name of Show Detail Panel; and what only the Mac's menus have.
                     if (c.Id is "edit.search" or "view.inspector") continue;
                     if (!App.MacMenus && c.Id == "window.front") continue;
+                    if (App.MacMenus && c.Id == "file.exit") continue;      // Quit is macOS's own, in the app's menu
                     string name = c.Id == "file.close" ? "Close Song" : c.Text.TrimEnd('…');   // on the main window it closes the song, and says so
                     Assert.That(SearchModel.Find(all, name).Any(i => i.Kind == "Command" && i.Title.TrimEnd('…').StartsWith(name, StringComparison.Ordinal)), Is.True, $"{c.Id} ({name})");
                 }

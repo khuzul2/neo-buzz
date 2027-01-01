@@ -211,8 +211,9 @@ namespace ReBuzz.Studio.Tests
                 bool rgba = fb.Format == Avalonia.Platform.PixelFormat.Rgba8888;
                 return rgba ? Color.FromRgb((byte)p, (byte)(p >> 8), (byte)(p >> 16)) : Color.FromRgb((byte)(p >> 16), (byte)(p >> 8), (byte)p);
             }
-            // The tab strip, right of the last tab, and the status bar's middle (the engine's figures are at its end since #367).
-            Assert.That(At(1200, 40), Is.EqualTo(StudioTokens.SurfaceBase), "the tab strip");
+            // The top bar with the tabs in it (#368), at its left edge where nothing is drawn: lower where the window has a menu, at the top on a Mac. And the status bar's middle (the engine's figures are at its end since #367).
+            var bar = rig.Window.Transport.TranslatePoint(new Point(2, rig.Window.Transport.Bounds.Height / 2), rig.Window)!.Value;
+            Assert.That(At((int)bar.X, (int)bar.Y), Is.EqualTo(StudioTokens.SurfaceBase), "the tab strip");
             Assert.That(At(640, 790), Is.EqualTo(StudioTokens.SurfaceBase), "the status bar");
         }
     }
