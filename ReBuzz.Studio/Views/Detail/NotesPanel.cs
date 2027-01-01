@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Views.Detail
 
             var title = new TextBlock
             {
-                Text = "Notes",
+                Text = "Selected Notes",
                 FontWeight = FontWeight.SemiBold,
                 FontSize = StudioTokens.FontBody,
                 Foreground = StudioTokens.TextPrimaryBrush,
@@ -66,15 +66,6 @@ namespace ReBuzz.Studio.Views.Detail
             DockPanel.SetDock(countText, Dock.Right);
             header.Children.Add(countText);
             header.Children.Add(title);
-
-            var sectionLabel = new TextBlock
-            {
-                Text = "SELECTED NOTES",
-                FontSize = StudioTokens.FontCaption,
-                FontWeight = FontWeight.SemiBold,
-                Foreground = StudioTokens.TextSecondaryBrush,
-                Margin = new Thickness(0, 2, 0, 2),
-            };
 
             pitchBox = MakeField("Note pitch",
                 "Pitch of the selected notes (e.g. C3 or 60). Type and press Enter to set all; Up/Down or drag vertically to nudge",
@@ -123,7 +114,6 @@ namespace ReBuzz.Studio.Views.Detail
             };
 
             Children.Add(header);
-            Children.Add(sectionLabel);
             Children.Add(FieldRow("Pitch", pitchBox));
             Children.Add(FieldRow("Length", lengthBox));
             Children.Add(FieldRow("Velocity", velocityBox));
