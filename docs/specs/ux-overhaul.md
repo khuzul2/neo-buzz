@@ -894,6 +894,18 @@ The Device panel shows the whole chain of the selected track, as the user chose 
 - **A lit button's text** is readable on the selection's fill in the light theme too (`StudioTokens.SelectionTextBrush`).
 - **Tests:** `DeviceChainTests`, `ChainExtrasTests`, `MidiMappingUiTests`; gallery 992 to 994.
 
+### SU4: the simpler interface, step 4 (`ux/4-clips-and-session`, #371)
+
+The clip editor has one title bar, a tool palette and a panel for the selected notes, and the Session has each control once, as the user chose (3B and 4A).
+
+- **One title bar** (`Views/Detail/ClipTitleBar.cs`) in place of the machine/clip row and the tool row: the clip's color and name (a click lists this machine's clips, the other machines and New Clip), its track and length, Grid, Triplet, Snap, Key and Scale. "⋯" holds the rest: Fold, Ghosts, the lane under the roll, Follow, Step, color by sample, zoom, the clip panel and the note commands.
+- **Tools at the right edge** (`ToolPalette.cs`): Select, Draw, Erase, Split and Audition, keys 1 to 5. Holding the key longer than 250 ms gives the tool only until it is let go. With Select every gesture of the roll is as it was. While Step is on, the number keys are the step input's.
+- **The selected notes' panel** (`NotesPanel.cs`): with notes selected the left panel shows their pitch, length and velocity, then Quantize, Slide, Select All and Delete; with none, the clip's fields. A typed value is set on every note; the arrow keys or a drag move them all by the same amount; each is one undo step. Notes here have no chance or repeat, so the panel doesn't show them.
+- **Loop and length on the ruler** (`RollRuler.cs`): loop start, loop end, the whole loop, clip start, clip end and clip length are dragged by handles that are always drawn, quieter while the loop is off. They snap to the roll's grid; Shift frees them.
+- **The Session:** its own bar is gone. Launch quantization, Follow, To Arrangement, Undo Launch and the nudge buttons are in the scene column's head and its menu, + Scene is under the scenes and + Track after the last track. The stop buttons, the mixer under the grid and the controller outline stay.
+- **Limit:** the note grid is about 32 pt higher at 1440 × 900, not the 60 pt the brief asked for: the new title bar still takes 34 of the 66 pt the two rows had.
+- **Tests:** `ClipEditorTests`, `PianoRollEverywhereTests`; gallery 043, 046, 058, 062, 624, 990.
+
 ### SU5: the simpler interface, step 5 (`ux/5-arrangement`, #372)
 
 The Arrangement's headers grow and it has an Automation mode, as the user chose (5A and 5C).
