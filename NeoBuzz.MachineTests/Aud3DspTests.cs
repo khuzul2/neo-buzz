@@ -472,20 +472,95 @@ namespace NeoBuzz.MachineTests
         [Test]
         public void AnExportedNeoPrismChangesSizeAndDelayWithoutAllocating()
         {
+            var (allocated, why) = FirstUses(e => e.BuildAll());
+            Assert.That(allocated, Is.Zero, $"0 B allocated on the audio thread ({why})");
+        }
+
+        [Test]
+        public void ANeoPrismPlayingLiveUsesEverySizeAndTheDelayForTheFirstTimeWithoutAllocating()
+        {
+            var (allocated, why) = FirstUses(_ => { });
+            Assert.That(allocated, Is.Zero, $"0 B allocated on the audio thread ({why})");
+        }
+
+        /// <summary>
+        /// The bytes this thread allocates while a new engine goes through every size, with Delay switched on part of the way through each. The engine is
+        /// new for every attempt: one that has used its sizes would allocate nothing the second time, whatever it did the first.
+        /// </summary>
+        static (long Bytes, string Why) FirstUses(Action<PrismEngine> prepare)
+        {
+            (long, string) Once(Action<PrismEngine> prep)
+            {
+                var v = new ParamValues(NeoBuzz.Prism.Params.Table);
+                var e = new PrismEngine(v);
+                e.SetSampleRate(48000);
+                prep(e);
+                var l = new float[256];
+                var r = new float[256];
+                int sizes = NeoBuzz.Prism.Params.Table[NeoBuzz.Prism.P.FftSize].Max + 1;
+                long total = 0;
+                string why = "";
+                for (int step = 0; step < sizes * 2; step++)
+                {
+                    v.Set(NeoBuzz.Prism.P.FftSize, (step / 2 + 3) % sizes);
+                    if (step == 1) v.Set(NeoBuzz.Prism.P.DelayOn, 1);
+                    // Until the size runs with its delay and nothing is asked of the builder any more (real time: it has as long as it takes).
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    for (int b = 0; b < 100 || !Arrived(e, v); b++)
+                    {
+                        Assert.That(clock.Elapsed.TotalSeconds, Is.LessThan(60), $"step {step}: the size and the delay arrive");
+                        long before = GC.GetAllocatedBytesForCurrentThread();
+                        e.Process(l, r, 256);
+                        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+                        total += bytes;
+                        if (bytes > 0) why += $"step {step} block {b}: {bytes} bytes; ";
+                        if (b >= 100) System.Threading.Thread.Sleep(1);
+                    }
+                }
+                Assert.That(e.Built, Is.EqualTo((sizes, sizes)), "every size and its delay were used");
+                return (total, why);
+            }
+            Once(e => e.BuildAll());    // the code is compiled before it is measured
+            return GuardPolicy.Allocation(() => Once(prepare));
+        }
+
+        static bool Arrived(PrismEngine e, ParamValues v)
+        {
+            bool delay = v.On(NeoBuzz.Prism.P.DelayOn);
+            return !e.Changing && e.Size == PrismEngine.Sizes[v.Choice(NeoBuzz.Prism.P.FftSize)] && ((e.Lights & 16) != 0) == delay;
+        }
+
+        [Test]
+        public void AnOfflineNeoPrismMakesASizeOrADelayOnTheSpotAndSoundsAsIfItHadThemAll()
+        {
+            float[] Render(Action<PrismEngine> prepare)
+            {
+                var v = new ParamValues(NeoBuzz.Prism.Params.Table);
+                var e = new PrismEngine(v);
+                e.SetSampleRate(48000);
+                prepare(e);
+                var x = Measure.Sine(440, 256 * 600, 0.4);
+                return PrismRig.Render(e, x, (float[])x.Clone(), 256, pos =>
+                {
+                    int b = pos / 256;
+                    if (b == 100) v.Set(NeoBuzz.Prism.P.DelayOn, 1);
+                    if (b == 200) v.Set(NeoBuzz.Prism.P.FftSize, 0);
+                    if (b == 350) v.Set(NeoBuzz.Prism.P.FftSize, 3);
+                }).L;
+            }
+            Assert.That(Render(e => e.BuildInline = true), Is.EqualTo(Render(e => e.BuildAll())), "bit for bit");
+        }
+
+        [Test]
+        public void ANeoPrismThatStaysAtItsSizeWithoutDelayHoldsOneSizeAndNoDelayMemory()
+        {
             var v = new ParamValues(NeoBuzz.Prism.Params.Table);
             var e = new PrismEngine(v);
             e.SetSampleRate(48000);
-            e.BuildAll();
             var l = new float[256];
             var r = new float[256];
-            int sizes = NeoBuzz.Prism.Params.Table[NeoBuzz.Prism.P.FftSize].Max + 1;
-            var (allocated, why) = AllocationCheck.Run(600, i =>
-            {
-                v.Set(NeoBuzz.Prism.P.FftSize, (i / 100) % sizes);
-                v.Set(NeoBuzz.Prism.P.DelayOn, (i / 50) % 2);
-                e.Process(l, r, 256);
-            });
-            Assert.That(allocated, Is.Zero, $"0 B allocated on the audio thread ({why})");
+            for (int b = 0; b < 200; b++) e.Process(l, r, 256);
+            Assert.That(e.Built, Is.EqualTo((1, 0)));
         }
 
         [Test]

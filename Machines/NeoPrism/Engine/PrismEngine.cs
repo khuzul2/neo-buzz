@@ -1,8 +1,10 @@
 #nullable disable
 // Neo Prism's engine (docs/specs/neo-prism.md): spectral pitch, scramble, freeze, blur and spectral delay on the shared Stft, with Mix and Amount
 // from the shared FxStage (machines.md, "Mix and Amount").
-//  - One chain per FFT size (1024, 2048, 4096, 8192), all built up front: the Stft, the processor with its buffers and its own FxStage (so its dry
-//    path is delayed by its own latency, size − 1). Only the chosen size runs.
+//  - One chain per FFT size (1024, 2048, 4096, 8192): the Stft, the processor with its buffers and its own FxStage (so its dry path is delayed by
+//    its own latency, size − 1). Only the chosen size runs, and only the sizes used so far, and the delay's memory once Delay has been on, exist.
+//  - While it plays, a size or a delay used for the first time is made by the builder thread; the sound goes on as it was until it is there. An
+//    offline render makes it on the spot (BuildInline), so a change always lands on the same sample.
 //  - A change of FFT size starts the new chain on the same input, lets it fill for a frame (so it has real output to give), then crossfades the
 //    old chain's output into it over 30 ms and drops the old one: no gap, no click. Both chains read the same settings.
 //  - Amount scales the pitch, the scramble amount, the blur time and smear, the delay times and the feedback from neutral (0 = nothing), so at 0 % the
@@ -35,6 +37,7 @@ namespace NeoBuzz.Prism
         sealed class Chain
         {
             public readonly int Size;
+            public readonly double Rate;
             public readonly Stft Stft;
             public readonly PrismProcessor Proc;
             public readonly FxStage Fx;
@@ -42,6 +45,7 @@ namespace NeoBuzz.Prism
             public Chain(int size, ParamValues raw, double rate, PrismSettings settings, TripleBuffer<PrismView> view)
             {
                 Size = size;
+                Rate = rate;
                 Stft = new Stft(size);
                 Proc = new PrismProcessor(size, rate) { S = settings, View = view };
                 Fx = new FxStage(raw, P.Amount, P.Mix, Rules, maxLatency: size - 1, maxBlock: MaxBlock);
@@ -61,7 +65,8 @@ namespace NeoBuzz.Prism
         readonly ParamValues raw;
         readonly PrismSettings settings = new PrismSettings();
         readonly TripleBuffer<PrismView> view = new TripleBuffer<PrismView>(() => new PrismView(), (a, b) => a.CopyTo(b));
-        Chain[] chains;
+        Chain[] chains;     // replaced whole when the sample rate changes, so a builder still at work on the old ones changes nothing here
+        int needs;          // what the audio thread waits for: bit i the chain of size i, bit i + 4 its delay's memory too
         int active = 2, incoming = -1;
         int warm, xfPos, xfLen;
         double rate = 48000;
@@ -83,30 +88,86 @@ namespace NeoBuzz.Prism
         {
             raw = values;
             Build(48000);
+            Builder.Register(this);
         }
 
         void Build(double sr)
         {
             rate = sr;
-            chains = new Chain[Sizes.Length];
+            var set = new Chain[Sizes.Length];
             active = Math.Clamp(raw.Choice(P.FftSize), 0, Sizes.Length - 1);
-            chains[active] = new Chain(Sizes[active], raw, sr, settings, view);
-            if (raw.On(P.DelayOn)) chains[active].Proc.EnsureDelay();
+            set[active] = new Chain(Sizes[active], raw, sr, settings, view);
+            if (raw.On(P.DelayOn)) set[active].Proc.EnsureDelay();
+            Volatile.Write(ref needs, 0);
+            Volatile.Write(ref chains, set);
             incoming = -1;
             first = true;
         }
 
-        Chain EnsureChain(int idx)
+        /// <summary>The chain of a size, made now if there is none (it allocates), with its delay's memory if asked for.</summary>
+        Chain EnsureChain(Chain[] set, int idx, bool delay)
         {
-            var c = chains[idx] ??= new Chain(Sizes[idx], raw, rate, settings, view);
-            if (settings.DelayOn || raw.On(P.DelayOn)) c.Proc.EnsureDelay();
+            var c = Volatile.Read(ref set[idx]);
+            if (c == null)
+            {
+                // Every chain of a set has the rate of the one it was made with.
+                double sr = rate;
+                foreach (var other in set) if (other != null) { sr = other.Rate; break; }
+                var made = new Chain(Sizes[idx], raw, sr, settings, view);
+                c = Interlocked.CompareExchange(ref set[idx], made, null) ?? made;
+            }
+            if (delay) c.Proc.EnsureDelay();
             return c;
+        }
+
+        Chain EnsureChain(int idx) => EnsureChain(chains, idx, settings.DelayOn || raw.On(P.DelayOn));
+
+        static readonly BackgroundBuilder<PrismEngine> Builder = new BackgroundBuilder<PrismEngine>("Neo Prism builder", e => e.BuildNeeds());
+
+        /// <summary>Make a size or the delay's memory at once, in Process, when it is first used: for offline renders, which don't run in real time.</summary>
+        public bool BuildInline { get; set; }
+
+        /// <summary>The builder's job (never the audio thread's): makes what the audio thread waits for.</summary>
+        void BuildNeeds()
+        {
+            var set = Volatile.Read(ref chains);
+            int n = Volatile.Read(ref needs);
+            for (int i = 0; i < Sizes.Length; i++)
+                if ((n >> i & 1) != 0) EnsureChain(set, i, (n >> i + 4 & 1) != 0);
+        }
+
+        /// <summary>
+        /// Whether the size can run with the settings as they are. If not, it is made here (<see cref="BuildInline"/>) or noted in
+        /// <paramref name="missing"/> for the builder, which allocates nothing here.
+        /// </summary>
+        bool Ready(int idx, ref int missing)
+        {
+            var c = Volatile.Read(ref chains[idx]);
+            if (c != null && (!settings.DelayOn || c.Proc.DelayReady)) return true;
+            if (BuildInline)
+            {
+                EnsureChain(idx);
+                return true;
+            }
+            missing |= (settings.DelayOn ? 0x11 : 1) << idx;
+            return false;
+        }
+
+        /// <summary>For the tests: the sizes made so far, and how many of them have the delay's memory.</summary>
+        internal (int Chains, int Delays) Built
+        {
+            get
+            {
+                int c = 0, d = 0;
+                foreach (var x in chains) if (x != null) { c++; if (x.Proc.DelayReady) d++; }
+                return (c, d);
+            }
         }
 
         /// <summary>Makes every size's chain and its delay now (off the audio thread), for an exported plug-in: a change of FFT size or Delay then allocates nothing.</summary>
         public void BuildAll()
         {
-            for (int i = 0; i < chains.Length; i++) EnsureChain(i).Proc.EnsureDelay();
+            for (int i = 0; i < chains.Length; i++) EnsureChain(chains, i, true);
         }
 
         bool first = true;
@@ -198,14 +259,16 @@ namespace NeoBuzz.Prism
             else ReadSettings(a.Fx.Effective);
             InMeter.Feed(l, r, n);
 
-            // A new size asked for: start it, on the same input.
+            // The delay switched on: its memory first (the section stays off until it is there).
+            int missing = 0;
+            Ready(active, ref missing);
+            if (incoming >= 0) Ready(incoming, ref missing);
+            // A new size asked for: start it, on the same input, as soon as it is there.
             int want = Math.Clamp(raw.Choice(P.FftSize), 0, Sizes.Length - 1);
-            if (incoming < 0 && want != active) StartChange(want);
-            else if (incoming >= 0 && want != incoming)
-            {
-                if (want == active) incoming = -1;
-                else StartChange(want);
-            }
+            if (incoming >= 0 && want == active) incoming = -1;
+            else if (want != active && want != incoming && Ready(want, ref missing)) StartChange(want);
+            if (missing != needs) Volatile.Write(ref needs, missing);
+            if (missing != 0) Builder.Kick();
             if (incoming >= 0)
             {
                 Array.Copy(l, bufL, n);
@@ -252,7 +315,7 @@ namespace NeoBuzz.Prism
         void StartChange(int want)
         {
             incoming = want;
-            var b = EnsureChain(want);
+            var b = chains[want];
             b.Reset();
             b.Proc.S = settings;
             // Its output is real once a frame has gone through (and the frame it holds is full).
