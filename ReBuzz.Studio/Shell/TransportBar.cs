@@ -188,7 +188,7 @@ namespace ReBuzz.Studio.Shell
 
             Browser = Tool(new ToggleButton { Content = Glyph("M1.5,2.5 H14.5 V13.5 H1.5 Z M6,2.5 V13.5") }, "Browser", "view.browser");
             Search = Tool(new Button { Content = Glyph("M10.5,6.5 A4,4 0 1 1 2.5,6.5 A4,4 0 1 1 10.5,6.5 M9.5,9.5 L14,14") }, "Search everything", "edit.search");
-            Map = Tool(new ToggleButton { Content = "Map" }, "MIDI Map Mode", "edit.mapmode");
+            Map = Tool(new ToggleButton { Content = "Map" }, "MIDI Map", "edit.mapmode");
             More = StudioButtons.KeepFocus(new Button { Content = "⋯", VerticalAlignment = VerticalAlignment.Center });
             More.Classes.Add("ghost");
             Avalonia.Automation.AutomationProperties.SetName(More, "More");
@@ -276,7 +276,7 @@ namespace ReBuzz.Studio.Shell
             void Press(Button b) => b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Add(Browser, "Browser", () => Press(Browser));
             Add(Search, "Search Everything…", () => Press(Search));
-            Add(Map, "MIDI Map Mode", () => Press(Map));
+            Add(Map, "MIDI Map", () => Press(Map));
             Add(loop, "Loop", ToggleLoop);
             Add(metronome, "Metronome", ToggleMetronome);
             Add(overdub, "Overdub", ToggleOverdub);
