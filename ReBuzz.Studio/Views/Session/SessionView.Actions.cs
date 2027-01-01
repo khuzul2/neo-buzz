@@ -716,6 +716,7 @@ namespace ReBuzz.Studio.Views.Session
                 menu.Items.Add(Check("Arm", layout.IsArmed(track), () => ToggleArm(track),
                     "Arm for recording: MIDI you play goes to this track's machine and is recorded (the header's ●)"));
                 menu.Items.Add(Item("Stop Clips", () => StopTrack(track), tag: "Stop clips"));
+                menu.Items.Add(Item("Curve on Clips…", () => ChooseCurve(header), tag: "Curve on clips"));      // #371: the header's ∿, also while the mixer hides it
                 menu.Items.Add(new Separator());
                 menu.Items.Add(Check("Mute", machine.IsMuted, () => machine.IsMuted = !machine.IsMuted));
                 menu.Items.Add(Check("Solo", machine.IsSoloed, () => machine.IsSoloed = !machine.IsSoloed));
@@ -789,11 +790,22 @@ namespace ReBuzz.Studio.Views.Session
         /// ⚙, the Session Options (UX42, A-040, D8): the song's and the session's settings, each with a line of help under its name. The view toggle that was
         /// here (Show Mixer) is the toolbar's Mixer button; the MIDI commands are one submenu, MIDI Map ▸.
         /// </summary>
-        void ShowSettingsMenu(Control anchor)
+        internal void ShowSettingsMenu(Control anchor)
         {
             var doc = layout.Ensure();
             var menu = new ContextMenu();
             menu.Items.Add(new MenuItem { Header = "Session Options", IsEnabled = false, Tag = "heading" });
+
+            // #371: what the view's own bar had.
+            string last = (session as SessionCore)?.LastLaunch;
+            menu.Items.Add(Described(Item("Undo the Last Launch", UndoLaunch, null, () => last != null, "Undo launch"), "Undo the Last Launch",
+                last == null ? $"Nothing launched yet ({ModName}+Alt+Z)." : $"{last} ({ModName}+Alt+Z). The tracks play on what they played before, in step."));
+            menu.Items.Add(Described(Check("Follow Actions", doc.FollowActionsEnabled, () => layout.SetFollowActionsEnabled(!(layout.Document?.FollowActionsEnabled ?? true)),
+                "On: clips and scenes launch the next one at their follow time. Set them in the clip's settings.", "Follow"), "Follow Actions", "Clips and scenes launch the next one."));
+            // "Show Mixer" is not here: the bottom line's Mixer switch is the toggle.
+            menu.Items.Add(Described(Check("Show Inputs", doc.ShowMixer && doc.ShowIO, ToggleIO,
+                "Each track's inputs under its mixer strip: Audio From, MIDI From, channel, Monitor and the input meter", "Inputs"), "Show Inputs", "Audio From, MIDI From, Monitor and the input meter."));
+            menu.Items.Add(new Separator());
 
             var length = Described(new MenuItem { Tag = "New clip length" }, "New Clip Length", "How long a clip you create is.");
             foreach (int bars in new[] { 1, 2, 4, 8 })
@@ -818,8 +830,6 @@ namespace ReBuzz.Studio.Views.Session
                 countIn.Items.Add(Check(b == 0 ? "None" : b == 1 ? "1 Bar" : $"{b} Bars", doc.CountInBars == b, () => layout.SetCountInBars(b), tag: b == 0 ? "None" : b == 1 ? "1 bar" : $"{b} bars"));
             }
             menu.Items.Add(countIn);
-            menu.Items.Add(Described(Check("Metronome", doc.Metronome, () => layout.SetMetronome(!doc.Metronome),
-                "A click on every beat while the session plays (louder on the bar line). Heard, never recorded."), "Metronome", "A click on every beat while the session plays."));
             menu.Items.Add(Described(Check("Scenes Stop Other Clips", doc.ScenesStopOtherClips, () => layout.SetScenesStopOtherClips(!doc.ScenesStopOtherClips),
                 "On: launching a scene also stops the tracks it has no clip for (as if its empty slots\n" +
                 "had stop buttons). Off: those tracks play on. Saved with the song.", "Scenes stop other clips"), "Scenes Stop Other Clips", "A scene also stops the tracks it has no clip for."));
@@ -851,7 +861,6 @@ namespace ReBuzz.Studio.Views.Session
                 var item = routing.Items.OfType<MenuItem>().FirstOrDefault(i => i.Tag as string == tag);
                 if (item == null) continue;
                 routing.Items.Remove(item);
-                // "Show Mixer" is not here: the toolbar's Mixer button is the toggle (D8).
                 Described(item, title ?? (item.Header as string ?? tag), help);
                 menu.Items.Add(item);
             }

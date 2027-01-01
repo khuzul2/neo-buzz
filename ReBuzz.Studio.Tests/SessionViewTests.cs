@@ -118,7 +118,7 @@ namespace ReBuzz.Studio.Tests
             rig.Click(view.SlotAt(1, 3), fx: 0.5);                    // an empty slot's ■
             rig.RunTicks(Bar);
             Assert.That(rig.Session.GetPlaying(rig.Layout.SequenceOf(1)), Is.Null, "the empty slot's ■ stopped the track");
-            rig.Click(view.StopAllButton);
+            rig.Click(view.StopAllCell);
             rig.RunTicks(Bar);
             Assert.That(rig.Session.GetPlaying(rig.Layout.SequenceOf(0)), Is.Null);
         }
@@ -258,7 +258,7 @@ namespace ReBuzz.Studio.Tests
 
             int withMixer = view.SpareRows;
             double stopsWithMixer = InWindow(view.StopAllCell).Top;
-            rig.Click(view.MixerButton);
+            rig.ToggleMixer();
             rig.Settle();
             Assert.That(layout.Document.ShowMixer, Is.False);
             Assert.That(view.SpareRows, Is.GreaterThan(withMixer + 4), "the room the mixer had is more (empty) rows");
@@ -273,7 +273,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(layout.SceneCount, Is.EqualTo(scenes + 3));
             Assert.That(layout.ClipAt(1, scenes + 2), Is.Not.Null, "a clip in the row double-clicked");
             Assert.That(view.Selected, Is.EqualTo((1, scenes + 2)));
-            rig.Click(view.MixerButton);
+            rig.ToggleMixer();
         }
 
         const double RowHeightForTests = 28;          // a grid row: 26 and the 2 px gap
@@ -292,7 +292,7 @@ namespace ReBuzz.Studio.Tests
 
             // A short view (a detail page open at 900 pt): the Stop row whole and the mixer kept (it was asked for), compact; the scenes take the
             // rest, two rows at least, and scroll. Five rows come back with the mixer off, or with the height.
-            rig.Window.Height = 470;
+            rig.Window.Height = 420;      // #371: the bar over the grid is gone
             rig.Settle();
             rig.Settle();
             Assert.That(view.MixerLevel, Is.EqualTo(SessionView.MixerFit.Tight), "the mixer went compact, not away");
@@ -372,23 +372,42 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void TheToolbarIsOneRowAndNamesTheQuantizeComboAndTheUndoLaunchButton()
+        public void EachSessionControlHasOnePlace()
         {
             using var rig = new SessionRig("Drums");
             rig.Clip(rig.Machine("Drums"), "Beat", Bar);
             rig.Layout.Ensure();
             var view = rig.Show(1440, 800);
-            Assert.That(view.TopBar.Bounds.Height, Is.LessThan(44), "one toolbar row at 1440 pt");
-            rig.Window.Width = 1112;      // the Session beside the inspector in a 1440 pt window (the Mac gallery)
+
+            // #371: no bar over the grid: it starts at the top, with what starts clips over the scenes.
+            Assert.That(InWindow(view.GridScroll).Top, Is.LessThan(12), "the grid starts at the view's top");
+            Assert.That(InWindow(view.SceneHead).Top, Is.EqualTo(InWindow(view.GridScroll).Top).Within(8));
+            Assert.That(view.SceneHead.GetVisualDescendants().OfType<ComboBox>().Count(), Is.EqualTo(1), "launch quantization");
+            var names = view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible)
+                .Select(b => Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(b).GetName()).ToList();
+            foreach (string gone in new[] { "Overdub", "Capture", "Undo", "Redo", "Clip" })
+                Assert.That(names, Does.Not.Contain(gone), "the top bar, the Edit menu or the bottom line has it");
+            Assert.That(names.Count(n => n.Contains("Stop all", System.StringComparison.OrdinalIgnoreCase)), Is.EqualTo(1));
+
+            // With the mixer a header is the track's name; without it mute, solo and arm are in the header.
+            Assert.That(view.IsInlineMixerShown, Is.True);
+            Assert.That(view.Headers[0].ChipsShown, Is.False);
+            rig.ToggleMixer();
             rig.Settle();
-            Assert.That(view.TopBar.Bounds.Height, Is.LessThan(44), "and at 1112 pt");
-            rig.Window.Width = 1440;
+            Assert.That(view.Headers[0].ChipsShown, Is.True);
+            rig.ToggleMixer();
             rig.Settle();
-            var words = view.TopBar.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-            Assert.That(words, Does.Contain("Quantize"), "the combo is labelled for what it sets");
-            Assert.That(words, Does.Not.Contain("Launch"), "the word Launch is not both the combo's label and a button's");
-            Assert.That(view.UndoLaunchButton.Text, Is.EqualTo("Undo launch"));
-            Assert.That(view.TopBar.Bounds.Height, Is.LessThanOrEqualTo(InWindow(view.GridScroll).Top), "the grid is under it");
+            Assert.That(view.Headers[0].ChipsShown, Is.False);
+
+            // "+ Scene" is under the last scene and adds one there, one undo step.
+            int scenes = rig.Layout.SceneCount;
+            rig.Click(view.AddSceneButton);
+            rig.Settle();
+            Assert.That(rig.Layout.SceneCount, Is.EqualTo(scenes + 1));
+            view.Undo();
+            rig.Settle();
+            Assert.That(rig.Layout.SceneCount, Is.EqualTo(scenes));
+            Assert.That(InWindow(view.AddTrackButton).Left, Is.GreaterThanOrEqualTo(InWindow(view.Headers[0]).Right), "\"+ Track\" is after the last track");
         }
 
         static readonly string[] EightTracks = { "Drum Kit", "Bass Guitar", "Lead Synth", "Pad Wash", "Keys Soft", "Arp Fast", "Pluck One", "String Bed" };
@@ -407,7 +426,15 @@ namespace ReBuzz.Studio.Tests
                 var probe = new TextBlock { Text = title.Text, FontWeight = title.FontWeight, FontSize = title.FontSize, FontFamily = title.FontFamily };
                 probe.Measure(Size.Infinity);
                 Assert.That(title.Bounds.Width, Is.GreaterThanOrEqualTo(probe.DesiredSize.Width - 0.5), $"{title.Text}: the whole name is drawn");
-                Assert.That(InWindow(header.Arm).Top, Is.GreaterThanOrEqualTo(InWindow(title).Bottom - 1), "the chips are on the row under the name");
+            }
+            rig.Screenshot("session-eight-tracks-with-mixer");
+
+            // #371: without the mixer the header has the chips, under the name.
+            rig.ToggleMixer();
+            rig.Settle();
+            foreach (var header in view.Headers)
+            {
+                Assert.That(InWindow(header.Arm).Top, Is.GreaterThanOrEqualTo(InWindow(header.TitleText).Bottom - 1), "the chips are on the row under the name");
                 Assert.That(InWindow(header.Solo).Right, Is.LessThanOrEqualTo(InWindow(header).Right + 0.5), "and inside the header");
             }
             rig.Screenshot("session-eight-tracks");
@@ -633,7 +660,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Core.PlayRequested, Is.True);
             rig.RunTicks(3);
 
-            rig.Click(view.Headers[0].Arm);                             // the header's ●
+            rig.Click(GalleryTests.ArmOf(view, 0));                     // the mixer strip's ● (#371: the header's only without the mixer)
             Assert.That(layout.IsArmed(0), Is.True);
             view.RefreshState();
             var empty = view.SlotAt(0, 0);
@@ -667,9 +694,9 @@ namespace ReBuzz.Studio.Tests
 
             // The take is one undo step.
             string name = take.Name;
-            rig.Click(view.UndoButton);
+            view.Undo();
             Assert.That(rig.Machine("Keys").Clips.Any(p => p.Name == name), Is.False, "undo takes the whole take");
-            rig.Click(view.RedoButton);
+            view.Redo();
             Assert.That(layout.NotesOf(layout.ClipAt(0, 0)).Single().Note, Is.EqualTo(60), "redo brings it back with what it recorded");
         }
 
@@ -768,8 +795,8 @@ namespace ReBuzz.Studio.Tests
             view.RefreshState();
             Assert.That(SessionMixer.GetSend(lead, verb), Is.EqualTo(0), "undo takes the send's connection away");
             Assert.That(Strip(lead).Sends.Single().ValueText, Is.EqualTo("off"));
-            rig.Click(view.MixerButton);
-            Assert.That(layout.Document.ShowMixer, Is.False, "Mixer hides it");
+            rig.ToggleMixer();
+            Assert.That(layout.Document.ShowMixer, Is.False, "Show Mixer hides it");
             Assert.That(view.IsMetering, Is.False);
         }
 
@@ -854,14 +881,16 @@ namespace ReBuzz.Studio.Tests
                 rig.Key(PhysicalKey.Y, RawInputModifiers.Control, window);
                 Assert.That(layout.ClipAt(1, 1)?.Name, Is.EqualTo("Line 2"), "Ctrl+Y redoes");
 
-                // A clip panel edit, undone and redone with ↶ ↷.
+                // A clip panel edit, undone and redone with the Edit menu.
                 rig.Click(view.SlotAt(0, 0), fx: 0.6);
                 Assert.That(view.ClipPanelView.Clip, Is.SameAs(beat));
                 rig.Choose(view.ClipPanelView.ModeBox, 1);            // Gate
                 Assert.That(layout.ClipOf(beat).Mode, Is.EqualTo("Gate"));
-                rig.Click(view.UndoButton);
+                view.Undo();
+                rig.Settle();
                 Assert.That(layout.ClipOf(beat).Mode, Is.EqualTo("Trigger"));
-                rig.Click(view.RedoButton);
+                view.Redo();
+                rig.Settle();
                 Assert.That(layout.ClipOf(beat).Mode, Is.EqualTo("Gate"));
 
                 // Moving a clip by dragging it down its track (Ctrl copies), then undoing.
@@ -1058,7 +1087,7 @@ namespace ReBuzz.Studio.Tests
             rig.Click(view.SlotAt(0, 0), fx: 0.6);
             rig.Click(panel.ClipFollow.OnBox);
             Assert.That(layout.ClipOf(a).Follow.On, Is.True);
-            Assert.That(view.FollowButton.Lit, Is.Not.Null, "follow actions are on for the song");
+            Assert.That(layout.Document.FollowActionsEnabled, Is.True, "follow actions are on for the song");
             rig.Click(view.SlotAt(0, 0).LaunchArea);
             rig.RunTicks(2);
             Assert.That(StateOf(rig, 0, a), Is.EqualTo(ClipState.Playing));
@@ -1068,20 +1097,22 @@ namespace ReBuzz.Studio.Tests
             Assert.That(view.Selected, Is.EqualTo((0, 0)));
 
             // Follow off for the song.
-            rig.Click(view.FollowButton);
+            rig.ChooseOption("Follow");
             Assert.That(layout.Document.FollowActionsEnabled, Is.False);
-            Assert.That(view.FollowButton.Lit, Is.Null);
 
             // Undo the last launch: A comes back.
             rig.Click(view.SlotAt(0, 0).LaunchArea);
             rig.RunTicks(4);                                              // on the next beat
             Assert.That(StateOf(rig, 0, a), Is.EqualTo(ClipState.Playing));
             view.RefreshState();
-            rig.Click(view.UndoLaunchButton);
+            rig.ChooseOption("Undo launch");
             rig.RunTicks(4);
             Assert.That(StateOf(rig, 0, b), Is.EqualTo(ClipState.Playing), "Undo launch gave the track back B");
 
             // Nudge while held; the tempo shown.
+            var tools = new Window { Width = 300, Height = 60, Content = view.TakeTempoTools() };       // the top bar's "⋯" panel has them (#371)
+            tools.Show();
+            rig.Settle();
             var nudge = view.NudgeUpButton;
             var top = TopLevel.GetTopLevel(nudge)!;
             var p = rig.PointIn(nudge);

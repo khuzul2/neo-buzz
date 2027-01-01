@@ -643,16 +643,34 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 Assert.That(session.IsInlineMixerShown, Is.True, "Detail > Device preserves Session inline mixer: " + session.MixerFitText);
 
-                // Top-bar Mixer toggle opens Full MixerWindow and clicking it again closes it.
+                // #371: in the Session the bottom line's Mixer switch is the mixer under the grid.
+                Assert.That(w.MixerWindowButton.IsChecked, Is.True);
+                w.ToggleMixer();
+                Settle();
+                Assert.That(session.IsInlineMixerShown, Is.False);
                 Assert.That(w.MixerWindowButton.IsChecked, Is.False);
-                w.ToggleMixerWindow();
+                w.ToggleMixer();
+                Settle();
+                Settle();
+                Assert.That(session.IsInlineMixerShown, Is.True);
+
+                // In another view the switch is the mixer window.
+                w.ShowView("Machines");
+                Settle();
+                Assert.That(w.MixerWindowButton.IsChecked, Is.False);
+                w.ToggleMixer();
                 Settle();
                 Assert.That(MixerWindow.IsOpenNow, Is.True);
                 Assert.That(MixerWindow.Current!.Mixer.Density, Is.EqualTo(MixerDensity.Full));
                 Assert.That(w.MixerWindowButton.IsChecked, Is.True);
+                w.ShowView("Session");
+                Settle();
+                Settle();
                 Assert.That(session.IsInlineMixerShown, Is.True, "Session inline mixer remains visible while MixerWindow is open");
 
-                w.ToggleMixerWindow();
+                w.ShowView("Machines");
+                Settle();
+                w.ToggleMixer();
                 Settle();
                 Assert.That(MixerWindow.IsOpenNow, Is.False);
                 Assert.That(w.MixerWindowButton.IsChecked, Is.False);

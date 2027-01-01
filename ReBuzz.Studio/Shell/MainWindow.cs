@@ -314,7 +314,11 @@ namespace ReBuzz.Studio.Shell
             transport.Map.IsChecked = mapLayer?.Mode.Active == true;
             if (historyButton != null) historyButton.IsChecked = Views.Inspector.HistoryWindow.IsOpenNow;
             if (notesButton != null) notesButton.IsChecked = Views.Notes.SongNotesWindow.IsOpenNow;
-            if (mixerWindowButton != null) mixerWindowButton.IsChecked = Views.Mixer.MixerWindow.IsOpenNow;
+            if (mixerWindowButton != null)
+            {
+                mixerWindowButton.IsChecked = MixerSwitchIsSession ? host.Core?.SessionLayout?.Document?.ShowMixer == true : Views.Mixer.MixerWindow.IsOpenNow;
+                ToolTip.SetTip(mixerWindowButton, StudioKeymap.Tip(MixerSwitchIsSession ? "view.mixer" : "view.mixerwindow"));
+            }
         }
 
         void OnHistoryWindowChanged() => Dispatcher.UIThread.Post(SyncToolButtons);
@@ -355,11 +359,13 @@ namespace ReBuzz.Studio.Shell
             {
                 // Move SessionView's ClipPanel into DetailPanel's collapsible left Session Clip Properties pane.
                 detail.SetClipProperties(sessionView.MoveClipPanelToDetail(new SessionClipLink(this)));
+                transport.Tools.Children.Add(sessionView.TakeTempoTools());      // #371: nudge and sync bend the whole song's tempo
             }
             Views.Sequence.SequenceTab.ClipChosen += OnSequenceClipChosen;
             Views.Inspector.HistoryWindow.StateChanged += OnHistoryWindowChanged;
             Views.Notes.SongNotesWindow.StateChanged += OnNotesWindowChanged;
             Views.Mixer.MixerWindow.StateChanged += OnMixerWindowChanged;
+            if (host.Core?.SessionLayout is { } sessionLayout) sessionLayout.Changed += OnMixerWindowChanged;      // #371: the Mixer switch shows the Session's own mixer
 
             if (host.Core != null)
             {
@@ -390,14 +396,14 @@ namespace ReBuzz.Studio.Shell
             {
                 if (e.NameScope.Find<Avalonia.Controls.Control>("PART_ItemsPresenter") is { } strip) strip.IsVisible = false;
             };
-            tabs.SelectionChanged += (s, e) => switcher.Select(SelectedTitle);
+            tabs.SelectionChanged += (s, e) => { switcher.Select(SelectedTitle); SyncToolButtons(); };
             switcher.Select(SelectedTitle);
 
             // #368: Mixer is a switch on the bottom line; History, Song Notes and MIDI Page are in the top bar's "⋯" panel.
             mixerWindowButton = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = "Mixer", VerticalAlignment = VerticalAlignment.Center });
             Avalonia.Automation.AutomationProperties.SetName(mixerWindowButton, "Mixer Window");
             ToolTip.SetTip(mixerWindowButton, StudioKeymap.Tip("view.mixerwindow"));
-            mixerWindowButton.Click += (s, e) => ToggleMixerWindow();
+            mixerWindowButton.Click += (s, e) => ToggleMixer();
 
             historyButton = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = "History", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center });
             Avalonia.Automation.AutomationProperties.SetName(historyButton, "History & Snapshots");
@@ -1027,6 +1033,19 @@ namespace ReBuzz.Studio.Shell
             SyncToolButtons();
         }
 
+        /// <summary>
+        /// The bottom line's Mixer switch (#371): with the Session in front, the mixer under its grid; anywhere else the mixer window. An open mixer
+        /// window is always what it closes.
+        /// </summary>
+        bool MixerSwitchIsSession => SelectedTitle == "Session" && !Views.Mixer.MixerWindow.IsOpenNow;
+
+        internal void ToggleMixer()
+        {
+            if (!MixerSwitchIsSession) { ToggleMixerWindow(); return; }
+            ToggleSessionMixer();
+            SyncToolButtons();
+        }
+
         internal void ToggleMixerWindow()
         {
             if (host.Core == null) return;
@@ -1562,6 +1581,7 @@ namespace ReBuzz.Studio.Shell
             Views.Inspector.HistoryWindow.StateChanged -= OnHistoryWindowChanged;
             Views.Notes.SongNotesWindow.StateChanged -= OnNotesWindowChanged;
             Views.Mixer.MixerWindow.StateChanged -= OnMixerWindowChanged;
+            if (host.Core?.SessionLayout is { } sessionLayout) sessionLayout.Changed -= OnMixerWindowChanged;
             if (Platform.StudioMachineUiHost.DeviceOpener == (Func<IMachine, bool>)OpenDevice) Platform.StudioMachineUiHost.DeviceOpener = null;
             if (Views.Detail.EnvelopeOpener.Open == (Func<IClip, ReBuzz.Core.Session.ColumnKey, bool>)OpenEnvelope) Views.Detail.EnvelopeOpener.Open = null;
             if (Platform.StudioMachineUiHost.MasterOpener == (Func<IMachine, bool>)OpenMasterMixer) Platform.StudioMachineUiHost.MasterOpener = null;

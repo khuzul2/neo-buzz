@@ -167,6 +167,21 @@ namespace ReBuzz.Studio.Tests
             Settle();
         }
 
+        /// <summary>Shows or hides the mixer under the grid, as the bottom line's Mixer switch does.</summary>
+        public void ToggleMixer()
+        {
+            Layout.SetShowMixer(!Layout.Ensure().ShowMixer);
+            View.RefreshState();
+            Settle();
+        }
+
+        /// <summary>Picks an item of the Session's options ("⋯" over the scenes, #371).</summary>
+        public void ChooseOption(string path)
+        {
+            Click(View.SettingsButton);
+            Menu(path);
+        }
+
         /// <summary>Picks an item of a drop-down, as the user would, and lets the edit's rebuild run.</summary>
         public void Choose(ComboBox box, int index)
         {

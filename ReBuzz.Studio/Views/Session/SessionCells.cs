@@ -621,6 +621,11 @@ namespace ReBuzz.Studio.Views.Session
             readonly Chip arm;         // 0.7: record arm (tracks only)
             readonly Chip openGui;
             readonly TextBlock title;
+            readonly Control chips;
+
+            /// <summary>Whether mute, solo, arm and the rest are in the header (#371: only while the mixer is not shown).</summary>
+            public void ShowChips(bool on) => chips.IsVisible = on;
+            internal bool ChipsShown => chips.IsVisible;
 
             /// <summary>The name as drawn, and whether it is cut (tests: no track name is trimmed, UX16).</summary>
             internal TextBlock TitleText => title;
@@ -689,6 +694,8 @@ namespace ReBuzz.Studio.Views.Session
                 DockPanel.SetDock(title, Dock.Top);
                 panel.Children.Add(title);
                 panel.Children.Add(chips);
+                this.chips = chips;
+                chips.IsVisible = view.headerHeight == FullHeader;
                 Child = panel;
 
                 PointerPressed += (s, e) =>

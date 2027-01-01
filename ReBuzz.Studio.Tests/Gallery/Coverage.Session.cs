@@ -35,6 +35,10 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
+        /// <summary>A track's arm button where it is now: in its mixer strip, or in its header while the mixer is hidden (#371).</summary>
+        internal static Control ArmOf(SessionView session, int track) => session.Headers[track].ChipsShown
+            ? session.Headers[track].Arm : session.MixerStrips.First(s => s.Machine == session.Headers[track].Machine).Arm;
+
         /// <summary>UX50: the Session's Capture: what was played on an armed track while nothing was recording, kept as a clip.</summary>
         static void CoverSession(MainWindow window, GallerySong.Song demo)
         {
@@ -43,9 +47,9 @@ namespace ReBuzz.Studio.Tests
                 window.ShowView("Session");
                 Settle();
                 var session = Tab<SessionView>(window, "Session");
-                var capture = session.GetVisualDescendants().OfType<Control>().First(c => c.GetType().Name == "FlatButton" && c.GetVisualDescendants().OfType<TextBlock>().Any(t => (t.Text ?? "").Contains("Capture")));
+                var capture = window.Transport.CaptureButton;
                 int padTrack = session.Headers.ToList().FindIndex(h => h.Machine == demo.Pad);
-                Click(window, Centre(session.Headers[padTrack].Arm, window));
+                Click(window, Centre(ArmOf(session, padTrack), window));
                 session.RefreshState();
                 Core.Playing = true;
                 RunTicks(3);
@@ -59,7 +63,7 @@ namespace ReBuzz.Studio.Tests
                 session.RefreshState();
                 try
                 {
-                    CoverShot(window, "690-session-capture-ready", "The Session while a take could still be captured: Pad's track armed and two notes played on it with nothing recording; the Capture button in the toolbar.", "Arm a track (its header's \u25CF), play, then look at the toolbar's \u2913 Capture.");
+                    CoverShot(window, "690-session-capture-ready", "The Session while a take could still be captured: Pad's track armed and two notes played on it with nothing recording; the Capture button in the top bar.", "Arm a track (its mixer strip's \u25CF), play, then look at the top bar's \u2913 Capture.");
                     Click(window, Centre(capture, window));
                     RunTicks(2);
                     session.RefreshState();
@@ -71,7 +75,7 @@ namespace ReBuzz.Studio.Tests
                     Core.SendMIDIInput(SessionRig.NoteOff(60));
                     Core.ExecuteCommand(BuzzCommand.Stop);
                     RunTicks(2);
-                    Click(window, Centre(session.Headers[padTrack].Arm, window));
+                    Click(window, Centre(ArmOf(session, padTrack), window));
                     Core.SessionLayout.Undo();
                     Settle();
                 }

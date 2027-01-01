@@ -118,10 +118,10 @@ namespace ReBuzz.Studio.Tests
             w.Session.RefreshState();
             int track = Layout.FirstTrackOf(w.Voice);
             Assert.That(track, Is.GreaterThanOrEqualTo(0));
-            Assert.That(w.Session.Headers[track].Arm.IsActive, Is.True, "the Session header's dot");
+            Assert.That(w.Session.MixerStrips.First(s => s.Machine == w.Voice).IsArmLit, Is.True, "the Session strip's dot");
 
-            // Session header: off.
-            MachineViewTests.Click(w.Window, w.Session.Headers[track].Arm.TranslatePoint(new Point(10, 10), w.Window)!.Value);
+            // The Session's mixer strip: off.
+            MachineViewTests.Click(w.Window, w.Session.MixerStrips.First(s => s.Machine == w.Voice).Arm.TranslatePoint(new Point(10, 10), w.Window)!.Value);
             Assert.That(Layout.IsMachineArmed(w.Voice), Is.False);
 
             // The MachineView's Input submenu arms.
@@ -155,8 +155,10 @@ namespace ReBuzz.Studio.Tests
         {
             using var w = new Windowed();
             w.Show("Session");
-            Assert.That(InputViews(w.Session), Is.Empty, "hidden until the I/O button");
-            MachineViewTests.Click(w.Window, w.Session.IOButton.TranslatePoint(new Point(10, 8), w.Window)!.Value);
+            Assert.That(InputViews(w.Session), Is.Empty, "hidden until Show Inputs");
+            w.Session.ShowSettingsMenu(w.Session.SettingsButton);
+            Assert.That(w.Session.ClickMenuItem("Inputs"), Is.True);
+            Settle();
             Assert.That(Layout.Document.ShowIO, Is.True);
             w.Session.RefreshState();
             Settle();

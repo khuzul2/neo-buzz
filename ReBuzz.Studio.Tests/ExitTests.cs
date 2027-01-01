@@ -461,7 +461,7 @@ namespace ReBuzz.Studio.Tests
                     session.RefreshState();
                     Assert.That(engine.GetState(layout.SequenceOf(1), bass00), Is.EqualTo(ClipState.Playing), "it plays");
                     Studio.Screenshot(window, "exit-9-session");
-                    ClickControl(session.StopAllButton);
+                    ClickControl(session.StopAllCell);
                     PumpTicks(4);
                     ClickControl(session.BackButton);
                     PumpTicks(2);

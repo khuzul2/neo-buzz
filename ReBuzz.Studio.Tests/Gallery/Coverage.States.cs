@@ -64,7 +64,7 @@ namespace ReBuzz.Studio.Tests
                 window.ShowView("Session");
                 Settle();
                 var session = Tab<SessionView>(window, "Session");
-                string finding = FocusByKeyboard(session.StopAllButton);
+                string finding = FocusByKeyboard(session.StopAllCell);
                 CoverShot(window, "631-focus-ring-session-toolbar", "The keyboard focus ring on the Session toolbar's Stop All button.", "Press Tab in the Session." + finding);
             });
             Try("632-focus-ring-text-field", () =>
@@ -102,10 +102,10 @@ namespace ReBuzz.Studio.Tests
                 window.ShowView("Session");
                 Settle();
                 var session = Tab<SessionView>(window, "Session");
-                var arm = session.Headers[0].Arm;
+                var arm = ArmOf(session, 0);
                 ShowTip(arm, true);
                 Settle();
-                try { CoverShot(window, "635-tooltip-session-arm", "The tooltip of a Session track header's arm chip (a single glyph).", "Rest the pointer on a track header's record-arm button."); }
+                try { CoverShot(window, "635-tooltip-session-arm", "The tooltip of a Session track's arm button, in its mixer strip (a single glyph).", "Rest the pointer on a mixer strip's record-arm button."); }
                 finally { ShowTip(arm, false); }
             });
             Try("636-tooltip-arrangement-header", () =>
