@@ -62,7 +62,7 @@ namespace ReBuzz.Studio.Tests
             ((ISolidColorBrush)b.GetVisualDescendants().OfType<ContentPresenter>().First(p => p.Name == "PART_ContentPresenter").Background).Color;
 
         [AvaloniaTest]
-        public void RecordIsRedInTheTopBarAndInTheArrangementAndOtherSwitchesKeepTheSelectionFill()
+        public void RecordIsRedInTheTopBarAndOtherSwitchesKeepTheSelectionFill()
         {
             var window = Open("Lead");
             try
@@ -74,13 +74,8 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(FillOf(bar.RecordButton), Is.EqualTo(StudioTokens.Record));
                 bar.RecordButton.IsChecked = false;
 
-                var record = Arrangement(window).GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Content as string == "● Record");
-                record.IsChecked = true;
-                Settle();
-                Assert.That(FillOf(record), Is.EqualTo(StudioTokens.Record));
-                record.IsChecked = false;
-
-                var plain = window.GetVisualDescendants().OfType<ToggleButton>().First(b => b.Content as string == "Overdub" && b.IsEffectivelyVisible);
+                // #372: the Arrangement has no record button of its own any more.
+                var plain = Arrangement(window).GetVisualDescendants().OfType<ToggleButton>().First(b => b.Content as string == "Automation" && b.IsEffectivelyVisible);
                 plain.IsChecked = true;
                 Settle();
                 Assert.That(FillOf(plain), Is.EqualTo(((ISolidColorBrush)StudioTokens.SelectionFillBrush).Color), "a switch with no colour of its own");
