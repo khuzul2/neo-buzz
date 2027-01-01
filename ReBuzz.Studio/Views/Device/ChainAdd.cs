@@ -16,6 +16,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using BuzzGUI.Common;
+using BuzzGUI.Common.InterfaceExtensions;
 using BuzzGUI.Interfaces;
 using ReBuzz.Agent;
 using ReBuzz.Agent.Model;
@@ -54,15 +55,8 @@ namespace ReBuzz.Studio.Views.Device
 
     internal static class ChainAdd
     {
-        /// <summary>Display name in the "+" list: loaded plug-ins are shown as "Neo Plug - &lt;plug-in name&gt;" (#369).</summary>
-        public static string DisplayNameOf(IInstrument inst)
-        {
-            if (inst == null) return "";
-            string dll = inst.MachineDLL?.Name ?? "";
-            if (inst.Name.Length > 0 && dll.StartsWith("Neo Plug", StringComparison.Ordinal))
-                return "Neo Plug - " + Path.GetFileName(inst.Name);
-            return GearNames.Display(inst);
-        }
+        /// <summary>Display name in the "+" list: uses the shared GearNames.DisplayName (#373).</summary>
+        public static string DisplayNameOf(IInstrument inst) => GearNames.DisplayName(inst);
 
         static bool IsNoteInsert(IInstrument inst) =>
             SongModel.Manifest(inst?.MachineDLL) is { NoteIn: true, NoteOut: true };
@@ -112,8 +106,8 @@ namespace ReBuzz.Studio.Views.Device
             return result;
         }
 
-        /// <summary>Inserts <paramref name="inst"/> at <paramref name="slotIndex"/> in one undo step and selects it.</summary>
-        public static bool Insert(ReBuzzCore core, ChainInfo info, int slotIndex, ChainAddKind kind, IInstrument inst, out IMachine created, out string error)
+        /// <summary>Inserts <paramref name="inst"/> at <paramref name="slotIndex"/> in one undo step (with optional preset, #373) and selects it.</summary>
+        public static bool Insert(ReBuzzCore core, ChainInfo info, int slotIndex, ChainAddKind kind, IInstrument inst, out IMachine created, out string error, string presetName = null)
         {
             created = null;
             error = null;
@@ -135,6 +129,13 @@ namespace ReBuzz.Studio.Views.Device
                         created = InsertNoteEffect(core, song, info, slotIndex, inst, out error);
                     else
                         created = InsertAudioEffect(core, song, info, slotIndex, inst, out error);
+
+                    if (error == null && created != null && !string.IsNullOrEmpty(presetName))
+                    {
+                        var preset = created.GetPreset(presetName);
+                        if (preset != null)
+                            ReBuzz.Studio.Parameters.ParameterEdits.ApplyPreset(core, created, preset);
+                    }
                 }
             }
             catch (Exception ex)

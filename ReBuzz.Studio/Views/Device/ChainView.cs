@@ -499,6 +499,8 @@ namespace ReBuzz.Studio.Views.Device
         public void Show(IMachine selected)
         {
             selectedMachine = selected;
+            // #373: keep the "+" anchor button attached while Pick in Place is open and auditioning devices.
+            if (ActivePickInPlace?.IsOpen == true) return;
             var next = ChainModel.Of(core, selected);
             trackName.Text = next.TrackName;
             colorDot.Background = next.ColorMachine != null
@@ -570,10 +572,17 @@ namespace ReBuzz.Studio.Views.Device
         }
 
         internal ChainAddFlyout ActiveAddFlyout { get; private set; }
+        internal PickInPlacePopup ActivePickInPlace { get; private set; }
 
         void OpenAddFlyout(Button anchor, int slotIndex, ChainAddKind kind)
         {
-            ActiveAddFlyout = ChainAdd.Open(anchor, core, info, slotIndex, kind);
+            ActivePickInPlace = PickInPlace.Open(anchor, core, info, slotIndex, kind, () =>
+            {
+                ActivePickInPlace = null;
+                if (attached && selection.Machine is { } m)
+                    Show(m);
+            });
+            ActiveAddFlyout = ActivePickInPlace.AsChainAddFlyout();
         }
 
         Control BuildRoutingCard()

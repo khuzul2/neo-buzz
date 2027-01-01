@@ -30,14 +30,15 @@ namespace ReBuzz.Studio.Views.Browser
         internal const string OpenKey = "BrowserOpen";
         internal const string WidthKey = "BrowserWidth";
 
-        public const double DefaultWidth = 400;
+        public const double DefaultWidth = 320;
         public const double MinPanelWidth = 180;
         public const double MaxPanelWidth = 640;
 
-        /// <summary>BR1: under this width the sources are a dropdown above the results (one column).</summary>
+        /// <summary>BR1: kept for callers; the doors layout is always one column (#373).</summary>
         public const double NarrowWidth = 380;
         internal const string SourceKey = "BrowserSource", TreeKey = "BrowserTree";
-        public const double RailWidth = 28;
+        /// <summary>#373: no rail when closed; the top bar has a browser switch already.</summary>
+        public const double RailWidth = 0;
 
         readonly ReBuzzCore core;
         readonly IRegistryEx registry;
@@ -53,24 +54,22 @@ namespace ReBuzz.Studio.Views.Browser
         readonly MachineBrowserModel model;
         readonly FilterBar filter = new FilterBar { Margin = new Thickness(8, 0, 8, 6) };
         string lastStamp;
-        readonly ListBox sourcesList = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0), Margin = new Thickness(0, 0, 0, 4) };
-        readonly ComboBox sourcesBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8, 0, 8, 6) };
-        readonly Border sourcesColumn;
+        readonly BrowserDoors doors;
+        readonly ListBox sourcesList = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0), Margin = new Thickness(0, 0, 0, 4), IsVisible = false };
+        readonly ComboBox sourcesBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8, 0, 8, 6), IsVisible = false };
         readonly ToggleButton treeToggle;
         readonly DockPanel searchRow;
         readonly DockPanel indexRow;
-        readonly Button addPlace;
         readonly TextBlock indexText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(8, 0, 8, 2), TextTrimming = TextTrimming.CharacterEllipsis };
         readonly Border swapBanner;
         readonly TextBlock swapText = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
-        readonly Grid body;
         readonly PreviewStrip strip;
         readonly Dictionary<string, BrowserItem> itemsByTag = new();
         readonly HashSet<string> folded = new();
-        string source = BrowserSource.All;
-        bool treeMode = true, oneColumn;
+        string source = BrowserDoors.DefaultSource;
+        bool treeMode = true;
 
-        bool open, updating, disposed;
+        bool open, hasSavedOpen, updating, disposed;
         double width;
         string lastRows, lastClip;
 
@@ -81,7 +80,9 @@ namespace ReBuzz.Studio.Views.Browser
             this.openClip = openClip;
             selection = StudioSelection.For(core);
             model = MachineBrowserModel.For(core, registry);
-            open = Read(OpenKey, false);
+            // #373: open on a first start when no BrowserOpen setting is saved and the window has room; a saved setting is kept.
+            hasSavedOpen = HasKey(OpenKey);
+            open = Read(OpenKey, true);
             width = Math.Clamp(Read(WidthKey, DefaultWidth), MinPanelWidth, MaxPanelWidth);
 
             Background = StudioTokens.SurfacePanelBrush;
@@ -118,7 +119,7 @@ namespace ReBuzz.Studio.Views.Browser
             };
 
             treeMode = Read(TreeKey, true);
-            source = Read(SourceKey, BrowserSource.All);
+            source = Read(SourceKey, BrowserDoors.DefaultSource);
             model.StartIndexing();
             model.Library.ProgressChanged += OnIndexProgress;
             model.SwapChanged += OnSwapChanged;
@@ -127,7 +128,6 @@ namespace ReBuzz.Studio.Views.Browser
             AutomationProperties.SetName(treeToggle, "Show results as a tree");
             ToolTip.SetTip(treeToggle, "Results as a tree (grouped) or a list");
             treeToggle.IsCheckedChanged += (s, e) => { treeMode = treeToggle.IsChecked == true; Write(TreeKey, treeMode); Rebuild(force: true); };
-            addPlace = IconButton("＋", "Add a folder to Places: its samples are indexed and searchable", "Add a place", () => _ = PickPlace());
             // UX23 (A-052): the list-mode button sits in the search row, not alone on a row of its own; the row under the filter is only the indexing line, shown while there is one.
             DockPanel.SetDock(treeToggle, Dock.Right);
             treeToggle.Margin = new Thickness(4, 0, 0, 0);
@@ -135,6 +135,11 @@ namespace ReBuzz.Studio.Views.Browser
             searchRow.Children.Add(treeToggle);
             searchRow.Children.Add(search);
             DockPanel.SetDock(searchRow, Dock.Top);
+
+            doors = new BrowserDoors(SelectSource, () => _ = PickPlace());
+            doors.TagChanged += () => Rebuild(force: true);
+            DockPanel.SetDock(doors, Dock.Top);
+
             var toolbar = new DockPanel { Margin = new Thickness(0, 0, 0, 2), LastChildFill = true, IsVisible = false };
             indexRow = toolbar;
             toolbar.Children.Add(indexText);
@@ -153,39 +158,22 @@ namespace ReBuzz.Studio.Views.Browser
             AutomationProperties.SetName(sourcesList, "Sources");
             sourcesBox.SelectionChanged += OnSourcePicked;
             AutomationProperties.SetName(sourcesBox, "Source");
-            var sourcesHead = new DockPanel { Margin = new Thickness(8, 0, 4, 2), LastChildFill = true };
-            DockPanel.SetDock(addPlace, Dock.Right);
-            sourcesHead.Children.Add(addPlace);
-            sourcesHead.Children.Add(new TextBlock { Text = "Sources", FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center });
-            DockPanel.SetDock(sourcesHead, Dock.Top);
-            sourcesColumn = new Border { Width = 132, BorderBrush = StudioTokens.SurfaceBorderBrush, BorderThickness = new Thickness(0, 0, 1, 0), Child = new DockPanel { Children = { sourcesHead, sourcesList } } };
-
-            var results = new DockPanel { LastChildFill = true };
-            results.Children.Add(swapBanner);
-            DockPanel.SetDock(filter, Dock.Top);
-            results.Children.Add(filter);
-            results.Children.Add(toolbar);
-            results.Children.Add(list);
-            body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-            Grid.SetColumn(sourcesColumn, 0);
-            Grid.SetColumn(results, 1);
-            body.Children.Add(sourcesColumn);
-            body.Children.Add(results);
 
             full = new DockPanel { LastChildFill = true };
             full.Children.Add(header);
             full.Children.Add(searchRow);
-            DockPanel.SetDock(sourcesBox, Dock.Top);
-            full.Children.Add(sourcesBox);
+            full.Children.Add(doors);
+            full.Children.Add(swapBanner);
+            DockPanel.SetDock(filter, Dock.Top);
+            full.Children.Add(filter);
+            full.Children.Add(toolbar);
             full.Children.Add(strip);
-            full.Children.Add(body);
+            full.Children.Add(list);
             AddHandler(KeyDownEvent, (s, e) => { if (e.Key == Key.Escape && model.SwapTarget != null) { model.EndSwap(); e.Handled = true; } });
             FillSources();
 
             railButton = IconButton("›", "Show the browser (" + Shell.Commands.StudioKeymap.Get("view.browser").KeyLabel() + ")", "Show browser", Open);
-            railButton.Margin = new Thickness(2, 8, 2, 0);
-            railButton.VerticalAlignment = VerticalAlignment.Top;
-            rail = new Border { Child = railButton };
+            rail = new Border { Child = railButton, IsVisible = false };
 
             grip = new Border { Width = 5, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.SizeWestEast), HorizontalAlignment = HorizontalAlignment.Right };
             AutomationProperties.SetName(grip, "Resize browser");
@@ -238,15 +226,16 @@ namespace ReBuzz.Studio.Views.Browser
 
         double fit = double.PositiveInfinity;
 
-        /// <summary>Open and squeezed into the rail by a narrow window.</summary>
-        public bool IsSqueezed => open && fit < MinPanelWidth;
+        /// <summary>Open and squeezed to 0 by a narrow window (#373: without a saved setting, needs room for DefaultWidth).</summary>
+        public bool IsSqueezed => open && fit < (hasSavedOpen ? MinPanelWidth : DefaultWidth);
 
-        /// <summary>The width it takes now.</summary>
-        public double EffectiveWidth => open && !IsSqueezed ? Math.Min(width, fit) : RailWidth;
+        /// <summary>The width it takes now: 0 when closed or squeezed (#373).</summary>
+        public double EffectiveWidth => open && !IsSqueezed ? Math.Min(width, fit) : 0;
 
         internal TextBox Search => search;
         internal ListBox List => list;
         internal FilterBar Filter => filter;
+        internal BrowserDoors Doors => doors;
         internal MachineBrowserModel Model => model;
         internal Button CollapseButton => collapseButton;
         internal Button RailButton => railButton;
@@ -258,8 +247,8 @@ namespace ReBuzz.Studio.Views.Browser
         internal Border SwapBanner => swapBanner;
         internal string IndexText => indexText.Text ?? "";
 
-        /// <summary>The panel shows one column: the sources are a dropdown (under <see cref="NarrowWidth"/>).</summary>
-        internal bool IsOneColumn => oneColumn;
+        /// <summary>The panel shows one column (always true with the six-doors layout, #373).</summary>
+        internal bool IsOneColumn => true;
 
         /// <summary>The source whose results show (<see cref="BrowserSource.All"/> by default).</summary>
         internal string CurrentSource => source;
@@ -288,6 +277,7 @@ namespace ReBuzz.Studio.Views.Browser
 
         void SetOpen(bool value)
         {
+            hasSavedOpen = true;
             if (open == value) return;
             open = value;
             if (open) { model.ForgetGearSamples(); lastStamp = null; }
@@ -300,17 +290,17 @@ namespace ReBuzz.Studio.Views.Browser
         {
             bool shown = open && !IsSqueezed;
             full.IsVisible = shown;
-            rail.IsVisible = !shown;
+            rail.IsVisible = false;
             grip.IsVisible = shown;
+            BorderThickness = shown ? new Thickness(0, 0, 1, 0) : default;
             Width = EffectiveWidth;
-            bool narrow = EffectiveWidth < NarrowWidth;
-            if (narrow != oneColumn || sourcesColumn.IsVisible == narrow)
-            {
-                oneColumn = narrow;
-                sourcesColumn.IsVisible = !narrow;
-                sourcesBox.IsVisible = narrow;
-            }
             if (notify) Changed?.Invoke();
+        }
+
+        bool HasKey(string key)
+        {
+            try { return registry?.ReadDictionary(RegistrySection)?.ContainsKey(key) == true; }
+            catch { return false; }
         }
 
         T Read<T>(string key, T def)
@@ -363,10 +353,12 @@ namespace ReBuzz.Studio.Views.Browser
                 }
                 sourcesList.ItemsSource = rows;
                 sourcesBox.ItemsSource = sources.Select(x => (x.Section.Length > 0 ? x.Section + ": " : "") + x.Title).ToList();
-                if (!sources.Any(x => x.Id == source)) source = BrowserSource.All;
+                if (!sources.Any(x => x.Id == source)) source = BrowserDoors.DefaultSource;
                 var current = rows.FirstOrDefault(r => r.Tag as string == "src:" + source);
                 sourcesList.SelectedItem = current;
                 sourcesBox.SelectedIndex = Math.Max(0, sources.FindIndex(x => x.Id == source));
+                doors.PopulateMorePlaces(sources, SelectSource, path => model.Library.RemovePlace(path));
+                doors.SetActiveSource(source, sources);
                 filter.IsVisible = source == BrowserSource.All;
             }
             finally { fillingSources = false; }
@@ -387,13 +379,15 @@ namespace ReBuzz.Studio.Views.Browser
             if (id == source) return;
             source = id;
             Write(SourceKey, id);
+            var sources = model.Sources();
             fillingSources = true;
             try
             {
                 sourcesList.SelectedItem = sourcesList.Items.OfType<ListBoxItem>().FirstOrDefault(r => r.Tag as string == "src:" + id);
-                sourcesBox.SelectedIndex = Math.Max(0, model.Sources().FindIndex(x => x.Id == id));
+                sourcesBox.SelectedIndex = Math.Max(0, sources.FindIndex(x => x.Id == id));
             }
             finally { fillingSources = false; }
+            doors.SetActiveSource(id, sources);
             filter.IsVisible = id == BrowserSource.All;
             Rebuild(force: true);
         }
@@ -469,7 +463,7 @@ namespace ReBuzz.Studio.Views.Browser
 
         /// <summary>Everything the rows depend on that costs nothing to read; the favourites, tags and places raise the model's event as well.</summary>
         string InputKey() =>
-            string.Join("\n", source, search.Text ?? "", treeMode, string.Join(",", folded), filter.Category ?? "", filter.FavouritesOnly,
+            string.Join("\n", source, search.Text ?? "", treeMode, string.Join(",", folded), doors.ActiveTag?.Label ?? "", filter.Category ?? "", filter.FavouritesOnly,
                 selection.Machine?.Name ?? "", selection.Clip?.Name ?? "", model.SongSignature(), PresetStore.Version, string.Join("|", model.Library.RecentFiles), model.Library.Index.Count);
 
         void Rebuild(bool force)
@@ -493,6 +487,7 @@ namespace ReBuzz.Studio.Views.Browser
             itemsByTag.Clear();
             if (allView)
             {
+                doors.SetTags(Array.Empty<BrowserTagChip>());
                 var clips = machine == null ? new List<IClip>() : machine.Clips.Where(p => Matches(p.Name, query) || Matches(machine.Name, query)).ToList();
                 if (machine != null)
                 {
@@ -521,10 +516,12 @@ namespace ReBuzz.Studio.Views.Browser
             }
             else
             {
-                var items = model.ItemsOf(source);
+                var allItems = model.ItemsOf(source);
+                doors.SetTags(BrowserTags.ForItems(allItems, source));
+                var items = doors.ActiveTag is { } chip ? allItems.Where(chip.Matches).ToList() : allItems;
                 bool grouped = treeMode && items.Any(i => i.Group.Length > 0);
                 if (items.Count == 0)
-                    rows.Add(new MachineBrowserModel.Row("none:", EmptyText(source), null, true));
+                    rows.Add(new MachineBrowserModel.Row("none:", doors.ActiveTag != null ? "Nothing matches this tag: click it again to clear" : EmptyText(source), null, true));
                 IEnumerable<IGrouping<string, BrowserItem>> groups = items.Count == 0 ? Enumerable.Empty<IGrouping<string, BrowserItem>>() : grouped ? items.GroupBy(i => i.Group) : items.GroupBy(i => "");
                 int shown = 0;
                 foreach (var g in groups)
@@ -543,7 +540,7 @@ namespace ReBuzz.Studio.Views.Browser
             foreach (var r in others) if (r.Item != null) itemsByTag[r.Tag] = r.Item;
             string tags = string.Join("\n", rows.Select(r => r.Tag).Concat(others.Select(r => r.Tag)));
             string shownClip = clip?.Name ?? "";
-            string stamp = source + "|" + treeMode + "|" + string.Join(",", folded) + "\n" + tags + "\n" + string.Join(",", model.Favourites) + "|" + string.Join(",", model.Collections.All()) + "|" + string.Join(",", model.Collections.All().Select(model.Collections.Colour));
+            string stamp = source + "|" + treeMode + "|" + (doors.ActiveTag?.Label ?? "") + "|" + string.Join(",", folded) + "\n" + tags + "\n" + string.Join(",", model.Favourites) + "|" + string.Join(",", model.Collections.All()) + "|" + string.Join(",", model.Collections.All().Select(model.Collections.Colour));
             if (stamp == lastStamp && shownClip == lastClip && !force) return;
             bool sameRows = stamp == lastStamp;
             lastRows = tags;
@@ -599,13 +596,18 @@ namespace ReBuzz.Studio.Views.Browser
 
         static ListBoxItem ClipRow(MachineBrowserModel.Row r, IClip p)
         {
+            var tile = BrowserIcons.ClipTile();
+            DockPanel.SetDock(tile, Dock.Left);
+            var stack = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+            stack.Children.Add(new TextBlock { Text = p.Name, FontSize = StudioTokens.FontBody, FontWeight = FontWeight.Medium, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis });
+            stack.Children.Add(new TextBlock { Text = p.Length + " rows", FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis });
             var item = new ListBoxItem
             {
-                Content = new TextBlock { Text = r.Text, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis },
+                Content = new DockPanel { LastChildFill = true, Children = { tile, stack } },
                 Tag = r.Tag,
                 DataContext = p,
-                MinHeight = 24,
-                Padding = new Thickness(20, 2, 8, 2),
+                MinHeight = 40,
+                Padding = new Thickness(8, 4, 8, 4),
             };
             AutomationProperties.SetName(item, r.Text);
             BrowserDragSource.Attach(item, () => new BrowserDragData(BrowserKind.Clip, p.Machine.Name + "/" + p.Name, null, p.Name));

@@ -73,7 +73,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(model.Search("polysynth").First().Name, Is.EqualTo("Neo Poly"));
             var row = BrowserRows.Item(new MachineBrowserModel.Row("gear:Neo Poly", "Neo Poly", poly, false), model, detail: true);
             var text = string.Join(" | ", row.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text));
-            Assert.That(text, Does.Contain("Neo").And.Contain("subtractive").And.Contain("polysynth"), "a result shows the tags and use_for: " + text);
+            Assert.That(text, Does.Contain("Neo Poly").And.Contain("polysynth"), "a result shows the name and shortened use_for (#373): " + text);
         }
 
         [AvaloniaTest]
@@ -132,6 +132,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Assert.That(window.Browser.Model, Is.SameAs(view.Model), "one model, so one set of recents and favourites");
                 window.Browser.Open();
+                window.Browser.SelectSource(BrowserSource.All);
                 Settle();
                 window.Browser.Filter.Category = "Drums";
                 Settle();
@@ -236,6 +237,7 @@ namespace ReBuzz.Studio.Tests
                 var buttons = view.Starters.GetLogicalDescendants().OfType<Button>().Select(b => (string)b.Content!).ToList();
                 Assert.That(buttons, Is.EqualTo(new[] { "Neo Poly", "Neo Drums", "Neo Wave" }));
                 window.Browser.Open();
+                window.Browser.SelectSource(BrowserSource.All);
                 Settle();
                 Assert.That(window.Browser.Rows, Does.Contain("#Start here").And.Contain("gear:Neo Poly"), "the browser's empty state too");
                 window.Browser.Close();

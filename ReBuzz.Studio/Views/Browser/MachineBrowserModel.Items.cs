@@ -106,8 +106,8 @@ namespace ReBuzz.Studio.Views.Browser
         // ------------------------------------------------------------------ items of each kind
 
         public static BrowserItem MachineItem(MachineEntry e) =>
-            new(e.IsPlugin ? BrowserKind.Plugin : BrowserKind.Machine, e.Name, e.Name, e.IsPlugin ? (e.Vendor.Length > 0 ? e.Vendor : "Other vendors") : (e.Category.Length > 0 ? e.Category : Other),
-                e.TagLine, "gear:" + e.Name, Machine: e);
+            new(e.IsPlugin ? BrowserKind.Plugin : BrowserKind.Machine, e.Name, e.DisplayName, e.IsPlugin ? (e.Vendor.Length > 0 ? e.Vendor : "Other vendors") : (e.Category.Length > 0 ? e.Category : Other),
+                e.IsPlugin ? e.Vendor : e.TagLine, "gear:" + e.Name, Machine: e);
 
         public IEnumerable<BrowserItem> MachineItems() => Entries.Where(e => !e.IsPlugin).Select(MachineItem);
 
@@ -115,14 +115,26 @@ namespace ReBuzz.Studio.Views.Browser
 
         bool IsNeoAudio(MachineEntry e) => e.Name is "Neo Audio" or "Session Clip Player";
 
-        /// <summary>The items of a category source (Instruments, Drums, Audio Effects, MIDI and Control, Neo Audio).</summary>
+        /// <summary>The items of a category source (Instruments, Drums, Effects, Note Tools, Neo Audio); includes plug-ins by kind (#373).</summary>
         IEnumerable<BrowserItem> OfCategory(string id)
         {
-            foreach (var e in Entries.Where(x => !x.IsPlugin))
+            foreach (var e in Entries)
             {
                 var type = e.Gear.Instrument.Type;
+                if (e.IsPlugin)
+                {
+                    bool pluginOk = id switch
+                    {
+                        "cat:instruments" => type == InstrumentType.Generator,
+                        "cat:effects" => type == InstrumentType.Effect,
+                        _ => false,
+                    };
+                    if (pluginOk) yield return MachineItem(e);
+                    continue;
+                }
                 bool drums = e.Category == "Drums";
-                bool control = type == InstrumentType.Control || e.Category == "Control";
+                bool noteInsert = ReBuzz.Agent.SongModel.Manifest(e.Gear.Instrument.MachineDLL) is { NoteIn: true, NoteOut: true };
+                bool control = noteInsert || type == InstrumentType.Control || e.Category == "Control";
                 bool ok = id switch
                 {
                     "cat:drums" => drums,
