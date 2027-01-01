@@ -559,7 +559,7 @@ namespace ReBuzz.Studio.Tests
                 // An outside change shows on the card; the meter follows the level of the track's wire.
                 bass.IsMuted = true;
                 Settle();
-                Assert.That(card.MuteButton.Foreground, Is.SameAs(StudioTokens.TextPrimaryBrush), "lit while muted");
+                Assert.That(card.MuteButton.Foreground, Is.SameAs(StudioTokens.SelectionTextBrush), "lit while muted");
                 bass.IsMuted = false;
                 Settle();
                 Assert.That(card.Meter.Level, Is.EqualTo(0));
