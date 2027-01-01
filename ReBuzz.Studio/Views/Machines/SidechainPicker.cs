@@ -58,6 +58,13 @@ namespace ReBuzz.Studio.Views.Machines
             DetachedFromVisualTree += (s, e) => timer.Stop();
         }
 
+        /// <summary>For a narrow bar: a shorter name and no meter.</summary>
+        public bool Compact
+        {
+            get => text != null && !track.IsVisible;
+            set { if (text == null) return; track.IsVisible = !value; text.MaxWidth = value ? 110 : 210; }
+        }
+
         public Button Button => button;
         public string Text => text?.Text ?? "";
         public ContextMenu LastMenu { get; private set; }

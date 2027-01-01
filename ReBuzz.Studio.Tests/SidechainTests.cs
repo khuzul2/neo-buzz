@@ -122,6 +122,35 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void TheDevicePageKeepsTheSourceInItsBar()
+        {
+            var (window, _) = OpenEmpty();
+            try
+            {
+                var (_, drive, _, comp) = Scene();
+                SidechainRouting.Set(Core, comp, drive);
+                foreach (double width in new[] { 1200.0, 640.0 })
+                {
+                    var page = new Views.Device.DevicePage(comp, false);
+                    var host = new Avalonia.Controls.Window { Width = width, Height = 280, Content = page };
+                    host.Show();
+                    try
+                    {
+                        Settle();
+                        Studio.Screenshot(host, "sidechain-page-" + width);
+                        double At(Avalonia.Visual v) => Avalonia.VisualExtensions.TranslatePoint(v, new Avalonia.Point(0, v.Bounds.Height / 2), host)!.Value.Y;
+                        Assert.That(page.Sidechain.IsEffectivelyVisible, Is.True);
+                        Assert.That(page.Sidechain.Text, Does.StartWith("Sidechain: Kick"));
+                        Assert.That(At(page.Sidechain), Is.EqualTo(At(page.EditorButton)).Within(3), width + ": on the bar's first row");
+                        Assert.That(page.Sidechain.Compact, Is.EqualTo(width < 1000), width + ": shorter in a narrow panel");
+                    }
+                    finally { host.Close(); }
+                }
+            }
+            finally { Close(window); }
+        }
+
+        [AvaloniaTest]
         public void TheDevicePanelShowsTheSourceInBothThemes()
         {
             var (window, _) = OpenEmpty();

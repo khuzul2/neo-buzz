@@ -182,15 +182,10 @@ namespace ReBuzz.Studio.Platform
         /// window is smaller than it (above the keyboard, where the machine has one).</param>
         static Window Make(IMachine machine, string title, Control content, Action closed, bool scroll, bool fixedSize = false)
         {
-            if (Views.Machines.SidechainRouting.Has(machine) && machine.Graph?.Buzz is ReBuzzCore core)
+            if (content is not Views.Device.DevicePage && Views.Machines.SidechainRouting.Has(machine) && machine.Graph?.Buzz is ReBuzzCore core)
             {
-                // #376: the editor's window has the sidechain's source menu too.
-                var picker = new Views.Machines.SidechainPicker(core, machine, poll: true) { Margin = new Thickness(12, 8, 12, 2) };
-                var panel = new DockPanel { LastChildFill = true };
-                DockPanel.SetDock(picker, Dock.Top);
-                panel.Children.Add(picker);
-                panel.Children.Add(content);
-                content = panel;
+                // #376: the editor's window has the sidechain's source menu too (the device page has its own).
+                content = new Views.Machines.SidechainFrame(core, machine, content);
             }
             var window = new Window
             {
@@ -210,7 +205,11 @@ namespace ReBuzz.Studio.Platform
         }
 
         /// <summary>A machine window's own content (its GUI, parameter window or editor), without the keyboard under it or the scroll viewer around it.</summary>
-        public static Control ContentOf(Window window) => NeoBuzz.Editor.MachineKeyboardFrame.ContentOf(window?.Content) as Control;
+        public static Control ContentOf(Window window)
+        {
+            var content = NeoBuzz.Editor.MachineKeyboardFrame.ContentOf(window?.Content) as Control;
+            return content is Views.Machines.SidechainFrame f ? f.Editor : content;
+        }
 
         /// <summary>The keyboard under a machine window's content, or null (for tests).</summary>
         public static NeoBuzz.Editor.MachineKeyboard KeyboardOf(Window window) => NeoBuzz.Editor.MachineKeyboardFrame.Of(window?.Content);

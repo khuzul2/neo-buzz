@@ -98,7 +98,8 @@ namespace ReBuzz.Studio.Views.Device
             tracksButton = Tab("Tracks", "Add a voice track or delete the last one");
             tracksButton.Click += (s, e) => DeviceMenus.Tracks(machine, () => view.Refresh()).Open(tracksButton);
 
-            var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { editorButton, browseParametersButton } };
+            sidechain = new Views.Machines.SidechainPicker(machine.Graph?.Buzz as ReBuzzCore, machine, poll: true) { Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { editorButton, browseParametersButton, sidechain } };
             var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { commandsButton, tracksButton, keysButton, presetsButton, floatButton } };
             bar = new Grid { Margin = new Thickness(8, 0, 8, 0), ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,*,Auto,Auto"), RowDefinitions = new RowDefinitions("32,Auto") };
             title.MaxWidth = 240;
@@ -117,9 +118,6 @@ namespace ReBuzz.Studio.Views.Device
             var root = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(bar, Dock.Top);
             root.Children.Add(bar);
-            sidechain = new Views.Machines.SidechainPicker(machine.Graph?.Buzz as ReBuzzCore, machine, poll: true) { Margin = new Thickness(12, 2, 8, 4) };
-            DockPanel.SetDock(sidechain, Dock.Top);
-            root.Children.Add(sidechain);
             root.Children.Add(body);
             Content = root;
 
@@ -181,6 +179,7 @@ namespace ReBuzz.Studio.Views.Device
                 double minSearchW = (view.Search.MinWidth > 0 ? view.Search.MinWidth : 140) + 20 + (ModulationBoard.Of(machine) != null ? 222 : 0);
 
                 barParts.Title.MaxWidth = 240;
+                sidechain.Compact = width < NarrowBar;
                 if (canMeasure)
                 {
                     if (chainButton.IsVisible)
@@ -201,6 +200,15 @@ namespace ReBuzz.Studio.Views.Device
 
                 if (wrap)
                 {
+                    if (!sidechain.Compact)
+                    {
+                        sidechain.Compact = true;
+                        if (canMeasure)
+                        {
+                            barParts.Tabs.Measure(new Size(double.PositiveInfinity, 32));
+                            tabsW = barParts.Tabs.DesiredSize.Width;
+                        }
+                    }
                     bool compactRow0 = width < NarrowBar || (canMeasure && chainW + 64 + tabsW + rightW + 12 > width);
                     if (compactRow0 && hasTracks)
                     {
