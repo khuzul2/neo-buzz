@@ -552,6 +552,18 @@ namespace ReBuzz.Studio.Views.Device
                 MinHeight = 40,
             };
             AutomationProperties.SetName(row, item.DisplayName);
+            // The selected row is filled with the accent: its texts take the color meant for that, or the Light theme's dark text could not be read.
+            void Paint()
+            {
+                bool on = row.IsSelected;
+                for (int i = 0; i < stack.Children.Count; i++)
+                    ((TextBlock)stack.Children[i]).Foreground = on ? StudioTokens.SelectionTextBrush : i == 0 ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+                status.Foreground = on ? StudioTokens.SelectionTextBrush : StudioTokens.TextSecondaryBrush;
+                star.Foreground = on ? StudioTokens.SelectionTextBrush : IsFavorite(item) ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
+            }
+            row.PropertyChanged += (s, e) => { if (e.Property == ListBoxItem.IsSelectedProperty) Paint(); };
+            star.Click += (s, a) => Paint();
+            Paint();
             return row;
         }
 
@@ -560,13 +572,11 @@ namespace ReBuzz.Studio.Views.Device
             if (ReferenceEquals(item, triedItem) && triedMachine != null)
             {
                 status.Text = "playing now";
-                status.Foreground = StudioTokens.AccentBrush;
                 status.IsVisible = true;
             }
             else if (item.IsPlugin)
             {
                 status.Text = "Add to hear it";
-                status.Foreground = StudioTokens.TextSecondaryBrush;
                 status.IsVisible = true;
             }
             else

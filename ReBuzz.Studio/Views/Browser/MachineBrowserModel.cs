@@ -117,7 +117,8 @@ namespace ReBuzz.Studio.Views.Browser
                     list.Add(plug ? new MachineEntry(g, PlugIns, new[] { "plug-in" }, "", vendor)
                                   : new MachineEntry(g, e?.Category ?? "", e?.Tags ?? Array.Empty<string>(), e?.UseFor ?? "", BrandOf(g, dll)));
                 }
-            return list.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            // #373: the teaching machines come after the ones for making music, so they don't fill the first screen of Instruments.
+            return list.OrderBy(m => m.Name.StartsWith("Neo Learn", StringComparison.Ordinal)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         static readonly string[] Brands = { "Neo" };

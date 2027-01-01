@@ -649,6 +649,48 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
+        /// <summary>The same in the device chain (#374), where Map mode mostly works: a device scrolled half out keeps its outlines inside the panel.</summary>
+        [AvaloniaTest]
+        public void OutlinesInAScrolledDeviceChainStayInsideIt()
+        {
+            using var st = new Stage();
+            st.Window.Width = 700;
+            st.Window.Height = 900;
+            var dock = (ReBuzz.Studio.Views.Device.DeviceDock)st.Window.Detail.DevicePage;
+            dock.OnePage = false;
+            foreach (var name in new[] { "Neo Delay", "Neo Verb" })
+            {
+                var info = ChainModel.Of(Core, st.Lead);
+                var inst = ChainAdd.Candidates(Core, ChainAddKind.AudioEffect).First(c => c.Instrument.MachineDLL.Name == name).Instrument;
+                Assert.That(ChainAdd.Insert(Core, info, info.Machines.Count, ChainAddKind.AudioEffect, inst, out _, out var error), Is.True, error);
+            }
+            st.Select(st.Lead);
+            st.Window.Detail.ShowDevice();
+            Settle();
+            st.Window.ToggleMapMode();
+            Settle();
+            st.Window.UpdateLayout();
+            var scroller = dock.Chain.Scroller;
+            Assert.That(ScrollTheChainHalfACard(scroller), Is.True, "the chain scrolls");
+            st.Rescan();
+            var view = new Rect(scroller.TranslatePoint(default, st.Layer)!.Value, new Size(scroller.Viewport.Width, scroller.Viewport.Height)).Inflate(0.5);
+            var inChain = st.Layer.Spots.Where(sp => scroller.IsVisualAncestorOf(sp.Control)).ToList();
+            Assert.That(inChain, Is.Not.Empty);
+            foreach (var sp in inChain)
+                Assert.That(view.Contains(sp.Bounds.TopLeft) && view.Contains(sp.Bounds.BottomRight), Is.True, $"outline {sp.Bounds} of {sp.Target.Text} stays in the chain's view {view}");
+        }
+
+        /// <summary>Scrolls the device chain sideways by about half a device, or as far as it goes. False when it does not scroll.</summary>
+        internal static bool ScrollTheChainHalfACard(ScrollViewer scroller)
+        {
+            Settle();
+            double max = scroller.Extent.Width - scroller.Viewport.Width;
+            if (max <= 8) return false;
+            scroller.Offset = new Vector(System.Math.Min(max, 120), 0);
+            Settle();
+            return scroller.Offset.X > 0;
+        }
+
         internal static ReBuzz.Studio.Views.Device.DeviceView DeviceViewOf(MainWindow window) =>
             (window.Detail.DevicePage as ReBuzz.Studio.Views.Device.DeviceDock)?.Page?.Parameters;
 

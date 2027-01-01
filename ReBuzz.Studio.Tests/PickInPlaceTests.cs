@@ -94,7 +94,7 @@ namespace ReBuzz.Studio.Tests
             Core.SongCore.ActionStack.Clear();
             Core.Modified = false;
 
-            var dock = new DeviceDock(Core);
+            var dock = new DeviceDock(Core) { OnePage = false };      // the choice is saved: another test may have left it on one device
             var window = ShowDock(dock);
             try
             {
@@ -155,7 +155,7 @@ namespace ReBuzz.Studio.Tests
             var stepsBefore = Core.SongCore.ActionStack.Steps.Select(s => (s.Id, s.Done)).ToList();
             int currentStepBefore = Core.SongCore.ActionStack.CurrentStepId;
 
-            var dock = new DeviceDock(Core);
+            var dock = new DeviceDock(Core) { OnePage = false };      // the choice is saved: another test may have left it on one device
             var window = ShowDock(dock);
             try
             {
@@ -221,7 +221,7 @@ namespace ReBuzz.Studio.Tests
             Connect(delay, Master);
             Core.SongCore.ActionStack.Clear();
 
-            var dock = new DeviceDock(Core);
+            var dock = new DeviceDock(Core) { OnePage = false };      // the choice is saved: another test may have left it on one device
             var window = ShowDock(dock);
             try
             {
@@ -266,7 +266,7 @@ namespace ReBuzz.Studio.Tests
             Core.SongCore.ActionStack.Clear();
             Core.Modified = false;
 
-            var dock = new DeviceDock(Core);
+            var dock = new DeviceDock(Core) { OnePage = false };      // the choice is saved: another test may have left it on one device
             var window = ShowDock(dock);
             try
             {
@@ -311,7 +311,7 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 var lead = ArrangementViewTests.Rig.Machine("Lead");
-                var dock = new DeviceDock(Core);
+                var dock = new DeviceDock(Core) { OnePage = false };      // the choice is saved: another test may have left it on one device
                 var window = ShowDock(dock);
                 try
                 {
@@ -355,7 +355,7 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 var lead = ArrangementViewTests.Rig.Machine("Lead");
-                var dock = new DeviceDock(Core);
+                var dock = new DeviceDock(Core) { OnePage = false };      // the choice is saved: another test may have left it on one device
                 var window = ShowDock(dock);
                 try
                 {

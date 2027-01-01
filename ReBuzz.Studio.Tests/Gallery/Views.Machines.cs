@@ -303,7 +303,11 @@ namespace ReBuzz.Studio.Tests
                 var filter = Core.SongCore.MachinesList.First(m => m.Name == "Filter");
                 var mod = ModulationBoard.Of(lfo)!;
                 ReBuzz.Agent.ModulationEdits.Add(Core, mod, filter, filter.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == "Resonance"), 0, -35);
-                var (w, _) = MachineViewTests.OpenEmpty();
+                Dialogs.Responder = (m, c, b) => UserAnswer.No;
+                var w = new MainWindow(Studio.Host) { Width = 1440, Height = 900 };     // on this song: the LFO and the filter stay
+                w.Show();
+                w.ShowView("Machines");
+                Settle();
                 w.OpenMapList(midi: false, modulation: true, expandAddByName: true, preselect: mod);
                 Settle();
                 w.MapList?.Choose("LFO", "Filter", "Cutoff");

@@ -287,7 +287,18 @@ namespace ReBuzz.Studio.Views.Machines
             if (paints == null) Prepare();
             if (paints == null || !paints.TryGetValue(c.Source, out var from) || !from.Routed) return null;
             bool send = paints.TryGetValue(c.Destination, out var to) && paintModel.IsSend(from.Node, to.Node);
-            return (from.Colour, send);
+            return (LineColour(from.Colour), send);
+        }
+
+        readonly Dictionary<(uint, uint), Color> lineColours = new();
+
+        /// <summary>The track's color as a wire, kept so that a frame computes nothing (#373).</summary>
+        Color LineColour(Color colour)
+        {
+            var background = Shell.Design.StudioTokens.SurfaceView;
+            var key = (colour.ToUInt32(), background.ToUInt32());
+            if (!lineColours.TryGetValue(key, out var c)) lineColours[key] = c = Shell.Design.StudioTokens.LineOn(colour, background);
+            return c;
         }
 
         /// <summary>Whether this audio connection is a send wire (dashed, with a level pill at its middle) (#373).</summary>

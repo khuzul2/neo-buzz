@@ -196,6 +196,19 @@ namespace ReBuzz.Studio.Shell.Design
         public static Color TextOn(Color background) =>
             Contrast(background, Colors.White) >= Contrast(background, Colors.Black) ? Colors.White : Colors.Black;
 
+        /// <summary>A track's color for a thin line on a background: as it is where it reaches 2.5:1, else moved toward the text color until it does (pale tracks in the Light theme, #373).</summary>
+        public static Color LineOn(Color line, Color background)
+        {
+            var ink = TextOn(background);
+            var c = line;
+            for (int i = 1; i <= 10 && Contrast(c, background) < 2.5; i++)
+            {
+                double t = i / 10.0;
+                c = Color.FromRgb((byte)(line.R + (ink.R - line.R) * t), (byte)(line.G + (ink.G - line.G) * t), (byte)(line.B + (ink.B - line.B) * t));
+            }
+            return c;
+        }
+
         public static IBrush TextOnBrush(Color background) => TextOn(background) == Colors.White ? White : Black;
 
         // ---- colour distance (CIE76 ΔE in CIELAB, D65)

@@ -51,6 +51,27 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 Shot(window, "992-device-chain", "Detail > Device (#369): every device of the selected track side by side, each with its main controls, a + between them, the group and the returns it goes to at the end.", "Select a track; the bottom line's Device switch.");
             });
+            Try("998-pick-in-place", () =>
+            {
+                dock.OnePage = false;
+                ReBuzz.Studio.Views.StudioSelection.For(Core).SelectMachine(demo.Lead, window);
+                window.Detail.ShowDevice();
+                Settle();
+                dock.Chain.AddButtons[^1].BringIntoView();
+                Settle();
+                Click(window, Centre(dock.Chain.AddButtons[^1], window));
+                Settle();
+                var pick = dock.Chain.ActivePickInPlace;
+                try
+                {
+                    pick.ItemsList.SelectedIndex = 1;
+                    pick.FlushTryForTests();
+                    Settle();
+                    Shot(window, "998-pick-in-place", "Detail > Device (#373): + after the last device of Lead: what fits there by tag, the selected one already playing in the chain; Cancel takes it out again.",
+                        "Detail > Device, press + after the last device, move down one row");
+                }
+                finally { pick.Cancel(); Settle(); }
+            });
             Try("993-device-chain-modulator", () =>
             {
                 var lfo = ReBuzz.Studio.Views.Device.ChainModulation.Add(Core, ReBuzz.Studio.Views.Device.ChainModulation.Installed(Core).First(i => i.MachineDLL.Name == "Neo LFO"), demo.Lead);

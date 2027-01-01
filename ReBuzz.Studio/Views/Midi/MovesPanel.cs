@@ -570,7 +570,7 @@ namespace ReBuzz.Studio.Views.Midi
                     if (fresh?.ModInfo is not { } info) continue;
                     if (!row.Depth.IsKeyboardFocusWithin && row.Depth.Value != info.Depth) row.Depth.Value = info.Depth;
                     row.Polarity.IsChecked = info.Bipolar;
-                    row.Polarity.Content = info.Bipolar ? "Bi" : "Uni";
+                    row.Polarity.Content = info.Bipolar ? "Both Ways" : "One Way";
                 }
             }
             finally
@@ -723,14 +723,14 @@ namespace ReBuzz.Studio.Views.Midi
                 if (lastError != null) Refresh();
             };
 
-            var polarity = new ToggleButton { Content = info?.Bipolar == true ? "Bi" : "Uni", IsChecked = info?.Bipolar == true, Width = 42, Padding = new Thickness(4, 2) };
+            var polarity = new ToggleButton { Content = info?.Bipolar == true ? "Both Ways" : "One Way", IsChecked = info?.Bipolar == true, MinWidth = 76, HorizontalContentAlignment = HorizontalAlignment.Center, Padding = new Thickness(4, 2) };
             AutomationProperties.SetName(polarity, "Polarity of " + link.Source);
-            ToolTip.SetTip(polarity, "Uni: pushes up only. Bi: pushes up and down around the value.");
+            ToolTip.SetTip(polarity, "One Way: pushes from the value in one direction. Both Ways: pushes up and down around the value.");
             polarity.IsCheckedChanged += (s, e) =>
             {
                 if (updating) return;
                 bool bi = polarity.IsChecked == true;
-                polarity.Content = bi ? "Bi" : "Uni";
+                polarity.Content = bi ? "Both Ways" : "One Way";
                 lastError = MoveLinks.EditModulator(core, link, i => i.Bipolar = bi);
                 if (lastError != null) Refresh();
             };

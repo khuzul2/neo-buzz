@@ -917,3 +917,29 @@ The Arrangement's headers grow and it has an Automation mode, as the user chose 
 - **Saved with the song:** `Height` and `Row` elements in the Arrangement subsection, only when set. A song without them opens with the heights above.
 - **Limit:** a sound dropped on the Tempo or Markers row goes to the Master, so that needs one of them shown; the Master's device chain and the Machines view take it too.
 - **Tests:** `ArrangementViewTests`, `ArrangementRecordingTests`, `AutomationLaneTests`; gallery 995 to 997.
+
+### SU6: the simpler interface, step 6 (`ux/6-machines-and-browser`, #373)
+
+The Machines view has clear boxes and Tidy Up, and the browser six doors and pick in place, as the user chose (6A, 7A and 7B).
+
+- **Boxes** (`Views/Machines/MachineCanvas.cs`, `MachineIcons.cs`): 144 by 56 pt: an icon for the kind, the name, what it is, the level along the foot and ports that always show. The gestures are the ones from before.
+- **Wires** are curves in the track's color; a send is dashed and shows its level. A color too pale for the background is darkened until the line reaches 2.5:1 (`StudioTokens.LineOn`).
+- **Tidy Up** (`MachineTidy.cs`; the corner, the background's menu and View): lays the song out left to right once, one undo step. Nothing moves by itself.
+- **The bar over the canvas is gone:** Tidy Up and zoom sit in the corner; Tracks and Note Wires are in the background's menu and in View.
+- **Six doors** (`Views/Browser/BrowserDoors.cs`): Instruments, Drums, Effects, Note Tools, Samples, My Clips, with tags under them and the other places under More Places. A row has an icon, a name and one line on what it is. The teaching machines come after the others.
+- **Plug-ins** are listed in Instruments and Effects as "Neo Plug - [Plugin Name]" (`GearNames.DisplayName`). Favorites, collections and songs keep the key they had.
+- **Pick in place** (`Views/Device/PickInPlace.cs`): + in a device chain lists what fits there. A chosen machine or preset plays on the track after 250 ms, on an undo stack of its own: Cancel leaves the song and its undo list as they were, Add is one undo step. A plug-in is heard only once added, because loading one can take long.
+- **Tests:** `ClearMachinesTests`, `BrowserDoorsTests`, `PickInPlaceTests`, `MachineViewTests`; gallery 020 to 026, 035, 040, 640 to 643 and 998.
+
+### SU7: the simpler interface, step 7 (`ux/7-mapping`, #374)
+
+One panel says what moves a control, and one mode maps everything, as the user chose (8A and 8C).
+
+- **Ask the knob** (`Views/Midi/MovesPanel.cs`): a right-click, the Menu key or Shift+F10 on a control opens its value, everything that moves it (controllers, modulators, automation) with range or depth and a remove button, and buttons to add a controller, LFO, envelope, macro or automation. Reset, typing a value and the rest of the old menu are in it. Mixer and transport controls have the same panel for what can move them.
+- **One Map mode** (the Map button, `MapLayer.cs`, `MapList.cs`): outlines what can be mapped and lists every link of the song, MIDI and modulation, with filters, search, editing and removing. Click an outlined control, then move a controller or click a modulator.
+- **Add by Name** in the list makes a modulation from a source, a machine and a parameter, as the matrix did.
+- **Gone as windows:** MIDI Bindings and Modulation Matrix. Their View menu commands open the list with that filter. Controller setup stays in Preferences; the Controller Page opens from the list.
+- **Polarity** reads "One Way" or "Both Ways".
+- **One model** (`MoveLinks.cs`) reads and edits every kind of link; each change is one undo step.
+- **Limit:** a link's panel opened from the list for a control that is not on screen has no Reset or typed value, which need the control.
+- **Tests:** `MovesPanelTests`, `MapListTests`, `MidiMappingUiTests`; gallery 036, 494, 534.

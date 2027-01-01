@@ -571,6 +571,7 @@ namespace ReBuzz.Studio.Views.Device
             row.Children.Add(b);
         }
 
+        internal ScrollViewer Scroller => scroller;
         internal ChainAddFlyout ActiveAddFlyout { get; private set; }
         internal PickInPlacePopup ActivePickInPlace { get; private set; }
 

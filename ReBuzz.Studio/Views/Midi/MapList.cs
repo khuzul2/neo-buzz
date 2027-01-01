@@ -450,7 +450,7 @@ namespace ReBuzz.Studio.Views.Midi
                     {
                         if (!rv.LowOrDepth.IsKeyboardFocusWithin && rv.LowOrDepth.Value != mi.Depth) rv.LowOrDepth.Value = mi.Depth;
                         rv.Polarity.IsChecked = mi.Bipolar;
-                        rv.Polarity.Content = mi.Bipolar ? "Bi" : "Uni";
+                        rv.Polarity.Content = mi.Bipolar ? "Both Ways" : "One Way";
                     }
                 }
             }
@@ -567,9 +567,9 @@ namespace ReBuzz.Studio.Views.Midi
                 var depth = new StudioNumberField { Minimum = -100, Maximum = 100, Increment = 5, Value = mi.Depth, Width = 64, ShowSteppers = true };
                 AutomationProperties.SetName(depth, $"Depth of {link.Source} on {link.TargetText}");
                 ToolTip.SetTip(depth, "Modulation depth from −100% to 100%");
-                var pol = new ToggleButton { Content = mi.Bipolar ? "Bi" : "Uni", IsChecked = mi.Bipolar, Width = 42, Padding = new Thickness(4, 1), FontSize = StudioTokens.FontCaption };
+                var pol = new ToggleButton { Content = mi.Bipolar ? "Both Ways" : "One Way", IsChecked = mi.Bipolar, MinWidth = 76, HorizontalContentAlignment = HorizontalAlignment.Center, Padding = new Thickness(4, 1), FontSize = StudioTokens.FontCaption };
                 AutomationProperties.SetName(pol, $"Polarity of {link.Source} on {link.TargetText}");
-                ToolTip.SetTip(pol, "Uni: pushes up only. Bi: pushes up and down around the value.");
+                ToolTip.SetTip(pol, "One Way: pushes from the value in one direction. Both Ways: pushes up and down around the value.");
                 depth.ValueChanged += (s, e) =>
                 {
                     if (filling || e.NewValue is not decimal v) return;
@@ -580,7 +580,7 @@ namespace ReBuzz.Studio.Views.Midi
                 {
                     if (filling) return;
                     bool bi = pol.IsChecked == true;
-                    pol.Content = bi ? "Bi" : "Uni";
+                    pol.Content = bi ? "Both Ways" : "One Way";
                     string err = MoveLinks.EditModulator(core, link, info => info.Bipolar = bi);
                     if (err != null) Say(err);
                 };
