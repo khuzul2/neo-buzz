@@ -273,7 +273,7 @@ namespace ReBuzz.Studio.Tests
             var how = rig.Window.Transport.RecordButton.ContextMenu!;
             how.Open(rig.Window.Transport.RecordButton);
             Settle();
-            Assert.That(how.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header), Is.EqualTo(new[] { "Loop Recording: Each Pass a Take", "Overdub" }));
+            Assert.That(how.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header), Is.EqualTo(new[] { "Loop Recording: Each Pass a Take", "Overdub", "What Moves This…" }));
             Assert.That(how.Items.OfType<Avalonia.Controls.MenuItem>().First().IsChecked, Is.True, "each pass is a take unless it is turned off");
             how.Close();
             Core.Looping = true;

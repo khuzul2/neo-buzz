@@ -101,6 +101,7 @@ namespace ReBuzz.Studio.Tests
             Mapping.CancelListening();
             Mapping.Edit((c, s) => { c.Global.Clear(); c.Groups.Clear(); c.NoKeys.Clear(); s.Tracks.Clear(); s.Global = null; });
             Mapping.AutoArm = true;
+            MapMode.For(Core).Scope = MapScope.Track;      // the choice outlives a window
         }
 
         static void Send(MidiDevice d, int data)
@@ -240,6 +241,7 @@ namespace ReBuzz.Studio.Tests
         public void AControlMappedInThisTrackScopeFillsTheKnobsSlotAndShowsItsNumber()
         {
             using var st = new Stage();
+            st.Window.Width = 1700;      // the list beside Map mode takes 320: the third control stays in view also with the browser open
             Mapping.SetKnobGroup("Faders", Enumerable.Range(21, 8).Select(n => new MapSource("Faders", MapKind.ControlChange, 0, n)));
             var layer = st.Layer;
             st.Window.ToggleMapMode();
@@ -258,6 +260,23 @@ namespace ReBuzz.Studio.Tests
             st.Rescan();
             Assert.That(layer.Spots.First(s => s.Target.Equals(TargetOf(other))).Badge, Is.EqualTo("CC9"));
             Assert.That(Mapping.GlobalEntries.Count, Is.EqualTo(1));
+        }
+
+        [AvaloniaTest]
+        public void MapModeEnteredWithNoTrackIsGlobalOnlyThatTime()
+        {
+            using var st = new Stage();
+            var mode = st.Layer.Mode;
+            mode.Scope = MapScope.Track;
+            StudioSelection.For(Core).SelectMachine(null, st.Window);
+            Settle();
+            Assume.That(Mapping.SelectedTrackId, Is.Null);
+            mode.Enter();
+            Assert.That(mode.Scope, Is.EqualTo(MapScope.Global), "no track: nothing else is possible");
+            mode.Exit();
+            st.Select(st.Lead);
+            mode.Enter();
+            Assert.That(mode.Scope, Is.EqualTo(MapScope.Track), "with a track it is the user's choice again");
         }
 
         [AvaloniaTest]

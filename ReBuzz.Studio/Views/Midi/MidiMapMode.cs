@@ -85,6 +85,7 @@ namespace ReBuzz.Studio.Views.Midi
         readonly ReBuzzCore core;
         bool active;
         MapScope scope = MapScope.Track;
+        MapScope chosen = MapScope.Track;      // what the user picked last: entering with no track selected shows Global, but only for that time
         MapTarget armed;
         string lastMapped;
 
@@ -113,7 +114,7 @@ namespace ReBuzz.Studio.Views.Midi
         public MapScope Scope
         {
             get => scope;
-            set { if (scope != value) { scope = value; Changed?.Invoke(); } }
+            set { chosen = value; if (scope != value) { scope = value; Changed?.Invoke(); } }
         }
 
         /// <summary>The control waiting for a controller (map mode's click, or the popover's Listen), or null.</summary>
@@ -134,7 +135,7 @@ namespace ReBuzz.Studio.Views.Midi
             active = true;
             armed = null;
             lastMapped = null;
-            if (Mapping.SelectedTrackId == null) scope = MapScope.Global;
+            scope = Mapping.SelectedTrackId == null ? MapScope.Global : chosen;
             Changed?.Invoke();
         }
 
