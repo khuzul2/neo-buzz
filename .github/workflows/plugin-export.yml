@@ -85,7 +85,7 @@ jobs:
         elif [ "$RUNNER_OS" = macOS ]; then brew install ninja; fi
 
     - name: Self-test (the CLAP exports of every plug-in under CoreCLR, against its engine)
-      run: dotnet run --project PluginExport/selftest -c Release 2>&1 | tee selftest.log | grep -v "^ok" | tail -40; grep -q "^ALL OK" selftest.log
+      run: dotnet run --project PluginExport/selftest -c Release 2>&1 | tee selftest.log | grep -v "^ok" | tail -40 || true; grep "^FAIL" selftest.log || true; grep -q "^ALL OK" selftest.log
 
     - name: MSBuild properties of the BuzzGUI projects (Windows)
       if: runner.os == 'Windows'
