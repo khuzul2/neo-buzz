@@ -529,6 +529,69 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "LFO feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with LFO time", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int LfoFeel { get => Values[P.LfoFeel]; set => Values.Set(P.LfoFeel, value); }
 
+        [ParameterDecl(Name = "PEG envelope", Description = "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int PegEnv { get => Values[P.PegEnv]; set => Values.Set(P.PegEnv, value); }
+
+        [ParameterDecl(Name = "PEG env time", Description = "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int PegTime { get => Values[P.PegTime]; set => Values.Set(P.PegTime, value); }
+
+        [ParameterDecl(Name = "PEG env depth", Description = "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far from the played note", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        public int PegDepth { get => Values[P.PegDepth]; set => Values.Set(P.PegDepth, value); }
+
+        [ParameterDecl(Name = "Op1 envelope", Description = "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int O1Env { get => Values[P.O1Env]; set => Values.Set(P.O1Env, value); }
+
+        [ParameterDecl(Name = "Op1 env time", Description = "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int O1Time { get => Values[P.O1Time]; set => Values.Set(P.O1Time, value); }
+
+        [ParameterDecl(Name = "Op1 env depth", Description = "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        public int O1Depth { get => Values[P.O1Depth]; set => Values.Set(P.O1Depth, value); }
+
+        [ParameterDecl(Name = "Op2 envelope", Description = "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int O2Env { get => Values[P.O2Env]; set => Values.Set(P.O2Env, value); }
+
+        [ParameterDecl(Name = "Op2 env time", Description = "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int O2Time { get => Values[P.O2Time]; set => Values.Set(P.O2Time, value); }
+
+        [ParameterDecl(Name = "Op2 env depth", Description = "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        public int O2Depth { get => Values[P.O2Depth]; set => Values.Set(P.O2Depth, value); }
+
+        [ParameterDecl(Name = "Op3 envelope", Description = "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int O3Env { get => Values[P.O3Env]; set => Values.Set(P.O3Env, value); }
+
+        [ParameterDecl(Name = "Op3 env time", Description = "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int O3Time { get => Values[P.O3Time]; set => Values.Set(P.O3Time, value); }
+
+        [ParameterDecl(Name = "Op3 env depth", Description = "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        public int O3Depth { get => Values[P.O3Depth]; set => Values.Set(P.O3Depth, value); }
+
+        [ParameterDecl(Name = "Op4 envelope", Description = "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int O4Env { get => Values[P.O4Env]; set => Values.Set(P.O4Env, value); }
+
+        [ParameterDecl(Name = "Op4 env time", Description = "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int O4Time { get => Values[P.O4Time]; set => Values.Set(P.O4Time, value); }
+
+        [ParameterDecl(Name = "Op4 env depth", Description = "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        public int O4Depth { get => Values[P.O4Depth]; set => Values.Set(P.O4Depth, value); }
+
+        [ParameterDecl(Name = "Op5 envelope", Description = "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int O5Env { get => Values[P.O5Env]; set => Values.Set(P.O5Env, value); }
+
+        [ParameterDecl(Name = "Op5 env time", Description = "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int O5Time { get => Values[P.O5Time]; set => Values.Set(P.O5Time, value); }
+
+        [ParameterDecl(Name = "Op5 env depth", Description = "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        public int O5Depth { get => Values[P.O5Depth]; set => Values.Set(P.O5Depth, value); }
+
+        [ParameterDecl(Name = "Op6 envelope", Description = "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int O6Env { get => Values[P.O6Env]; set => Values.Set(P.O6Env, value); }
+
+        [ParameterDecl(Name = "Op6 env time", Description = "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int O6Time { get => Values[P.O6Time]; set => Values.Set(P.O6Time, value); }
+
+        [ParameterDecl(Name = "Op6 env depth", Description = "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        public int O6Depth { get => Values[P.O6Depth]; set => Values.Set(P.O6Depth, value); }
+
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);
 

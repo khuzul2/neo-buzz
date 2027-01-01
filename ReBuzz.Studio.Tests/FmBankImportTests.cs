@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             {
                 var described = Tool("machine_describe", new JsonObject { ["machine"] = "Keys" })["structuredContent"]!.AsObject();
                 var kinds = described["data_imports"]!.AsArray().Select(i => (string)i!["kind"]!).ToList();
-                Assert.That(kinds, Is.EqualTo(new[] { "fm6_sysex_bank" }), "the manifest lists the neutral kind only");
+                Assert.That(kinds, Is.EqualTo(new[] { "fm6_sysex_bank", "fm6_envelope" }), "the manifest lists the neutral kinds only");
                 Assert.That(described.ToJsonString().ToLowerInvariant(), Does.Not.Contain("dx7"), "no model number in what the agent reads");
 
                 var r = Tool("machine_data_import", new JsonObject { ["machine"] = "Keys", ["kind"] = "fm6_sysex_bank", ["path"] = file, ["item"] = 1 });

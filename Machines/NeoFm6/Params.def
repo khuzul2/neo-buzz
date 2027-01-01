@@ -8,6 +8,7 @@ timing LfoTime feel=LfoFeel rate=LfoSpeed unit=hz
 tracks 16
 summary Six-operator FM synth in the classic six-operator style: 32 algorithms, rate and level envelopes, loads 32-voice six-operator FM SysEx banks. Use it for electric pianos, bells, FM basses, brass and metallic tones.
 import fm6_sysex_bank .syx | A six-operator FM SysEx file: a 32-voice bank or one voice. item picks the voice to play (1–32; default 1); its parameters are set.
+import fm6_envelope .txt   # wording-ok: numbers as they are typed | A drawn envelope as text, points as seconds,level or seconds,level,curve ("0,-96 0.01,0 0.5,-12,-0.4 1.2,-96 hold:2 loop:1"): level is -96 to 0 dB for an operator, -48 to 48 semitones for the pitch, curve -1 to 1. item: 1–6 the operator, 7 the pitch; its envelope is set to Drawn.
 
 group Algorithm
 Algorithm   "Algorithm"     0 31   0    int 1                           | Which operators modulate which (the 32 six-operator algorithms)
@@ -575,3 +576,108 @@ LfoTime     "LFO time" 0 10 0 enum Free 8_bars 4_bars 2_bars 1_bar 1/2 1/4 1/8 1
 LfoFeel     "LFO feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with LFO time
     how Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
     sound Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat.
+group Pitch Envelope
+PegEnv   "PEG envelope"  0 1 0 enum Classic Drawn | Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop
+    how Chooses whether the pitch follows the classic four rates and levels or the envelope drawn in the editor.
+    sound Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held.
+    label Envelope
+PegTime  "PEG env time" 0 1000 500 exp 10 1000 % 0 | How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow
+    how Stretches or squeezes the whole drawn envelope of the pitch in time, from 10% to 1000%.
+    sound Lower values make the pitch movement snappier and higher values stretch every stage of it.
+    when PegEnv in Drawn
+    label Time
+PegDepth "PEG env depth" 0 2000 1000 lin 0 200 % 0 | How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far from the played note
+    how Scales how far the drawn envelope of the pitch moves, from 0 to 200%.
+    sound Lower values flatten the pitch movement and higher values exaggerate it.
+    when PegEnv in Drawn
+    label Depth
+group Operator 1
+O1Env   "Op1 envelope"  0 1 0 enum Classic Drawn | Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop
+    how Chooses whether operator 1 follows the classic four rates and levels or the envelope drawn in the editor.
+    sound Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held.
+    label Envelope
+O1Time  "Op1 env time" 0 1000 500 exp 10 1000 % 0 | How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow
+    how Stretches or squeezes the whole drawn envelope of operator 1 in time, from 10% to 1000%.
+    sound Lower values make the movement snappier and higher values stretch every stage of it.
+    when O1Env in Drawn
+    label Time
+O1Depth "Op1 env depth" 0 2000 1000 lin 0 200 % 0 | How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point
+    how Scales how far the drawn envelope of operator 1 moves, from 0 to 200%.
+    sound Lower values flatten the movement and higher values exaggerate it.
+    when O1Env in Drawn
+    label Depth
+group Operator 2
+O2Env   "Op2 envelope"  0 1 0 enum Classic Drawn | Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop
+    how Chooses whether operator 2 follows the classic four rates and levels or the envelope drawn in the editor.
+    sound Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held.
+    label Envelope
+O2Time  "Op2 env time" 0 1000 500 exp 10 1000 % 0 | How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow
+    how Stretches or squeezes the whole drawn envelope of operator 2 in time, from 10% to 1000%.
+    sound Lower values make the movement snappier and higher values stretch every stage of it.
+    when O2Env in Drawn
+    label Time
+O2Depth "Op2 env depth" 0 2000 1000 lin 0 200 % 0 | How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point
+    how Scales how far the drawn envelope of operator 2 moves, from 0 to 200%.
+    sound Lower values flatten the movement and higher values exaggerate it.
+    when O2Env in Drawn
+    label Depth
+group Operator 3
+O3Env   "Op3 envelope"  0 1 0 enum Classic Drawn | Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop
+    how Chooses whether operator 3 follows the classic four rates and levels or the envelope drawn in the editor.
+    sound Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held.
+    label Envelope
+O3Time  "Op3 env time" 0 1000 500 exp 10 1000 % 0 | How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow
+    how Stretches or squeezes the whole drawn envelope of operator 3 in time, from 10% to 1000%.
+    sound Lower values make the movement snappier and higher values stretch every stage of it.
+    when O3Env in Drawn
+    label Time
+O3Depth "Op3 env depth" 0 2000 1000 lin 0 200 % 0 | How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point
+    how Scales how far the drawn envelope of operator 3 moves, from 0 to 200%.
+    sound Lower values flatten the movement and higher values exaggerate it.
+    when O3Env in Drawn
+    label Depth
+group Operator 4
+O4Env   "Op4 envelope"  0 1 0 enum Classic Drawn | Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop
+    how Chooses whether operator 4 follows the classic four rates and levels or the envelope drawn in the editor.
+    sound Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held.
+    label Envelope
+O4Time  "Op4 env time" 0 1000 500 exp 10 1000 % 0 | How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow
+    how Stretches or squeezes the whole drawn envelope of operator 4 in time, from 10% to 1000%.
+    sound Lower values make the movement snappier and higher values stretch every stage of it.
+    when O4Env in Drawn
+    label Time
+O4Depth "Op4 env depth" 0 2000 1000 lin 0 200 % 0 | How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point
+    how Scales how far the drawn envelope of operator 4 moves, from 0 to 200%.
+    sound Lower values flatten the movement and higher values exaggerate it.
+    when O4Env in Drawn
+    label Depth
+group Operator 5
+O5Env   "Op5 envelope"  0 1 0 enum Classic Drawn | Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop
+    how Chooses whether operator 5 follows the classic four rates and levels or the envelope drawn in the editor.
+    sound Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held.
+    label Envelope
+O5Time  "Op5 env time" 0 1000 500 exp 10 1000 % 0 | How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow
+    how Stretches or squeezes the whole drawn envelope of operator 5 in time, from 10% to 1000%.
+    sound Lower values make the movement snappier and higher values stretch every stage of it.
+    when O5Env in Drawn
+    label Time
+O5Depth "Op5 env depth" 0 2000 1000 lin 0 200 % 0 | How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point
+    how Scales how far the drawn envelope of operator 5 moves, from 0 to 200%.
+    sound Lower values flatten the movement and higher values exaggerate it.
+    when O5Env in Drawn
+    label Depth
+group Operator 6
+O6Env   "Op6 envelope"  0 1 0 enum Classic Drawn | Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop
+    how Chooses whether operator 6 follows the classic four rates and levels or the envelope drawn in the editor.
+    sound Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held.
+    label Envelope
+O6Time  "Op6 env time" 0 1000 500 exp 10 1000 % 0 | How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow
+    how Stretches or squeezes the whole drawn envelope of operator 6 in time, from 10% to 1000%.
+    sound Lower values make the movement snappier and higher values stretch every stage of it.
+    when O6Env in Drawn
+    label Time
+O6Depth "Op6 env depth" 0 2000 1000 lin 0 200 % 0 | How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point
+    how Scales how far the drawn envelope of operator 6 moves, from 0 to 200%.
+    sound Lower values flatten the movement and higher values exaggerate it.
+    when O6Env in Drawn
+    label Depth

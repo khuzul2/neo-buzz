@@ -555,7 +555,7 @@ namespace NeoBuzz.MachineTests
             var saved = Fm6Migrations.Version1.Select(k => Params.Table.First(p => p.Id == k).Default).ToArray();
             saved[Array.IndexOf(Fm6Migrations.Version1, "O3Wave")] = 3;
             var now = Fm6Migrations.Chain.MigrateGlobals(1, saved);
-            Assert.That(Fm6Migrations.Chain.Current, Is.EqualTo(2));
+            Assert.That(Fm6Migrations.Chain.Current, Is.EqualTo(3));
             Assert.That(now[P.O3Wave], Is.EqualTo(3));
             for (int i = 0; i < now.Length; i++)
                 if (i != P.O3Wave) Assert.That(now[i], Is.EqualTo(Params.Table[i].Default), Params.Table[i].Id);

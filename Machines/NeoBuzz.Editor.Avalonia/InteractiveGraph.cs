@@ -11,6 +11,7 @@ namespace NeoBuzz.Editor
     {
         readonly IGraphInput input;
         readonly IGraphInputPlus plus;
+        readonly IGraphModifiers modifiers;
         readonly EditGesture gesture;
         bool dragging;
 
@@ -21,15 +22,20 @@ namespace NeoBuzz.Editor
             gesture = new EditGesture(this);
             // A surface that also takes the right button, keys and text (Neo Patch's inner canvas) is focusable; the others stay out of the tab order.
             plus = input as IGraphInputPlus;
+            modifiers = input as IGraphModifiers;
             Focusable = plus != null;
         }
 
         static bool Fine(MouseEventArgs e) => (e.KeyModifiers & KeyModifiers.Shift) != 0;
 
+        void Modifiers(MouseEventArgs e) =>
+            modifiers?.Modifiers((e.KeyModifiers & KeyModifiers.Alt) != 0, (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0);
+
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             var p = e.GetPosition(this);
             if (plus != null) Focus();
+            Modifiers(e);
             gesture.Begin();
             if (input.Down(p.X, p.Y, e.ClickCount, Fine(e)))
             {
@@ -88,6 +94,7 @@ namespace NeoBuzz.Editor
         protected override void OnMouseMove(MouseEventArgs e)
         {
             var p = e.GetPosition(this);
+            Modifiers(e);
             if (input.Move(p.X, p.Y, Fine(e))) InvalidateVisual();
             Cursor = input.Capturing ? Cursors.SizeAll : Cursors.Arrow;
         }

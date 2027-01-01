@@ -33,6 +33,9 @@ namespace NeoBuzz.Fm6
         public bool GlideAlways, GlideLegato;
         public int Oversample = 2;
         public readonly OpSettings[] Ops = { new(), new(), new(), new(), new(), new() };
+        // Drawn envelopes (#360), the operators' (0 … 5) and the pitch's (6): which are on, how fast they run and how far they move (1: as drawn).
+        public readonly bool[] Drawn = new bool[FmEngine.Envelopes];
+        public readonly double[] DrawnSpeed = new double[FmEngine.Envelopes], DrawnDepth = new double[FmEngine.Envelopes];
         public int Version;
     }
 
@@ -54,6 +57,12 @@ namespace NeoBuzz.Fm6
 
         /// <summary>Parameter index of an operator's (0 … 5) parameter at <paramref name="offset"/>.</summary>
         public static int OpParam(int op, int offset) => P.O1On + op * OpStride + offset;
+
+        /// <summary>The envelopes that can be drawn: the six operators' (0 … 5) and the pitch's.</summary>
+        public const int Envelopes = 7, PitchEnvelope = 6;
+
+        /// <summary>The first of an envelope's three parameters (Classic or Drawn, Time, Depth).</summary>
+        public static int EnvelopeParam(int envelope) => envelope == PitchEnvelope ? P.PegEnv : P.O1Env + envelope * (P.O2Env - P.O1Env);
 
         static readonly IirHalfbandDesign Decimator = new IirHalfbandDesign(100, (28.0 - 20.0) / 96);
 
@@ -77,21 +86,32 @@ namespace NeoBuzz.Fm6
         // Tempo sync of the LFO (SYN1c, docs/sdk/tempo-sync.md): the cycle in beats of each entry of LfoTime (Free: 0), and the song's tempo.
         static readonly double[] LfoBeats = TempoSync.BeatsTable(Params.Table[P.LfoTime].Names);
         double bpm = 120;
+        // The drawn envelopes (immutable; an edit on the UI thread replaces one whole) and their depths now, smoothed.
+        readonly DrawnEnvelope[] drawn = new DrawnEnvelope[Envelopes];
+        internal readonly double[] DepthNow = new double[Envelopes];
 
         static FmEngine() => FmText.Install();
 
         public FmEngine(ParamValues values)
         {
             this.values = values;
-            // The six-operator tables and the voices' carrier gains (static) made now, not by the first note on the audio thread
-            // (1.6 KB and 56 bytes there before).
+            // The six-operator tables, the voices' carrier gains and the stand-in envelopes (static) made now, not by the first note on the audio thread
+            // (1.6 KB, 56 bytes and 2.2 KB there before).
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(SixOp).TypeHandle);
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FmVoice).TypeHandle);
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(DrawnEnvelope).TypeHandle);
             FmWaves.Prepare();
             for (int i = 0; i < VoiceCount; i++) voices[i] = new FmVoice(this, (uint)(0x9E3779B1u * (i + 7)));
             alloc = new VoiceAllocator(voices);
             SetSampleRate(48000);
         }
+
+        /// <summary>The drawn envelope of an operator (0 … 5) or of the pitch (6), whether it is on or not; null while none was drawn (Drawn then plays the classic one).</summary>
+        internal DrawnEnvelope Drawn(int envelope) => System.Threading.Volatile.Read(ref drawn[envelope]);
+
+        /// <summary>Draws an envelope (any thread; the notes that sound follow it from the next control step on).</summary>
+        internal void SetDrawn(int envelope, DrawnEnvelope shape) =>
+            System.Threading.Volatile.Write(ref drawn[envelope], shape);
 
         public readonly LevelMeter OutMeter = new LevelMeter();
         public float SampleRate => sampleRate;
@@ -145,6 +165,7 @@ namespace NeoBuzz.Fm6
             dcL.Set(sr);
             dcR.Set(sr);
             Update(true);
+            Array.Copy(S.DrawnDepth, DepthNow, Envelopes);
             foreach (var v in voices) v.SetSampleRate(S.Oversample * sr);
             volume.Reset(S.Volume);
         }
@@ -226,6 +247,14 @@ namespace NeoBuzz.Fm6
                 o.VelSens = values[b + OVelSens];
             }
 
+            for (int i = 0; i < Envelopes; i++)
+            {
+                int at = EnvelopeParam(i);
+                s.Drawn[i] = values.Choice(at) == 1;
+                s.DrawnSpeed[i] = 100 / Math.Max(1, values.Value(at + 1));
+                s.DrawnDepth[i] = values.Value(at + 2) / 100;
+            }
+
             alloc.Mode = s.Mode;
             alloc.Polyphony = s.Polyphony;
             alloc.Unison = s.Unison;
@@ -283,6 +312,8 @@ namespace NeoBuzz.Fm6
                 sampleHold = lfoRng.NextUnipolar();
             }
             LfoValue = LfoShape(S.LfoWave, lfoPhase);
+            double near = Math.Min(1, n / (0.01 * sampleRate));   // the depths reach a new setting in about 30 ms
+            for (int i = 0; i < Envelopes; i++) DepthNow[i] += (S.DrawnDepth[i] - DepthNow[i]) * near;
         }
 
         /// <summary>Renders a block (overwrites the buffers). Whether anything sounded.</summary>
@@ -379,6 +410,11 @@ namespace NeoBuzz.Fm6
         readonly FmEngine engine;
         readonly SixOpEnvelope[] env = { new(), new(), new(), new(), new(), new() };
         readonly SixOpPitchEnvelope peg = new SixOpPitchEnvelope();
+        // The drawn envelopes: the note's place in each (kept also while Classic plays, so a switch in the middle of a note lands where the note is), what
+        // played last (null: Classic), and what is left of a jump when that changed (it fades instead of clicking).
+        readonly DrawnPosition[] places = new DrawnPosition[FmEngine.Envelopes];
+        readonly DrawnEnvelope[] playing = new DrawnEnvelope[FmEngine.Envelopes];
+        readonly double[] levelNow = new double[FmEngine.Envelopes], jump = new double[FmEngine.Envelopes], keySpeed = { 1, 1, 1, 1, 1, 1, 1 };
         // Phases are 32-bit fixed point (2^32 = one cycle): they wrap by themselves and index the table directly.
         readonly uint[] phase = new uint[6], inc = new uint[6];
         readonly double[] ratio = new double[6], fixedHz = new double[6];
@@ -461,6 +497,7 @@ namespace NeoBuzz.Fm6
             for (int k = 0; k < 6; k++)
             {
                 var o = s.Ops[k];
+                RateScaling(k, o);
                 env[k].Start(o.Rates, o.Levels, OutLevel(o), SixOp.ScaleRate(midiNote, o.RateScale));
                 if (unisonCount > 1) phase[k] = rng.NextUInt();
                 else if (s.OscSync || finished) phase[k] = 0;
@@ -468,6 +505,13 @@ namespace NeoBuzz.Fm6
                 gainStep[k] = 0;
             }
             peg.Start(s.PegRates, s.PegLevels);
+            for (int i = 0; i < FmEngine.Envelopes; i++)
+            {
+                var shape = engine.Drawn(i);
+                places[i].Start();
+                playing[i] = s.Drawn[i] ? shape : null;
+                jump[i] = 0;
+            }
             Tune();
             fb1 = fb2 = 0;
             sinceNoteOn = 0;
@@ -518,6 +562,7 @@ namespace NeoBuzz.Fm6
             keyDown = false;
             foreach (var e in env) e.KeyDown(false);
             peg.KeyDown(false);
+            for (int i = 0; i < places.Length; i++) places[i].Release(engine.Drawn(i) ?? DrawnEnvelope.Default(i == FmEngine.PitchEnvelope));
         }
 
         public void Kill()
@@ -536,10 +581,52 @@ namespace NeoBuzz.Fm6
             for (int k = 0; k < 6; k++)
             {
                 var o = s.Ops[k];
+                RateScaling(k, o);
                 env[k].Update(o.Rates, o.Levels, OutLevel(o), SixOp.ScaleRate(midiNote, o.RateScale));
             }
             peg.Update(s.PegRates, s.PegLevels);
             Tune();
+        }
+
+        /// <summary>Rate Scaling of a drawn envelope, as in the classic one (four steps a doubling), from middle C, where the times are as drawn.</summary>
+        void RateScaling(int op, OpSettings o) =>
+            keySpeed[op] = o.RateScale == 0 ? 1 : PortableMath.Pow(2, (SixOp.ScaleRate(midiNote, o.RateScale) - SixOp.ScaleRate(60, o.RateScale)) / 4.0);
+
+        /// <summary>
+        /// The level of envelope <paramref name="i"/> now (an operator's in 1/256 doublings, the pitch's in octaves): <paramref name="classic"/> while it is Classic,
+        /// else the drawn one's. When the envelope that plays has just changed (drawn on, or switched), the step between the two fades out over about 10 ms.
+        /// </summary>
+        double Level(int i, double classic, double dt)
+        {
+            var s = engine.S;
+            var set = engine.Drawn(i);
+            var shape = set ?? DrawnEnvelope.Default(i == FmEngine.PitchEnvelope);   // (while none was drawn: a stand-in for the way, its level is not used)
+            places[i].Move(shape, dt * s.DrawnSpeed[i] * keySpeed[i]);
+            double level = classic;
+            DrawnEnvelope now = null;
+            if (s.Drawn[i] && set != null)
+            {
+                now = shape;
+                double y = places[i].Level(shape), depth = engine.DepthNow[i];
+                if (i == FmEngine.PitchEnvelope) level = y * depth / 12;
+                else
+                {
+                    y = shape.Highest + (y - shape.Highest) * depth;
+                    level = y <= DrawnEnvelope.Silence ? 0 : Math.Max(0, OutLevel(s.Ops[i]) + SixOpEnvelope.FullLevel + y * SixOpEnvelope.PerDecibel);
+                }
+            }
+            if (!ReferenceEquals(now, playing[i]))
+            {
+                playing[i] = now;
+                jump[i] = levelNow[i] - level;
+            }
+            if (jump[i] != 0)
+            {
+                jump[i] *= Math.Max(0, 1 - dt / 0.004);
+                if (Math.Abs(jump[i]) < 1e-3) jump[i] = 0;
+                level += jump[i];
+            }
+            return levelNow[i] = level;
         }
 
         void Control(int count)
@@ -570,13 +657,13 @@ namespace NeoBuzz.Fm6
             double amd = Math.Max(SixOp.Depth(s.LfoAmd) / 255.0 * fade,
                                   Math.Max(SixOp.Depth(s.WheelAmp) / 255.0 * engine.ModWheelValue, SixOp.Depth(s.AtAmp) / 255.0 * engine.AftertouchValue)) * (1 - lfo);
 
-            double modOct = peg.Next(dt) + pitchMod;
+            double modOct = Level(FmEngine.PitchEnvelope, peg.Next(dt), dt) + pitchMod;
             double noteHz = DspMath.NoteToHz(pitch + s.Transpose + engine.PitchBendSemis + unisonPos * s.UniDetune * 0.25f);
             double modMul = PortableMath.Pow(2, modOct);
             // Fixed-frequency operators follow pitch bend only (as Dexed: no pitch envelope, no vibrato).
             double fixedMul = PortableMath.Pow(2, engine.PitchBendSemis / 12.0);
             float loud = 0;
-            bool carriersDone = true;
+            bool carriersDone = true, ringing = false;
             var alg = s.Algorithm;
             for (int k = 0; k < 6; k++)
             {
@@ -586,7 +673,7 @@ namespace NeoBuzz.Fm6
                 double cycles = hz / sr;
                 SetTable(k, FmWaves.Table(o.Wave, hz));
                 inc[k] = (uint)((cycles - Math.Floor(cycles)) * Cycle);
-                double level = env[k].Next(count);
+                double level = Level(k, env[k].Next(count), dt);
                 if (o.AmpSens > 0 && amd > 0) level -= 256 * SixOp.AmpModDoublings(amd, o.AmpSens);
                 float target = o.On ? (float)SixOpEnvelope.Amplitude(level) : 0f;
                 if (target < SilentGain) target = 0;   // as classic six-operator FM: an operator this quiet is silent
@@ -594,11 +681,19 @@ namespace NeoBuzz.Fm6
                 if (alg.IsCarrier(k) && o.On)
                 {
                     loud = Math.Max(loud, target);
-                    if (!env[k].Done || target > 2e-4f) carriersDone = false;
+                    if (playing[k] != null)
+                    {
+                        // A drawn envelope that ends above silence does not hang: the voice fades out once every carrier has ended.
+                        if (!places[k].Done) carriersDone = false;
+                        else if (target > 2e-4f) ringing = true;
+                    }
+                    else if (!env[k].Done || target > 2e-4f) carriersDone = false;
                 }
             }
             loudness = loud;
-            if (!keyDown && carriersDone && !pending) finished = true;
+            if (keyDown || !carriersDone || pending) return;
+            if (!ringing) finished = true;
+            else if (!steal.Fading) steal.Start(sr, 0.03f);
         }
 
         /// <summary>Renders <paramref name="count"/> samples (at the voice's rate) from <paramref name="offset"/>.</summary>

@@ -491,6 +491,21 @@ namespace NeoExport
                 Check(b.Load(st) && InstOf(b.P).Data.Text("table.name") == "Square", "Neo Wave: a user wavetable is in the state");
             }
             {
+                // Neo FM6: operator 1 swells in over a second where the classic envelope starts at once; the state brings it back.
+                const string id = "org.neobuzz.neo-fm6"; int mode = Array.FindIndex(NeoBuzz.Fm6.Params.Table, t => t.Name == "Op1 envelope");
+                var d = new PluginData(); d.SetText("envelope.1", "0,-96 1,0 1.5,-96 hold:1");
+                var a = new Rig(fac, id, 1, 0); var b = new Rig(fac, id, 1, 0); b.Give(d); b.Run(null, new Ev { Kind = 0, A = mode, V = 1 }); var c = new Rig(fac, id, 1, 0); bool loads = c.Load(b.Save());
+                double early = 0, drawn = 0, late = 0, bc = 0;
+                a.Run(null, on); b.Run(null, on); c.Run(null, on);
+                for (int k = 0; k * Rig.N < 48000 * 1.1; k++)
+                {
+                    double pa = a.Run(), pb = b.Run(); c.Run();
+                    if (k * Rig.N < 4800) { early = Math.Max(early, pa); drawn = Math.Max(drawn, pb); } else late = Math.Max(late, pb);
+                    for (int i = 0; i < Rig.N; i++) bc = Math.Max(bc, Math.Abs(b.Last[0][i] - c.Last[0][i]));
+                }
+                Check(loads && mode >= 0 && early > 0.01 && drawn < early / 100 && late > 0.01 && bc < 1e-5, $"Neo FM6: a drawn envelope plays ({early:F3} classic, {drawn:G2} then {late:F3} drawn), and the reopened one the same ({bc:G2})");
+            }
+            {
                 const string id = "org.neobuzz.neo-patch";
                 var d = new PluginData(); d.SetText("patch", NeoBuzz.Patch.PatchText.Save(NeoBuzz.Patch.PatchPresets.Build(5)));
                 var a = new Rig(fac, id, 1, 0); var b = new Rig(fac, id, 1, 0); b.Give(d); var c = new Rig(fac, id, 1, 0); c.Load(b.Save());

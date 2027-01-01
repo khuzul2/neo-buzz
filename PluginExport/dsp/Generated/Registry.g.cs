@@ -215,25 +215,6 @@ namespace NeoExport
         public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
     }
 
-    internal sealed class A_NeoFm6Machine : ExportEngine
-    {
-        NeoBuzz.Fm6.FmEngine e;
-        public override ParamDef[] Table => NeoBuzz.Fm6.Params.Table;
-        public override int MaxBlock => NeoBuzz.Fm6.FmEngine.MaxBlock;
-        public override void Create(ParamValues values) { e = new NeoBuzz.Fm6.FmEngine(values); }
-        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
-        public override int Latency => 0;
-        public override void Reset() => e.AllNotesOff(true);
-        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) => e.Process(l, r, n);
-        public override void NoteOn(int key, int note, float velocity) => e.NoteOn(key, note, velocity);
-        public override void NoteOff(int key) => e.NoteOff(key);
-        public override void ModWheel(float v) => e.ModWheel(v);
-        public override void PitchBend(float v) => e.PitchBend(v);
-        public override void Sustain(bool down) => e.Sustain(down);
-        public override void Aftertouch(float v) => e.Aftertouch(v);
-        public override void AllNotesOff(bool hard) => e.AllNotesOff(hard);
-    }
-
     internal sealed class A_NeoGateMachine : ExportEngine
     {
         NeoBuzz.Gate.GateEngine e;
@@ -757,7 +738,7 @@ namespace NeoExport
             new PluginInfo("org.neobuzz.neo-eq", "Neo EQ FX", "Eight-band parametric equalizer, minimum phase or linear phase", new[] { "audio-effect", "equalizer", "stereo" }, instrument: false, sidechain: true, gateIdle: false, tailSeconds: 0, make: () => new A_NeoEqMachine(), gateQuiet: false) { Vendor = "NeoBuzz Live FX", Machine = "Neo EQ" },
             new PluginInfo("org.neobuzz.neo-exciter", "Neo Exciter FX", "Multiband harmonic exciter", new[] { "audio-effect", "distortion", "mastering", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoExciterMachine(), gateQuiet: false) { Vendor = "NeoBuzz Live FX", Machine = "Neo Exciter" },
             new PluginInfo("org.neobuzz.neo-filter", "Neo Filter FX", "Resonant filter with envelope follower and LFO (ladder and state-variable, oversampled drive)", new[] { "audio-effect", "filter", "stereo" }, instrument: false, sidechain: false, gateIdle: true, tailSeconds: 2, make: () => new A_NeoFilterMachine(), gateQuiet: false) { Vendor = "NeoBuzz Live FX", Machine = "Neo Filter" },
-            new PluginInfo("org.neobuzz.neo-fm6", "Neo FM6 Synth", "Six-operator FM synthesizer", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 3, make: () => new A_NeoFm6Machine(), gateQuiet: false) { Vendor = "NeoBuzz Live Synths", Machine = "Neo FM6" },
+            new PluginInfo("org.neobuzz.neo-fm6", "Neo FM6 Synth", "Six-operator FM synthesizer", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 3, make: () => new Fm6Adapter(), gateQuiet: false) { HasData = true, Vendor = "NeoBuzz Live Synths", Machine = "Neo FM6" },
             new PluginInfo("org.neobuzz.neo-gate", "Neo Gate FX", "Gate and expander with lookahead and an external sidechain", new[] { "audio-effect", "gate", "stereo" }, instrument: false, sidechain: true, gateIdle: false, tailSeconds: 0, make: () => new A_NeoGateMachine(), gateQuiet: false) { Vendor = "NeoBuzz Live FX", Machine = "Neo Gate" },
             new PluginInfo("org.neobuzz.neo-grain", "Neo Grain Synth", "Granular synth: built-in sources, your samples or the sidechain input", new[] { "instrument", "sampler", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 4, make: () => new GrainAdapter(), gateQuiet: false) { AudioIn = true, HasData = true, Vendor = "NeoBuzz Live Synths", Machine = "Neo Grain" },
             new PluginInfo("org.neobuzz.neo-groove", "Neo Groove MIDI", "Moves notes to a groove, built in or from a loop: sends notes to another track", new[] { "instrument", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new GrooveAdapter(), gateQuiet: false) { NotesOut = true, HasData = true, Vendor = "NeoBuzz Live MIDI", Machine = "Neo Groove" },

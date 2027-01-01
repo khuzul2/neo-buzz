@@ -18,6 +18,7 @@ namespace NeoExport
         {
             NeoBuzz.Patch.NeoPatchMachine m => PatchStamp(m.MachineState),
             NeoBuzz.Wave.NeoWaveMachine m => m.MachineState,
+            NeoBuzz.Fm6.NeoFm6Machine m => m.MachineState,
             NeoBuzz.Mutate.NeoMutateMachine m => MutateText(m.MachineState),
             NeoBuzz.Groove.NeoGrooveMachine m => m.MachineState is { } s ? s.Slot + "|" + s.Fingerprint + "|" + s.Template : "",
             NeoBuzz.AudioToMidi.NeoAudioToMidiMachine m => m.Engine.Learning >= 0 ? null : m.MachineState.Training,
@@ -27,6 +28,9 @@ namespace NeoExport
 
         static string PatchStamp(NeoBuzz.Patch.NeoPatchState s) => s.Patch + "\n" + s.View + "\n" + s.SampleName + (s.SampleData?.Length ?? 0).ToString(Inv);
         static string MutateText(NeoBuzz.Mutate.NeoMutateState s) => s == null ? "" : string.Join(' ', s.Seed.ToString(Inv), s.Register.ToString(Inv), s.Rng);
+
+        /// <summary>The name of a Neo FM6 envelope's block (the same as Fm6Adapter's in the DSP library).</summary>
+        static string Fm6Block(int envelope) => envelope == NeoBuzz.Fm6.FmEngine.PitchEnvelope ? "envelope.pitch" : "envelope." + (envelope + 1).ToString(Inv);
 
         public static void Get(object machine, PluginData d)
         {
@@ -51,6 +55,15 @@ namespace NeoExport
                     bool any = !string.IsNullOrEmpty(s.UserTableData);
                     d.SetText("table.name", any ? s.UserTableName : null); d.SetText("table.frame", any ? s.UserFrameSize.ToString(Inv) : null);
                     d["table.pcm"] = any ? Convert.FromBase64String(s.UserTableData) : null;
+                    break;
+                }
+                case NeoBuzz.Fm6.NeoFm6Machine m:
+                {
+                    var s = m.MachineState;
+                    for (int i = 0; i < NeoBuzz.Fm6.FmEngine.Envelopes; i++) d.SetText(Fm6Block(i), string.IsNullOrEmpty(s.Envelope(i)) ? null : s.Envelope(i));
+                    bool any = !string.IsNullOrEmpty(s.BankData);
+                    d.SetText("bank.name", any ? s.BankName : null);
+                    d["bank.syx"] = any ? Convert.FromBase64String(s.BankData) : null;
                     break;
                 }
                 case NeoBuzz.Mutate.NeoMutateMachine m: d.SetText("mutate", MutateText(m.MachineState)); break;
@@ -88,6 +101,14 @@ namespace NeoExport
                 {
                     int.TryParse(d.Text("table.frame"), NumberStyles.Integer, Inv, out int frame);
                     m.MachineState = d["table.pcm"] is { } pcm ? new NeoBuzz.Wave.NeoWaveState { UserTableName = d.Text("table.name"), UserFrameSize = frame, UserTableData = Convert.ToBase64String(pcm) } : new NeoBuzz.Wave.NeoWaveState();
+                    break;
+                }
+                case NeoBuzz.Fm6.NeoFm6Machine m:
+                {
+                    var s = new NeoBuzz.Fm6.NeoFm6State();
+                    for (int i = 0; i < NeoBuzz.Fm6.FmEngine.Envelopes; i++) s = s.WithEnvelope(i, d.Text(Fm6Block(i)));
+                    if (d["bank.syx"] is { } bank) s = s.WithBank(d.Text("bank.name"), Convert.ToBase64String(bank));
+                    m.MachineState = s;
                     break;
                 }
                 case NeoBuzz.Mutate.NeoMutateMachine m:

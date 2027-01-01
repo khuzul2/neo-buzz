@@ -17,7 +17,7 @@ namespace NeoBuzz.Fm6
     /// The picture and the pointer on it. A point ends a stage: sideways sets the stage's rate (the time it takes), up and down its level. Shift is fine, a
     /// double-click puts the point's two parameters back to their defaults (as it does a knob), and the wheel moves the time.
     /// </summary>
-    internal sealed class Fm6EnvelopeEditor : IGraphInput
+    internal sealed class Fm6EnvelopeEditor : IGraphInput, IGraphModifiers
     {
         /// <summary>The least the picture's width stands for: shorter envelopes are drawn on one scale, so points stay where they are left.</summary>
         const double LeastSpan = 36;
@@ -30,6 +30,7 @@ namespace NeoBuzz.Fm6
         NeoRect plot = new NeoRect(0, 0, 200, 64);
         double span = LeastSpan, startX, startY, startPx, startPy;
         int drag = -1, hover = -1;
+        bool alt;
 
         /// <param name="op">The operator (0 … 5), or −1 for the pitch envelope.</param>
         public Fm6EnvelopeEditor(EditorContext ctx, int rate1, int level1, int op)
@@ -44,12 +45,18 @@ namespace NeoBuzz.Fm6
         public bool Pitch => op < 0;
         public bool Capturing => drag >= 0;
 
+        /// <summary>A click on the line between the points: a point is wanted at that time (seconds), which only a drawn envelope can have.</summary>
+        public Action<double> AddPoint { get; set; }
+
+        public void Modifiers(bool alt, bool ctrl) => this.alt = alt;
+
         public InteractiveGraph View(double width, double height)
         {
             var view = new InteractiveGraph(width, height, Draw, this)
             {
                 Stretch = true,   // the size given is the least: the picture fills its column
                 ToolTip = "Drag a point: sideways for the time a stage takes, up and down for its level. Shift is fine, a double-click resets the point.\nThe dashed line is the key's release."
+                    + "\nClick the line to add a point: the envelope becomes a drawn one, with points and curves of its own."
                     + (Pitch ? "" : " Times are for middle C; Rate Scaling makes higher notes faster."),
             };
             Avalonia.Automation.AutomationProperties.SetName(view, Pitch ? "Pitch envelope" : $"Operator {op + 1} envelope");
@@ -82,12 +89,7 @@ namespace NeoBuzz.Fm6
         }
 
         /// <summary>"1.5 ms", "320 ms", "1.20 s".</summary>
-        public static string Time(double seconds)
-        {
-            var c = CultureInfo.InvariantCulture;
-            double ms = seconds * 1000;
-            return ms < 9.95 ? ms.ToString("0.0", c) + " ms" : ms < 999.5 ? ms.ToString("0", c) + " ms" : seconds.ToString(seconds < 9.995 ? "0.00" : "0.0", c) + " s";
-        }
+        public static string Time(double seconds) => DrawnEnvelopePainter.TimeText(seconds);
 
         /// <summary>A stage's width in the picture: about the same step for every doubling of its time.</summary>
         static double Width(double seconds) => StageRoom + Math.Log2(1 + seconds / 0.01);
@@ -99,7 +101,7 @@ namespace NeoBuzz.Fm6
             return t;
         }
 
-        double Y(int level) => plot.Bottom - level / 99.0 * plot.Height;
+        double Y(double level) => plot.Bottom - level / 99.0 * plot.Height;
         double X(double at) => Math.Min(plot.Right, plot.Left + at / span * plot.Width);
 
         /// <summary>Where point <paramref name="i"/> (0 … 3, the ends of the stages) is.</summary>
@@ -132,10 +134,32 @@ namespace NeoBuzz.Fm6
             return best;
         }
 
+        /// <summary>The time (seconds from the key press, the held level left out) at a place on the line; null beside it. With Alt anywhere above or below it.</summary>
+        double? TimeAt(double x, double y)
+        {
+            Point(0);   // (reads the parameters and the scale)
+            double at = (x - plot.Left) / Math.Max(1, plot.Width) * span, time = 0, level = levels[3];
+            for (int i = 0; i < 4; i++)
+            {
+                double start = Start(i), wide = Width(SecondsOf(i));
+                if (at < start) return alt || Math.Abs(Y(level) - y) <= Reach ? time : null;   // on the held level
+                double along = (at - start) / wide;
+                if (along <= 1) return alt || Math.Abs(Y(0) + (Y(1) - Y(0)) * (level + (levels[i] - level) * along) - y) <= Reach ? time + SecondsOf(i) * along : null;
+                time += SecondsOf(i);
+                level = levels[i];
+            }
+            return null;
+        }
+
         public bool Down(double x, double y, int clicks, bool fine)
         {
-            int i = At(x, y);
-            if (i < 0) return false;
+            int i = alt ? -1 : At(x, y);
+            if (i < 0)
+            {
+                if (AddPoint == null || TimeAt(x, y) is not double time) return false;
+                AddPoint(time);
+                return true;
+            }
             if (clicks >= 2)
             {
                 drag = -1;

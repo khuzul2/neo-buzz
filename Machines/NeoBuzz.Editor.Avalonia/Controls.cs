@@ -1187,7 +1187,7 @@ namespace NeoBuzz.Editor
         readonly NeoColor accent;
         readonly AvaloniaCanvas canvas;
         string text;
-        bool hover;
+        bool hover, lit;
 
         public ActionButton(string text, NeoColor accent, double width = 90)
         {
@@ -1211,6 +1211,18 @@ namespace NeoBuzz.Editor
 
         public event Action Click;
 
+        /// <summary>Drawn as on (a button that turns something on and off, or chooses one of a row).</summary>
+        public bool Lit
+        {
+            get => lit;
+            set
+            {
+                if (lit == value) return;
+                lit = value;
+                InvalidateVisual();
+            }
+        }
+
         protected override void OnMouseEnter(MouseEventArgs e) { hover = true; InvalidateVisual(); }
         protected override void OnMouseLeave(MouseEventArgs e) { hover = false; InvalidateVisual(); }
 
@@ -1221,7 +1233,7 @@ namespace NeoBuzz.Editor
         }
 
         protected override void OnRender(DrawingContext dc) =>
-            ButtonFace.Draw(canvas.On(dc), Bounds.Width > 0 ? Bounds.Width : Width, Bounds.Height > 0 ? Bounds.Height : Height, Text, hover, accent);
+            ButtonFace.Draw(canvas.On(dc), Bounds.Width > 0 ? Bounds.Width : Width, Bounds.Height > 0 ? Bounds.Height : Height, Text, hover || lit, accent);
     }
 
     /// <summary>
