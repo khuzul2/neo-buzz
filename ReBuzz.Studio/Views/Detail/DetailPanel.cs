@@ -770,7 +770,7 @@ namespace ReBuzz.Studio.Views.Detail
         {
             b.Background = on ? StudioTokens.SelectionFillBrush : Brushes.Transparent;
             b.BorderBrush = on ? StudioTokens.AccentBrush : Brushes.Transparent;
-            b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+            b.Foreground = on ? StudioTokens.SelectionTextBrush : StudioTokens.TextSecondaryBrush;
         }
 
         static Button Glyph(string glyph, string tip, string name, Action run)

@@ -880,3 +880,16 @@ One top bar, switches for the panels at the bottom, and a clip and its devices o
 - **Tab order** follows the eye: bar, view, panel, bottom line.
 - **Kept for later steps:** the Session's and the Arrangement's own Overdub and Capture buttons (steps 4 and 5), the closed browser's rail (step 6), and the Mixer as a window of its own.
 - **Tests:** `OneBarTests`, `DetailStackTests`; gallery 990 and 991.
+
+### SU3: the simpler interface, step 3 (`ux/3-devices`, #369)
+
+The Device panel shows the whole chain of the selected track, as the user chose (2C): note effects, instrument and effects side by side in signal order.
+
+- **The chain** (`Views/Device/ChainView.cs`, `ChainBox.cs`): one box per device with on/off, its presets, its editor, All Controls and fold, and its eight main controls (macros, then pinned, then the first of its layout). They are the cells the complete page has, so menus, modulation, automation and MIDI badges work on them. The last card says where the track goes and what it sends to; a click selects that. A side chain adds no box. One timer serves the chain, and only while it is visible.
+- **"+" between two boxes** (`ChainAdd.cs`) lists what fits there, note effects before the instrument and effects after it, filters while you type and inserts in place: one undo step. A plug-in is listed as "Neo Plug - " and its name.
+- **Modulators** (`ChainModulators.cs`) sit at the left edge of the device whose controls they move. A click opens one beside the chain: its shape, what it moves and how far, its main controls and the handle to drag onto any control. The card stays while you select another track, so it can reach that one's controls.
+- **Pages of controls** (`ChainPages.cs`) are in the chain's bar after Main: controls of any device of the track together, put there by Add to Page in a control's menu. They are the track's controller pages, so a controller's knobs move what the page shows.
+- **One device in full** is today's page (All Controls, a double-click on the title, or Shift+Cmd+P and a control's name), with a Chain button to go back. The choice is kept. Cmd+F opens it with its search.
+- **The keyboard** is under the chain as it was under the page, and plays the chain's instrument whichever device is selected.
+- **A lit button's text** is readable on the selection's fill in the light theme too (`StudioTokens.SelectionTextBrush`).
+- **Tests:** `DeviceChainTests`, `ChainExtrasTests`, `MidiMappingUiTests`; gallery 992 to 994.

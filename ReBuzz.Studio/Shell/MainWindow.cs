@@ -1136,7 +1136,7 @@ namespace ReBuzz.Studio.Shell
         internal void FindParameter()
         {
             ShowDevice();
-            (detail?.DevicePage as Views.Device.DeviceDock)?.Page?.Parameters.FocusSearch();
+            (detail?.DevicePage as Views.Device.DeviceDock)?.FullPage()?.Parameters.FocusSearch();
         }
 
         IMachine SelectedMachineForWindow()
@@ -1424,7 +1424,7 @@ namespace ReBuzz.Studio.Shell
             items.AddRange(Commands.SearchSources.Controls(core, (m, name) =>
             {
                 ShowMachine(m);
-                if ((detail?.DevicePage as Views.Device.DeviceDock)?.Page?.Parameters is { } controls) controls.Query = name;
+                if ((detail?.DevicePage as Views.Device.DeviceDock)?.FullPage()?.Parameters is { } controls) controls.Query = name;
             }));
             return items;
         }

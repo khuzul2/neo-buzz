@@ -6,6 +6,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -236,13 +237,13 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(comp.IsBypassed, Is.False, "effect bypass undoes in one step");
 
                 // Fold and unfold (width 40 folded, 288 expanded).
-                Assert.That(compBox.Width, Is.InRange(260, 300));
+                Assert.That(compBox.Width, Is.InRange(300, 340));
                 ClickButton(compBox.FoldButton);
                 Assert.That(compBox.IsFolded, Is.True);
                 Assert.That(compBox.Width, Is.EqualTo(ChainBox.FoldedWidth));
                 ClickButton(compBox.UnfoldButton);
                 Assert.That(compBox.IsFolded, Is.False);
-                Assert.That(compBox.Width, Is.InRange(260, 300));
+                Assert.That(compBox.Width, Is.InRange(300, 340));
 
                 // Presets button opens the same ContextMenu as DevicePage.PresetsButton.
                 ClickButton(bassBox.PresetsButton);
@@ -585,7 +586,7 @@ namespace ReBuzz.Studio.Tests
                 StudioSelection.For(Core).SelectMachine(bass, this);
                 Settle();
 
-                var chainButtons = dock.Chain!.GetVisualDescendants().OfType<Button>().ToList();
+                var chainButtons = dock.Chain!.GetVisualDescendants().OfType<Button>().Where(b => b is not RepeatButton).ToList();      // a scroll bar's own arrows have no tooltip anywhere
                 Assert.That(chainButtons, Is.Not.Empty);
                 foreach (var b in chainButtons)
                 {

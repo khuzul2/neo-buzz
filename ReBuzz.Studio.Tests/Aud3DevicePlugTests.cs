@@ -180,7 +180,7 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(Studio.ResetPanels);
             var filter = Add("Neo Filter", "AUD3 Poll Filter");
-            var dock = new DeviceDock(Core) { IsVisible = false };
+            var dock = new DeviceDock(Core) { IsVisible = false, OnePage = true };      // #369: the chain is the default; this is about one device in full
             var hostBorder = new Border { Child = dock };
             var window = new Window { Width = 1000, Height = 360, Content = hostBorder };
             window.Show();

@@ -13,6 +13,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
+using ReBuzz.Agent;
 using ReBuzz.Core;
 using ReBuzz.Core.Session;
 using ReBuzz.Core.Tracks;
@@ -298,6 +299,14 @@ namespace ReBuzz.Studio.Views.Device
         readonly List<Button> addButtons = new();
         readonly List<Button> routingButtons = new();
         readonly List<Visual> watchedAncestors = new();
+        readonly StackPanel pageBar = new() { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+        readonly Border cardHost = new() { Margin = new Thickness(0, 6, 8, 6), IsVisible = false };
+        readonly Panel center = new();
+        ModulatorCard card;
+        ChainPagePanel pagePanel;
+        string trackId, pageKey;
+        bool onPage;                 // a page of controls is in front instead of the devices ("Main")
+        int ticks;
 
         ChainInfo info = ChainInfo.Empty;
         IMachine selectedMachine;
@@ -332,7 +341,7 @@ namespace ReBuzz.Studio.Views.Device
             {
                 Orientation = Orientation.Horizontal,
                 VerticalAlignment = VerticalAlignment.Center,
-                Children = { colorDot, trackName },
+                Children = { colorDot, trackName, pageBar },
             };
 
             foldAllButton = StudioButtons.KeepFocus(new Button { Content = "Fold All", BorderThickness = new Thickness(1) });
@@ -377,7 +386,10 @@ namespace ReBuzz.Studio.Views.Device
             var root = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(barBorder, Dock.Top);
             root.Children.Add(barBorder);
-            root.Children.Add(scroller);
+            DockPanel.SetDock(cardHost, Dock.Right);
+            root.Children.Add(cardHost);
+            center.Children.Add(scroller);
+            root.Children.Add(center);
             Content = root;
 
             // One poll timer for the whole chain, never per box (#369).
@@ -386,6 +398,93 @@ namespace ReBuzz.Studio.Views.Device
         }
 
         public event Action<IMachine> OpenFullRequested;
+
+        /// <summary>The modulator opened beside the chain, or null.</summary>
+        public ModulatorCard Card => card;
+
+        /// <summary>The page of controls in front, or null while the devices are ("Main").</summary>
+        public ChainPagePanel PagePanel => pagePanel;
+
+        /// <summary>"Main", one per page, then "+".</summary>
+        public IReadOnlyList<Button> PageButtons => pageBar.Children.OfType<Button>().ToList();
+
+        /// <summary>Opens a modulator beside the chain; it stays open while other tracks are selected, so its handle reaches their controls too.</summary>
+        internal void OpenModulator(IModulator modulator)
+        {
+            if (modulator == null || ReferenceEquals(card?.Source, modulator)) { CloseCard(); return; }
+            card = new ModulatorCard(modulator);
+            card.CloseRequested += CloseCard;
+            card.ShowAll += m => OpenFullRequested?.Invoke(m);
+            cardHost.Child = card;
+            cardHost.IsVisible = true;
+            RefreshModulators();
+        }
+
+        void CloseCard()
+        {
+            card = null;
+            cardHost.Child = null;
+            cardHost.IsVisible = false;
+        }
+
+        void RefreshModulators()
+        {
+            if (card != null && core.SongCore?.Machines.Contains(card.Source.Machine) != true) CloseCard();
+            foreach (var b in boxes) b.RefreshModulators();
+        }
+
+        /// <summary>The page buttons and the page in front follow the track and its pages, which a controller can turn too.</summary>
+        void SyncPages()
+        {
+            string id = core.MidiMapping?.EntryOf(selectedMachine)?.Id;
+            var names = ChainPageEdits.Names(core, id);
+            int current = id == null ? 0 : core.MidiMapping.PagesOf(id)?.Current ?? 0;
+            if (id == null || names.Count == 0) onPage = false;
+            string key = id + "\n" + onPage + "\n" + current + "\n" + string.Join("\n", names);
+            if (key == pageKey) return;
+            pageKey = key;
+            if (pagePanel != null && (!onPage || id != trackId)) { center.Children.Remove(pagePanel); pagePanel = null; }
+            trackId = id;
+            if (onPage && pagePanel == null) center.Children.Add(pagePanel = new ChainPagePanel(core, id) { Margin = new Thickness(8, 6) });
+            pagePanel?.Poll();
+            scroller.IsVisible = pagePanel == null;
+
+            pageBar.Children.Clear();
+            pageBar.IsVisible = id != null;
+            if (id == null) return;
+            Add("Main", "Main", "The track's devices", !onPage, () => onPage = false);
+            for (int i = 0; i < names.Count; i++)
+            {
+                int page = i;
+                var b = Add(names[i], "Page of controls: " + names[i], "Controls from any device of this track, on one page. A controller's knobs move the same ones.", onPage && current == i, () =>
+                {
+                    onPage = true;
+                    core.MidiMapping.SelectPage(id, page);
+                });
+                var remove = new MenuItem { Header = "Remove Page", IsEnabled = names.Count > 1 };
+                remove.Click += (s, e) => { core.MidiMapping.RemovePage(id, page); SyncPages(); };
+                b.ContextMenu = new ContextMenu { ItemsSource = new[] { remove } };
+            }
+            Add("+", "Add a page of controls", "Add a page, then right-click any control and choose Add to Page", false, () =>
+            {
+                bool first = names.Count == 0;
+                core.MidiMapping.AddPage(id);
+                if (first) core.MidiMapping.RemovePage(id, 1);      // a track's first page comes with its first edit: one press, one page
+                onPage = true;
+                core.MidiMapping.SelectPage(id, Math.Max(0, ChainPageEdits.Names(core, id).Count - 1));
+            });
+
+            Button Add(string text, string name, string tip, bool lit, Action press)
+            {
+                var b = StudioButtons.KeepFocus(new Button { Content = text, BorderThickness = new Thickness(1) });
+                DeviceView.Face(b, lit);
+                AutomationProperties.SetName(b, name);
+                ToolTip.SetTip(b, tip);
+                b.Click += (s, e) => { press(); SyncPages(); };
+                pageBar.Children.Add(b);
+                return b;
+            }
+        }
 
         public ChainInfo Info => info;
         public IReadOnlyList<ChainBox> Boxes => boxes;
@@ -415,11 +514,13 @@ namespace ReBuzz.Studio.Views.Device
                     b.Refresh();
                 }
                 UpdateFoldAllButton();
+                SyncPages();
                 return;
             }
 
             info = next;
             RebuildRow();
+            SyncPages();
         }
 
         void RebuildRow()
@@ -436,7 +537,7 @@ namespace ReBuzz.Studio.Views.Device
                     AddPlusButton(i, slotKind);
 
                 var m = info.Machines[i];
-                var box = new ChainBox(core, m, ReferenceEquals(m, selectedMachine));
+                var box = new ChainBox(core, m, ReferenceEquals(m, selectedMachine), OpenModulator);
                 box.SelectRequested += target => selection.SelectMachine(target, this);
                 box.OpenFullRequested += target => OpenFullRequested?.Invoke(target);
                 box.FoldChanged += UpdateFoldAllButton;
@@ -574,7 +675,13 @@ namespace ReBuzz.Studio.Views.Device
                 return;
             }
             Refresh();
+            card?.Poll();
+            pagePanel?.Poll();
+            // What moves what, and the pages, change by hand: twice a second is soon enough.
+            if (++ticks % 5 == 0) { RefreshModulators(); SyncPages(); }
         }
+
+        internal void TickForTests(int times) { for (int i = 0; i < times; i++) Tick(); }
 
         // ------------------------------------------------------------------ lifecycle & song events
 

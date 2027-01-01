@@ -49,6 +49,7 @@ namespace ReBuzz.Studio.Tests
                 Window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
                 Window.Show();
                 Window.ShowView("Machines");
+                Dock.OnePage = true;      // #369: these tests are about one device in full, not the chain
                 Settle();
             }
 
@@ -63,6 +64,7 @@ namespace ReBuzz.Studio.Tests
             public void Dispose()
             {
                 Window.Close();
+                DevicePage.Write(DeviceDock.OnePageKey, false);
                 Song.Dispose();
             }
         }

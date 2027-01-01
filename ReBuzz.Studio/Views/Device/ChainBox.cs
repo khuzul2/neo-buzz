@@ -15,6 +15,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Buzz.MachineInterface;
 using BuzzGUI.Interfaces;
+using ReBuzz.Agent;
 using ReBuzz.Core;
 using ReBuzz.Studio.Shell.Design;
 using ReBuzz.Studio.Views.Machines;
@@ -25,7 +26,7 @@ namespace ReBuzz.Studio.Views.Device
 
     internal sealed class ChainBox : Border
     {
-        public const double ExpandedWidth = 288;
+        public const double ExpandedWidth = 330;
         public const double FoldedWidth = 40;
         public const int MaxControls = 8;
 
@@ -47,6 +48,8 @@ namespace ReBuzz.Studio.Views.Device
         readonly DockPanel expandedRoot;
         readonly DockPanel foldedRoot;
         readonly List<DeviceCell> cells = new();
+        readonly ModulatorStrip strip;
+        readonly TextBlock foldedName;
 
         bool selected;
         bool folded;
@@ -54,7 +57,7 @@ namespace ReBuzz.Studio.Views.Device
         bool canPower;
         bool lastOn = true;
 
-        public ChainBox(ReBuzzCore core, IMachine machine, bool selected)
+        public ChainBox(ReBuzzCore core, IMachine machine, bool selected, Action<IModulator> openModulator = null)
         {
             this.core = core;
             this.machine = machine;
@@ -124,7 +127,7 @@ namespace ReBuzz.Studio.Views.Device
             {
                 Content = "◂",
                 VerticalAlignment = VerticalAlignment.Center,
-            }), "Fold", "Fold this device");
+            }), "Fold " + machine.Name, "Fold this device");
             foldButton.Click += (s, e) => SetFolded(true);
 
             var titleRow = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 4, 4, 2) };
@@ -189,6 +192,13 @@ namespace ReBuzz.Studio.Views.Device
             expandedRoot = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(header, Dock.Top);
             expandedRoot.Children.Add(header);
+            if (openModulator != null && !machine.IsControlMachine)
+            {
+                // What moves this device's controls, docked at its edge (#369).
+                strip = new ModulatorStrip(machine, openModulator) { Margin = new Thickness(6, 6, 0, 6) };
+                DockPanel.SetDock(strip, Dock.Left);
+                expandedRoot.Children.Add(strip);
+            }
             expandedRoot.Children.Add(cellsScroller);
 
             // Folded view: 40 pt bar with unfold button and machine name written upward (#369).
@@ -197,7 +207,7 @@ namespace ReBuzz.Studio.Views.Device
                 Content = "▸",
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 4, 0, 4),
-            }), "Unfold", "Unfold this device");
+            }), "Unfold " + machine.Name, "Unfold this device");
             unfoldButton.Click += (s, e) => SetFolded(false);
 
             var verticalName = new LayoutTransformControl
@@ -205,7 +215,7 @@ namespace ReBuzz.Studio.Views.Device
                 LayoutTransform = new RotateTransform(-90),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock
+                Child = foldedName = new TextBlock
                 {
                     Text = machine.Name,
                     FontSize = StudioTokens.FontBody,
@@ -241,6 +251,7 @@ namespace ReBuzz.Studio.Views.Device
         public Button FoldButton => foldButton;
         public Button UnfoldButton => unfoldButton;
         public IReadOnlyList<DeviceCell> Cells => cells;
+        public ModulatorStrip Strip => strip;
         public ContextMenu LastPresetsMenu { get; private set; }
 
         public event Action<IMachine> SelectRequested;
@@ -250,11 +261,11 @@ namespace ReBuzz.Studio.Views.Device
         static string FormatTitle(IMachine m) =>
             m.DLL?.Info?.Name is { Length: > 0 } t && t != m.Name ? $"{m.Name} · {t}" : m.Name;
 
-        static Button ActionButton(string text, string tip)
+        Button ActionButton(string text, string tip)
         {
             var b = StudioButtons.KeepFocus(new Button { Content = text, BorderThickness = new Thickness(1) });
             DeviceView.Face(b, false);
-            AutomationProperties.SetName(b, text);
+            AutomationProperties.SetName(b, text + " of " + machine.Name);
             ToolTip.SetTip(b, tip);
             return b;
         }
@@ -323,9 +334,28 @@ namespace ReBuzz.Studio.Views.Device
             }
         }
 
+        /// <summary>The machine was renamed: the title and every button's name follow.</summary>
+        void SyncName()
+        {
+            string title = FormatTitle(machine);
+            if (titleText.Text == title) return;
+            titleText.Text = title;
+            foldedName.Text = machine.Name;
+            AutomationProperties.SetName(this, "Device: " + machine.Name);
+            AutomationProperties.SetName(titleHost, title);
+            AutomationProperties.SetName(powerButton, (isEffect ? "Bypass " : "Mute ") + machine.Name);
+            AutomationProperties.SetName(foldButton, "Fold " + machine.Name);
+            AutomationProperties.SetName(unfoldButton, "Unfold " + machine.Name);
+            foreach (var b in new[] { presetsButton, editorButton, allControlsButton }) AutomationProperties.SetName(b, b.Content + " of " + machine.Name);
+        }
+
+        /// <summary>The modulators at the edge, as they are now.</summary>
+        public void RefreshModulators() { if (!folded) strip?.Refresh(); }
+
         public void Refresh()
         {
             SyncPower();
+            SyncName();
             if (folded) return;
             foreach (var c in cells)
                 if (!c.Busy) c.Sync();

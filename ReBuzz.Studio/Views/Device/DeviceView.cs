@@ -307,7 +307,7 @@ namespace ReBuzz.Studio.Views.Device
             b.Background = on ? StudioTokens.SelectionFillBrush : StudioTokens.SurfaceControlBrush;
             b.BorderBrush = on ? StudioTokens.ControlTrackBrush : StudioTokens.SurfaceBorderBrush;
             b.BorderThickness = new Thickness(1);
-            b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+            b.Foreground = on ? StudioTokens.SelectionTextBrush : StudioTokens.TextSecondaryBrush;
         }
 
         internal static void Mark(Button b, bool on) => Face(b, on);

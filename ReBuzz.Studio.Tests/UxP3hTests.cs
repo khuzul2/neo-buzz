@@ -457,7 +457,7 @@ namespace ReBuzz.Studio.Tests
                 window.Detail.ShowDevice();
                 Settle(window);
                 var dock = (ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage;
-                Assert.That(dock.Page, Is.Not.Null, "the device view of the new machine");
+                Assert.That(dock.Chain?.Boxes.Select(b => b.Machine), Is.EqualTo(new[] { poly }), "the device chain of the new machine");
                 var keyboard = NeoBuzz.Editor.MachineKeyboardFrame.Of(dock.Frame);
                 Assert.That(keyboard, Is.Not.Null, "with its keyboard under it");
                 keyboard!.SetShown(true);

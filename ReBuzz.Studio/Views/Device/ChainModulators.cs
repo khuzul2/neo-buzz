@@ -63,7 +63,7 @@ namespace ReBuzz.Studio.Views.Device
     /// <summary>The strip at a box's edge: one button per modulator that moves the machine, then "+".</summary>
     internal sealed class ModulatorStrip : StackPanel
     {
-        public const double ButtonSize = 28;
+        public const double ButtonSize = 36;
         readonly IMachine machine;
         readonly Action<IModulator> open;
         readonly Button add;
@@ -85,13 +85,9 @@ namespace ReBuzz.Studio.Views.Device
 
         static Button Face(Button b, string name, string tip)
         {
-            b.Width = b.Height = ButtonSize;
-            b.Padding = new Thickness(0);
+            StudioButtons.Icon(StudioButtons.KeepFocus(b), name, tip);
+            b.Width = ButtonSize;
             b.HorizontalContentAlignment = HorizontalAlignment.Center;
-            b.VerticalContentAlignment = VerticalAlignment.Center;
-            b.FontSize = StudioTokens.FontCaption;
-            AutomationProperties.SetName(b, name);
-            ToolTip.SetTip(b, tip);
             return b;
         }
 
@@ -120,11 +116,11 @@ namespace ReBuzz.Studio.Views.Device
             return names.Count <= 3 ? string.Join(", ", names) : string.Join(", ", names.Take(3)) + $" and {names.Count - 3} more";
         }
 
-        /// <summary>"LFO", "Env", "Step": the kind, short enough for the button.</summary>
+        /// <summary>"LFO", "Env", "Ste": the kind, short enough for the button; its name and what it moves are in the tooltip.</summary>
         static string Short(IModulator m)
         {
             string k = m.Kind ?? "";
-            return k.Length <= 4 ? k : k.Substring(0, 3);
+            return k.Length <= 3 ? k : k.Substring(0, 3);
         }
 
         internal ContextMenu Menu()
@@ -230,7 +226,7 @@ namespace ReBuzz.Studio.Views.Device
 
             CloseButton = StudioButtons.Icon(new Button { Content = "✕" }, "Close " + source.Machine.Name, "Close this modulator's card (it goes on working)");
             CloseButton.Click += (s, e) => CloseRequested?.Invoke();
-            AllButton = new Button { Content = "All Controls", FontSize = StudioTokens.FontCaption };
+            AllButton = StudioButtons.KeepFocus(new Button { Content = "All Controls" });
             AutomationProperties.SetName(AllButton, "All controls of " + source.Machine.Name);
             ToolTip.SetTip(AllButton, "Show every control of this modulator");
             AllButton.Click += (s, e) => ShowAll?.Invoke(source.Machine);

@@ -156,7 +156,7 @@ namespace ReBuzz.Studio.Tests
                     ReBuzz.Studio.Views.StudioSelection.For(Core).SelectMachine(demo.Lead, window);
                     window.Detail.ShowDevice();
                     Settle();
-                    var view = ((ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage).Page!.Parameters;
+                    var view = ((ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage).FullPage()!.Parameters;
                     var row = view.Layout.All.First(p => p.Parameter == lead);
                     view.List.Reveal(row);
                     view.List.SetFocus(row);
@@ -164,6 +164,7 @@ namespace ReBuzz.Studio.Tests
                     Settle();
                     Shot(window, "029-device-modulation-ring", "The device view of Lead with its cutoff modulated: a ring in the Control colour over the slider shows where the modulation reaches, a tick the value you set and a dot the value now.",
                         "Modulate a parameter, then select its machine.");
+                    ((ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage).OnePage = false;
                     window.Detail.Close();
                     Settle();
                 }

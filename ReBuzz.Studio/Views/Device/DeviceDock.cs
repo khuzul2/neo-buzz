@@ -35,6 +35,7 @@ namespace ReBuzz.Studio.Views.Device
         IMachine shown;
         DevicePage page;
         ChainView chain;
+        IMachine chainPlayer;      // whose keyboard is under the chain
         TopLevel top;
         bool onePage;
         bool attached;
@@ -108,6 +109,13 @@ namespace ReBuzz.Studio.Views.Device
                 page?.Parameters.FocusSearch();
                 e.Handled = true;
             }
+        }
+
+        /// <summary>The selected machine's complete page, whichever view was in front (#369): finding a control needs all of them. Null: no machine, or it floats.</summary>
+        public DevicePage FullPage()
+        {
+            SetOnePage(true);
+            return page;
         }
 
         void SetOnePage(bool value)
@@ -188,8 +196,14 @@ namespace ReBuzz.Studio.Views.Device
                     };
                 }
                 shown = m;
-                if (!ReferenceEquals(Child, chain)) Child = chain;
                 chain.Show(m);
+                // The track's keyboard is under the chain as it is under a device's page: it plays the chain's instrument, whichever device is selected.
+                var player = chain.Info.Instrument ?? m;
+                if (Child != null && ReferenceEquals(chainPlayer, player)) return;
+                Child = null;
+                (chain.Parent as Panel)?.Children.Remove(chain);
+                chainPlayer = player;
+                Child = Framed(player, chain);
                 return;
             }
 
@@ -213,7 +227,7 @@ namespace ReBuzz.Studio.Views.Device
         public const string KeyboardKey = "DeviceKeyboard";
 
         /// <summary>The page with the machine's keyboard under it, collapsed at first and remembering its state apart from the machine windows'.</summary>
-        static Avalonia.Controls.Control Framed(IMachine m, DevicePage content)
+        static Avalonia.Controls.Control Framed(IMachine m, Avalonia.Controls.Control content)
         {
             var frame = NeoBuzz.Editor.MachineKeyboardFrame.Wrap(m, content, scroll: false);
             NeoBuzz.Editor.MachineKeyboardFrame.Of(frame)?.UseOwnState(DevicePage.Read(KeyboardKey, false), on => DevicePage.Write(KeyboardKey, on));
@@ -227,6 +241,7 @@ namespace ReBuzz.Studio.Views.Device
             shown = null;
             page = null;
             chain = null;
+            chainPlayer = null;
             Child = null;
         }
 
