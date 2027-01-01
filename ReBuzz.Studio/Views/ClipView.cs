@@ -44,48 +44,32 @@ namespace ReBuzz.Studio.Views
     }
 
     /// <summary>
-    /// The Clip editor's Piano Roll page: machine/clip choosers above the Piano Roll.
+    /// The Clip editor's Piano Roll page (#371: single ClipTitleBar inside TrackerRoll replaces the old Machine/Clip row).
     /// Edit commands delegate to the Piano Roll; undo/redo share the song's action stack.
     /// </summary>
     internal sealed class ClipPage : DockPanel, IStudioEditTarget
     {
         readonly ReBuzzCore core;
-        readonly ComboBox machineBox = new ComboBox { Width = 180, Margin = new Thickness(4, 2, 12, 2) };
-        readonly ComboBox clipBox = new ComboBox { Width = 120, Margin = new Thickness(4, 2) };
-        readonly Button newClip = new Button { Content = "New clip", Margin = new Thickness(4, 2) };
         readonly Detail.TrackerRoll rollView;
         readonly Shell.EmptyState empty;
         readonly List<IMachine> machines = new List<IMachine>();
         IMachine machine;
         IClip clip;
-        bool updating;
 
         public ClipPage(StudioHost host)
         {
             core = host.Core;
-            rollView = new Detail.TrackerRoll(core) { IsVisible = false };
+            rollView = new Detail.TrackerRoll(core);
             empty = new Shell.EmptyState(core);
-            var bar = new WrapPanel { Orientation = Orientation.Horizontal, Background = StudioTokens.SurfacePanelBrush };
-            Avalonia.Automation.AutomationProperties.SetName(machineBox, "Machine");
-            Avalonia.Automation.AutomationProperties.SetName(clipBox, "Clip");
-            bar.Children.Add(Label("Machine:"));
-            bar.Children.Add(machineBox);
-            bar.Children.Add(Label("Clip:"));
-            bar.Children.Add(clipBox);
-            bar.Children.Add(newClip);
-            SetDock(bar, Dock.Top);
-            Children.Add(bar);
-            Children.Add(new Panel { Children = { empty, rollView } });
-
-            machineBox.SelectionChanged += (s, e) =>
-            {
-                if (!updating && machineBox.SelectedItem is MachineItem item) Edit(item.Machine);
-            };
-            clipBox.SelectionChanged += (s, e) =>
-            {
-                if (!updating && clipBox.SelectedItem is ClipListItem item) Edit(item.Clip);
-            };
-            newClip.Click += (s, e) => NewClip();
+            rollView.SetEmptyOverlay(empty);
+            rollView.TitleBar.AttachClipPicker(
+                () => machines,
+                () => machine,
+                () => clip,
+                Edit,
+                Edit,
+                NewClip);
+            Children.Add(rollView);
 
             AttachedToLogicalTree += (s, e) => Attach();
             DetachedFromLogicalTree += (s, e) => Detach();
@@ -125,6 +109,11 @@ namespace ReBuzz.Studio.Views
 
         internal IMachine ShownMachine => machine;
         internal IClip ShownClip => clip;
+        internal IReadOnlyList<IMachine> Machines => machines;
+        internal Detail.ClipTitleBar TitleBar => rollView.TitleBar;
+        internal void ChooseMachine(IMachine m) => Edit(m);
+        internal void ChooseClip(IClip p) => Edit(p);
+        internal void CreateNewClip() => NewClip();
 
         void FollowSelection(object source)
         {
@@ -312,22 +301,9 @@ namespace ReBuzz.Studio.Views
         {
             if (m != machine) Follow(m);
             clip = p != null && m != null && m.Clips.Contains(p) ? p : null;
-            updating = true;
-            try
-            {
-                var items = machines.Select(x => new MachineItem(x)).ToList();
-                machineBox.ItemsSource = items;
-                machineBox.SelectedItem = items.FirstOrDefault(x => x.Machine == m);
-                var clips = m?.Clips.OrderBy(x => x.Name, StringComparer.Ordinal).Select(x => new ClipListItem(x)).ToList() ?? new List<ClipListItem>();
-                clipBox.ItemsSource = clips;
-                clipBox.SelectedItem = clips.FirstOrDefault(x => x.Clip == clip);
-                newClip.IsEnabled = m != null;
-            }
-            finally
-            {
-                updating = false;
-            }
+            rollView.SetContextMachine(m);
             rollView.Show(clip);
+            rollView.TitleBar.RebuildClipMenu();
             UpdateEmpty();
             ClipView.RaiseClipShown(clip);
         }
@@ -354,7 +330,7 @@ namespace ReBuzz.Studio.Views
         void UpdateEmpty()
         {
             bool none = clip == null;
-            rollView.IsVisible = !none;
+            rollView.SetEmptyVisible(none);
             if (machine == null || machine.DLL?.Info?.Type == MachineType.Master)
             {
                 bool bare = Shell.EmptyState.SongIsEmpty(core);
@@ -373,22 +349,6 @@ namespace ReBuzz.Studio.Views
                 empty.Update(none, "choose:" + machine.Name, "Choose a clip",
                     $"Pick one of {machine.Name}'s {machine.Clips.Count} clips in the list above, or make another.",
                     new (string, Action)[] { ("New clip", NewClip) }, false);
-        }
-
-        static TextBlock Label(string text) => new TextBlock { Text = text, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = StudioTokens.TextSecondaryBrush };
-
-        sealed class MachineItem
-        {
-            public MachineItem(IMachine m) => Machine = m;
-            public IMachine Machine { get; }
-            public override string ToString() => Machine.Name;
-        }
-
-        sealed class ClipListItem
-        {
-            public ClipListItem(IClip p) => Clip = p;
-            public IClip Clip { get; }
-            public override string ToString() => Clip.Name;
         }
     }
 }

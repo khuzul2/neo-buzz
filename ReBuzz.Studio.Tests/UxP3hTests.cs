@@ -344,7 +344,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(page.EmptyState.IsVisible, Is.True, "the Clip editor");
                 Assert.That(page.EmptyState.Title, Is.EqualTo("No machine to edit"));
                 Assert.That(Labels(page.EmptyState), Is.EqualTo(starters.Concat(new[] { "Add machine…" }).ToList()));
-                Assert.That(page.Roll.IsVisible, Is.False, "and not the roll's own message under it");
+                Assert.That(page.Roll.IsRollBodyVisible, Is.False, "and not the roll's own message under it");
 
                 // Device (nothing selected: the Master, a click on it, has a device view of its own).
                 StudioSelection.For(Core).Clear(this);

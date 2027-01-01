@@ -43,11 +43,18 @@ namespace ReBuzz.Studio.Views.Detail
         readonly ReBuzzCore core;
         readonly ScrollViewer scroll;
         readonly TextBlock summary, message;
-        readonly RollToolbar toolbar = new RollToolbar();
+        readonly ClipTitleBar titleBar = new ClipTitleBar();
+        readonly ToolPalette toolPalette = new ToolPalette();
+        readonly NotesPanel notesPanel;
+        readonly DockPanel contentArea = new DockPanel { LastChildFill = true };
+        readonly Panel contentHost = new Panel();
+        Control emptyOverlay;
+        IMachine contextMachine;
         readonly ToggleButton clipBoxToggle, tripletBox;
         readonly ComboBox gridBox;
         readonly Panel body;
         readonly Border clipBoxBorder, clipBoxSwatch, sessionDivider, sessionHost;
+        readonly DockPanel clipHeader;
         readonly TextBlock clipBoxTitle, clipBoxMeta, loopStartLabel, loopLengthLabel;
         readonly StackPanel clipFieldsBody;
         readonly CheckBox clipLoopCheck;
@@ -105,6 +112,7 @@ namespace ReBuzz.Studio.Views.Detail
 
             gridBox = new ComboBox { FontSize = StudioTokens.FontBody };
             AutomationProperties.SetName(gridBox, "Grid");
+            ToolTip.SetTip(gridBox, "Snap grid division");
             foreach (var label in GridLabels) gridBox.Items.Add(label);
             RollToolbar.FitWidth(gridBox);
             gridBox.SelectedIndex = (int)RollGridMode.Sixteenth;
@@ -124,14 +132,16 @@ namespace ReBuzz.Studio.Views.Detail
             };
             AutomationProperties.SetName(summary, "Piano roll summary");
             string mod = Views.Session.SessionView.ModName;
-            var tools = toolbar;
+            var tools = titleBar.Toolbar;
             slideButton = Tool("Slide", "Slide: the selected notes glide into their pitch from the note before (L). Neo Poly glides at its Slide time, whatever its Slide mode but Never; other machines play them as plain notes", () => roll?.ToggleSlide(), closeAfter: true);
             followBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Follow", IsChecked = true });
             ToolTip.SetTip(followBox, "Scroll with the playhead while the clip plays");
             Avalonia.Automation.AutomationProperties.SetName(followBox, "Follow playhead");
 
             keyBox = Combo("Key", "Key: Off", "Key: C", "Key: C#", "Key: D", "Key: D#", "Key: E", "Key: F", "Key: F#", "Key: G", "Key: G#", "Key: A", "Key: A#", "Key: B");
+            ToolTip.SetTip(keyBox, "Key for scale highlighting and snapping");
             scaleBox = Combo("Scale", Scale.All.Select(sc => sc.Name).ToArray());
+            ToolTip.SetTip(scaleBox, "Scale for highlighting, snapping, and folding");
             scaleBox.SelectedIndex = 0;
             foldBox = Combo("Fold", "Fold: Off", "Fold: Used", "Fold: Scale");
             // Fork (daw-modes.md §8.9, NM1): Fold: Playable (the keys that make a sound on this machine); disabled while the machine reports none.
@@ -146,8 +156,10 @@ namespace ReBuzz.Studio.Views.Detail
             ToolTip.SetTip(stepBox, "Step input: the piano keys (Z S X D C…) write notes at the cursor and step on by the grid; hold keys for a chord, Right (or Space) rests, Left (or Backspace) steps back, * and / change the octave");
             AutomationProperties.SetName(stepBox, "Step input");
             ghostBox = Combo("Ghosts", "Ghosts: Off", "Ghosts: This Track", "Ghosts: All Tracks");
+            ToolTip.SetTip(ghostBox, "Show ghost notes from other clips");
             ghostBox.SelectedIndex = 1;
             lowerBox = Combo("Lane under the roll", "Velocity");
+            ToolTip.SetTip(lowerBox, "Choose the lane shown under the piano roll");
             keyBox.SelectionChanged += (s, e) => ApplyScale();
             scaleBox.SelectionChanged += (s, e) => ApplyScale();
             foldBox.SelectionChanged += (s, e) => ApplyScale();
@@ -155,38 +167,43 @@ namespace ReBuzz.Studio.Views.Detail
             stepBox.IsCheckedChanged += (s, e) => { if (roll != null) roll.StepInput = stepBox.IsChecked == true; roll?.Focus(); };
             ghostBox.SelectionChanged += (s, e) => { RefreshGhosts(force: true); roll?.Focus(); };
             lowerBox.SelectionChanged += (s, e) => { if (!settingLower) ChooseLower(); roll?.Focus(); };
-            tools.Add(clipBoxToggle);
+
+            // #371: Title bar main row: Clip picker + quiet track/length (already in ClipTitleBar), then Grid, Triplet, Snap, Key, Scale.
             tools.Add(gridBox);
             tools.Add(tripletBox);
             tools.Add(snapBox);
-            tools.Add(Tool("Quantize", "Quantize the selected notes (or all) to the grid (Q)", () => roll?.Quantize()));
             tools.Add(keyBox);
             tools.Add(scaleBox);
-            tools.Add(foldBox);
-            tools.Add(ghostBox);
-            tools.Add(lowerBox);
-            tools.AddMore(slideButton);
-            tools.AddMore(Tool("Vel −", $"Softer ({mod}+Down)", () => roll?.ChangeVelocity(-8)));
-            tools.AddMore(Tool("Vel +", $"Louder ({mod}+Up)", () => roll?.ChangeVelocity(8)));
-            tools.AddMore(Tool("Select All", $"Select every note ({mod}+A)", () => roll?.SelectAll()));
-            tools.AddMore(Tool("Delete", "Delete the selected notes (Delete)", () => roll?.DeleteSelected(), closeAfter: true));
+
+            // #371: Overflow ("⋯" / More Clip Tools): Fold, Ghosts, lane chooser, Follow, Step, Color by sample, Zoom out/in, Clip Box toggle, and note actions.
+            tools.AddMore(foldBox);
+            tools.AddMore(ghostBox);
+            tools.AddMore(lowerBox);
             tools.AddMore(followBox);
-            tools.AddMore(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
-            tools.AddMore(Tool("+", $"Zoom in ({mod}+wheel)", () => Zoom(1.25)));
             tools.AddMore(stepBox);
             colourBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Color: by sample", IsChecked = true, IsVisible = false });
             ToolTip.SetTip(colourBox, "Color every note by its sample, so a re-sequenced break reads at a glance");
             AutomationProperties.SetName(colourBox, "Color by sample");
             colourBox.IsCheckedChanged += (s, e) => { if (sampleContext != null) sampleContext.ColourBySample = colourBox.IsChecked == true; roll?.InvalidateVisual(); roll?.Focus(); };
             tools.AddMore(colourBox);
-            SetDock(tools, Dock.Top);
-            Children.Add(tools);
+            tools.AddMore(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
+            tools.AddMore(Tool("+", $"Zoom in ({mod}+wheel)", () => Zoom(1.25)));
+            tools.AddMore(clipBoxToggle);
+            tools.AddMore(Tool("Quantize", "Quantize the selected notes (or all) to the grid (Q)", () => roll?.Quantize()));
+            tools.AddMore(slideButton);
+            tools.AddMore(Tool("Vel −", $"Softer ({mod}+Down)", () => roll?.ChangeVelocity(-8)));
+            tools.AddMore(Tool("Vel +", $"Louder ({mod}+Up)", () => roll?.ChangeVelocity(8)));
+            tools.AddMore(Tool("Select All", $"Select every note ({mod}+A)", () => roll?.SelectAll()));
+            tools.AddMore(Tool("Delete", "Delete the selected notes (Delete)", () => roll?.DeleteSelected(), closeAfter: true));
+            SetDock(titleBar, Dock.Top);
+            Children.Add(titleBar);
 
-            // Option 6A: collapsible left Clip Box (Loop, Length + ÷2 / ×2, Start, End, Loop Start, Loop Length) + unified Session properties slot.
+            // #371: Left sidebar switches between Clip Box (no selection) and NotesPanel (notes selected) at fixed ClipBoxWidth.
+            notesPanel = new NotesPanel(core);
             clipBoxSwatch = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
             clipBoxTitle = new TextBlock { Text = "No clip", FontWeight = FontWeight.SemiBold, FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             clipBoxMeta = new TextBlock { Text = "", FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            var clipHeader = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 6) };
+            clipHeader = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 6) };
             DockPanel.SetDock(clipBoxSwatch, Dock.Left);
             DockPanel.SetDock(clipBoxMeta, Dock.Right);
             clipHeader.Children.Add(clipBoxSwatch);
@@ -250,7 +267,7 @@ namespace ReBuzz.Studio.Views.Detail
                 Content = new StackPanel
                 {
                     Margin = new Thickness(10, 8, 10, 8),
-                    Children = { clipHeader, clipFieldsBody, sessionDivider, sessionHost },
+                    Children = { clipHeader, clipFieldsBody, notesPanel, sessionDivider, sessionHost },
                 },
             };
             clipBoxBorder = new Border
@@ -264,7 +281,16 @@ namespace ReBuzz.Studio.Views.Detail
             };
             AutomationProperties.SetName(clipBoxBorder, "Clip Box");
             SetDock(clipBoxBorder, Dock.Left);
-            Children.Add(clipBoxBorder);
+            contentArea.Children.Add(clipBoxBorder);
+
+            // #371: Tool palette sits at the right edge of the roll (40 pt wide).
+            toolPalette.ToolChanged += t =>
+            {
+                if (roll != null) roll.Tool = t;
+                roll?.Focus();
+            };
+            SetDock(toolPalette, Dock.Right);
+            contentArea.Children.Add(toolPalette);
 
             scroll = new ScrollViewer
             {
@@ -312,7 +338,9 @@ namespace ReBuzz.Studio.Views.Detail
                 rollGrid.Children.Add(envelopes);
                 SizeChanged += (s, e) => envelopes.MaxLanesHeight = e.NewSize.Height * 0.45;
             }
-            Children.Add(rollGrid);
+            contentArea.Children.Add(rollGrid);
+            contentHost.Children.Add(contentArea);
+            Children.Add(contentHost);
 
             timer.Tick += (s, e) => Poll();
             playTimer.Tick += (s, e) => UpdatePlayhead();
@@ -413,7 +441,7 @@ namespace ReBuzz.Studio.Views.Detail
             var b = StudioButtons.KeepFocus(new Button { Content = label });
             ToolTip.SetTip(b, tip);
             AutomationProperties.SetName(b, label == "−" ? "Zoom out" : label == "+" ? "Zoom in" : label);
-            b.Click += (s, e) => { action(); if (closeAfter) toolbar.CloseOverflow(); roll?.Focus(); };
+            b.Click += (s, e) => { action(); if (closeAfter) titleBar.Toolbar.CloseOverflow(); roll?.Focus(); };
             return b;
         }
 
@@ -440,7 +468,7 @@ namespace ReBuzz.Studio.Views.Detail
         /// <summary>The height the roll needs to show everything and still keep its note grid at MinGridHeight: toolbar, ruler, lanes (each row's tallest), envelopes.</summary>
         public double NeededHeight()
         {
-            double barH = toolbar.Bounds.Height > 0 ? toolbar.Bounds.Height : RollToolbar.RowHeight;
+            double barH = titleBar.Bounds.Height > 0 ? titleBar.Bounds.Height : RollToolbar.RowHeight;
             double sbH = scroll.Bounds.Height > 0 && scroll.Viewport.Height > 0
                 ? Math.Max(0, scroll.Bounds.Height - scroll.Viewport.Height)
                 : 16;
@@ -460,7 +488,37 @@ namespace ReBuzz.Studio.Views.Detail
         }
 
         /// <summary>The one-row toolbar (tests, hosts).</summary>
-        internal RollToolbar Toolbar => toolbar;
+        internal RollToolbar Toolbar => titleBar.Toolbar;
+
+        /// <summary>The single-row clip title bar (#371).</summary>
+        internal ClipTitleBar TitleBar => titleBar;
+
+        /// <summary>The right-edge tool palette (#371).</summary>
+        internal ToolPalette ToolPalette => toolPalette;
+
+        /// <summary>The left-panel selected-notes inspector (#371).</summary>
+        internal NotesPanel NotesPanel => notesPanel;
+
+        internal void SetContextMachine(IMachine m)
+        {
+            contextMachine = m;
+            if (clip == null)
+                titleBar.UpdateClip(contextMachine, null, 0, TicksPerBeat, BeatsPerBar);
+        }
+
+        internal void SetEmptyOverlay(Control overlay)
+        {
+            if (emptyOverlay != null) contentHost.Children.Remove(emptyOverlay);
+            emptyOverlay = overlay;
+            if (emptyOverlay != null) contentHost.Children.Add(emptyOverlay);
+        }
+
+        internal bool IsRollBodyVisible => contentArea.IsVisible;
+
+        internal void SetEmptyVisible(bool show)
+        {
+            contentArea.IsVisible = !show;
+        }
 
         public ComboBox GridBox => gridBox;
         public ToggleButton TripletBox => tripletBox;
@@ -576,6 +634,9 @@ namespace ReBuzz.Studio.Views.Detail
             roll.Changed += UpdateSummary;
             roll.MapChanged += OnMapChanged;
             roll.ContextMenuRequested += OpenRollContextMenu;
+            roll.Tool = toolPalette.ActiveTool;
+            roll.ToolChanged += OnRollToolChanged;
+            notesPanel.Bind(roll);
             UpdatePlayable();
             roll.StepOctave = Math.Clamp(p.Machine?.BaseOctave ?? 4, 0, 9);
             roll.SnapToScale = snapBox.IsChecked == true;
@@ -599,6 +660,20 @@ namespace ReBuzz.Studio.Views.Detail
         int BeatsPerBar => Math.Max(1, core.Session?.BeatsPerBar ?? 4);
         int TicksPerBeat => Math.Max(1, core.TPB);
 
+        void OnRollToolChanged(RollTool t)
+        {
+            if (toolPalette.ActiveTool != t) toolPalette.ActiveTool = t;
+        }
+
+        void SyncLeftPanelMode()
+        {
+            bool hasSelection = roll != null && roll.Selection.Count > 0;
+            notesPanel.IsVisible = hasSelection;
+            clipHeader.IsVisible = !hasSelection;
+            clipFieldsBody.IsVisible = !hasSelection && clip != null;
+            if (hasSelection) notesPanel.Refresh();
+        }
+
         void RefreshClipBox(bool force = false)
         {
             if (clip == null)
@@ -607,17 +682,24 @@ namespace ReBuzz.Studio.Views.Detail
                 clipBoxTitle.Text = "No clip";
                 clipBoxMeta.Text = "";
                 clipFieldsBody.IsVisible = false;
+                notesPanel.IsVisible = false;
+                clipHeader.IsVisible = true;
                 clipBoxSig = null;
+                titleBar.UpdateClip(contextMachine, null, 0, TicksPerBeat, BeatsPerBar);
                 return;
             }
             var reg = ClipBoxEdits.ReadRegion(core, clip);
+            titleBar.UpdateClip(clip.Machine ?? contextMachine, clip, reg.Length, TicksPerBeat, BeatsPerBar);
             string sig = $"{clip.Machine?.Name}|{clip.Name}|{reg.Length}|{reg.Loop}|{reg.Start}|{reg.LoopStart}|{reg.LoopEnd}|{TicksPerBeat}|{BeatsPerBar}";
             if (!force && sig == clipBoxSig) return;
             clipBoxSig = sig;
             loadingClipBox = true;
             try
             {
-                clipFieldsBody.IsVisible = true;
+                bool hasSelection = roll != null && roll.Selection.Count > 0;
+                clipHeader.IsVisible = !hasSelection;
+                clipFieldsBody.IsVisible = !hasSelection;
+                notesPanel.IsVisible = hasSelection;
                 var swatchBrush = SessionPalette.ColorBrush(ClipColors.Get(clip)) ?? SessionPalette.DefaultFill(clip.Machine);
                 clipBoxSwatch.Background = swatchBrush;
                 clipBoxSwatch.IsVisible = swatchBrush != null;
@@ -942,7 +1024,10 @@ namespace ReBuzz.Studio.Views.Detail
                 roll.MapChanged -= OnMapChanged;
                 roll.PickerRequested -= OnPickerRequested;
                 roll.ContextMenuRequested -= OpenRollContextMenu;
+                roll.ToolChanged -= OnRollToolChanged;
             }
+            notesPanel.Bind(null);
+            SyncLeftPanelMode();
             if (source != null) source.Changed -= OnSourceEdited;
             ClearFurniture();
             slideButton.IsEnabled = false;
@@ -1117,6 +1202,7 @@ namespace ReBuzz.Studio.Views.Detail
                 : count == 0 ? "No notes yet: double-click to draw one."
                 : sel == 0 ? $"{count} note{(count == 1 ? "" : "s")}"
                 : $"{sel} of {count} selected" + (sel == 1 ? $" · {ClipNotes.Name(roll.Notes[roll.Selection.First()].Note)}, velocity {roll.Notes[roll.Selection.First()].Velocity}" + SampleSummary(roll.Notes[roll.Selection.First()]) : "");
+            SyncLeftPanelMode();
             seen = Signature();
             lane?.InvalidateVisual();
             sampleLane?.InvalidateVisual();
