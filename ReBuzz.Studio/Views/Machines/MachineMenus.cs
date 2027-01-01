@@ -98,7 +98,12 @@ namespace ReBuzz.Studio.Views.Machines
                 menu.Items.Add(Sub("Ungroup", groups.Select(g => (object)Item(g.Name, () => { MachineEdits.DeleteGroup(core, g); canvas.Redraw(); }))));
             }
             menu.Items.Add(new Separator());
+            // #373: Tidy Up, Tracks and Note Wires live in the canvas background menu now that the top bar is gone.
+            menu.Items.Add(Item("Tidy Up", () => canvas.TidyUp()));
             menu.Items.Add(Item("Snap Machines to Grid", () => MachineEdits.Snap(core, canvas.Selection.Count > 0 ? canvas.Selection.ToList() : core.SongCore.Machines.ToList(), 10)));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Check("Tracks", MachineTracksPreference.On, () => MachineTracksPreference.On = !MachineTracksPreference.On));
+            menu.Items.Add(Check("Note Wires", NoteWiresPreference.On, () => NoteWiresPreference.On = !NoteWiresPreference.On));
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Select All", canvas.SelectAll, key: new KeyGesture(Key.A, CommandKey)));
             menu.Items.Add(Item("Deselect All", canvas.ClearSelection, canvas.Selection.Count > 0, new KeyGesture(Key.A, CommandKey | KeyModifiers.Shift)));

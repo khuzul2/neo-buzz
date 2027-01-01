@@ -16,16 +16,15 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>MachineCanvas.CanvasSize in MachineView.xaml.</summary>
         public const double CanvasSize = 2;
 
-        /// <summary>The theme's machine box (MachineControl.xaml, Border).</summary>
-        public const double BoxWidth = 100, BoxHeight = 50;
+        /// <summary>The machine box (#373): room for an icon tile, name, type subtitle and vertical level meter.</summary>
+        public const double BoxWidth = 144, BoxHeight = 56;
 
         /// <summary>
-        /// Fork (UX22, A-016, A-077): the least size the view is laid out at, in canvas pixels. A song's positions are fractions of the view, and
+        /// Fork (UX22, A-016, A-077, #373): the least size the view is laid out at, in canvas pixels. A song's positions are fractions of the view, and
         /// where a new machine is put at least 0.18 across and 0.16 down from another (BuzzGUI.Common.MachinePlacement), so a view narrower than
-        /// this laid out at its own size would put boxes on each other (EQ, Limiter and Master touched in a 1024 pt window). A smaller view lays
-        /// the canvas out at this size and zooms out to show it (MachineCanvas.FitToView).
+        /// this laid out at its own size would put boxes on each other. Raised for 144 × 56 boxes so placed machines never overlap.
         /// </summary>
-        public const double MinViewWidth = 1200, MinViewHeight = 700;
+        public const double MinViewWidth = 1640, MinViewHeight = 760;
 
         public CanvasMap(double width, double height)
         {
@@ -69,12 +68,14 @@ namespace ReBuzz.Studio.Views.Machines
             new Point(Math.Clamp(p.X, -CanvasSize, CanvasSize), Math.Clamp(p.Y, -CanvasSize, CanvasSize));
     }
 
-    /// <summary>A wire as Connection.UpdateVisuals draws it: a straight line between the boxes and an arrow in the middle.</summary>
+    /// <summary>A wire (#373): a smooth horizontal cubic Bézier curve between ports with a small direction arrow at the middle.</summary>
     internal readonly struct WireShape
     {
-        public WireShape(Point start, Point end, Point mid, Point apex, Point left, Point right)
+        public WireShape(Point start, Point control1, Point control2, Point end, Point mid, Point apex, Point left, Point right)
         {
             Start = start;
+            Control1 = control1;
+            Control2 = control2;
             End = end;
             Mid = mid;
             Apex = apex;
@@ -86,10 +87,12 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>False when the boxes overlap: Connection hides the wire then.</summary>
         public bool Visible { get; }
         public Point Start { get; }
+        public Point Control1 { get; }
+        public Point Control2 { get; }
         public Point End { get; }
         public Point Mid { get; }
 
-        /// <summary>The arrow (the theme's triangle 0,-9 -10,9 10,9), pointing at the destination.</summary>
+        /// <summary>The direction arrow at the middle of the curve, pointing toward the destination.</summary>
         public Point Apex { get; }
         public Point Left { get; }
         public Point Right { get; }
@@ -97,45 +100,58 @@ namespace ReBuzz.Studio.Views.Machines
 
     internal static class MachineGeometry
     {
-        /// <summary>The rounded-corner radius the wire ends are clipped by: the border's 0 + half a plug (14) + 1.</summary>
-        const double ClipRadius = 8;
-
-        /// <param name="from">
-        /// Fork (docs/specs/multi-output.md): a wire from one of several outputs starts at that output's port on the right edge, not where the
-        /// line between the boxes' centres leaves the box.
-        /// </param>
+        /// <summary>
+        /// Fork (#373): smooth horizontal cubic Bézier curve from the output port to the input port.
+        /// Drawn backwards (destination left of source), the handles still exit right and enter left with a gentle vertical bow so the curve reads cleanly.
+        /// </summary>
         public static WireShape Wire(Rect src, Rect dst, Point? from = null)
         {
             if (src.Intersects(dst)) return default;
-            Point sp = src.Center, dp = dst.Center;
+            Point sp = from ?? OutPort(src);
+            Point dp = InPort(dst);
 
-            // As Connection: each end is clipped where the line toward the other box leaves its own box.
-            Point a1 = sp, a2 = Far(sp, dp);
-            Clipper.ClipLineByTwoRoundedRects(ref a1, ref a2, src, dst, ClipRadius);
-            Point b1 = dp, b2 = Far(dp, sp);
-            Clipper.ClipLineByTwoRoundedRects(ref b1, ref b2, dst, src, ClipRadius);
-            sp = a1;
-            dp = b1;
-            if (from is { } port)
+            double dx = dp.X - sp.X, dy = dp.Y - sp.Y;
+            Point c1, c2;
+            if (dx >= 0)
             {
-                sp = port;
-                dp = Clipper.ClipLineByRoundedRect(dst.Center, port, dst, ClipRadius);
+                double h = Math.Clamp(Math.Max(dx * 0.5, Math.Abs(dy) * 0.25), 32, 180);
+                c1 = new Point(sp.X + h, sp.Y);
+                c2 = new Point(dp.X - h, dp.Y);
+            }
+            else
+            {
+                double h = Math.Clamp(-dx * 0.35 + 48, 48, 180);
+                double bow = Math.Abs(dy) < 56 ? (dy >= 0 ? 44 : -44) : 0;
+                c1 = new Point(sp.X + h, sp.Y + bow);
+                c2 = new Point(dp.X - h, dp.Y - bow);
             }
 
-            var mid = new Point(0.5 * (sp.X + dp.X), 0.5 * (sp.Y + dp.Y));
-            // The triangle is turned by the angle from (-1, 0) to the wire's normal.
-            double angle = AngleBetween(new Vector(-1, 0), new Vector(dp.Y - sp.Y, sp.X - dp.X)) * Math.PI / 180;
+            var mid = BezierPoint(sp, c1, c2, dp, 0.5);
+            var tan = BezierTangent(sp, c1, c2, dp, 0.5);
+            if (tan.X * tan.X + tan.Y * tan.Y < 1e-6) tan = dp - sp;
+            double angle = AngleBetween(new Vector(-1, 0), new Vector(tan.Y, -tan.X)) * Math.PI / 180;
             Point Turn(double x, double y) => new Point(mid.X + x * Math.Cos(angle) - y * Math.Sin(angle), mid.Y + x * Math.Sin(angle) + y * Math.Cos(angle));
-            return new WireShape(sp, dp, mid, Turn(0, -9), Turn(-10, 9), Turn(10, 9));
+            return new WireShape(sp, c1, c2, dp, mid, Turn(0, -5), Turn(-5.5, 5), Turn(5.5, 5));
         }
 
-        /// <summary>A point far along the line from p toward q (Connection.SnapPlug without snapping).</summary>
-        static Point Far(Point p, Point q)
+        /// <summary>Evaluates a cubic Bézier curve at parameter <paramref name="t"/> in [0, 1].</summary>
+        public static Point BezierPoint(Point p0, Point p1, Point p2, Point p3, double t)
         {
-            var v = q - p;
-            double len = Math.Sqrt(v.X * v.X + v.Y * v.Y);
-            if (len == 0) return new Point(p.X, p.Y + 10000);
-            return p + v / len * 10000;
+            double u = 1 - t;
+            double tt = t * t, uu = u * u;
+            double uuu = uu * u, ttt = tt * t;
+            return new Point(
+                uuu * p0.X + 3 * uu * t * p1.X + 3 * u * tt * p2.X + ttt * p3.X,
+                uuu * p0.Y + 3 * uu * t * p1.Y + 3 * u * tt * p2.Y + ttt * p3.Y);
+        }
+
+        /// <summary>Derivative (tangent vector) of a cubic Bézier curve at <paramref name="t"/>.</summary>
+        public static Vector BezierTangent(Point p0, Point p1, Point p2, Point p3, double t)
+        {
+            double u = 1 - t;
+            return new Vector(
+                3 * u * u * (p1.X - p0.X) + 6 * u * t * (p2.X - p1.X) + 3 * t * t * (p3.X - p2.X),
+                3 * u * u * (p1.Y - p0.Y) + 6 * u * t * (p2.Y - p1.Y) + 3 * t * t * (p3.Y - p2.Y));
         }
 
         /// <summary>WPF's Vector.AngleBetween, in degrees.</summary>
@@ -146,13 +162,48 @@ namespace ReBuzz.Studio.Views.Machines
             return Math.Atan2(sin, cos) * (180 / Math.PI);
         }
 
-        /// <summary>The arrow takes clicks (the theme's triangle is the wire's control).</summary>
+        /// <summary>The arrow at the curve's middle takes clicks (#373).</summary>
         public static bool HitsArrow(WireShape w, Point p)
         {
             if (!w.Visible) return false;
             if (InTriangle(p, w.Apex, w.Left, w.Right)) return true;
             var d = p - w.Mid;
-            return d.X * d.X + d.Y * d.Y <= 6 * 6;
+            return d.X * d.X + d.Y * d.Y <= 9 * 9;
+        }
+
+        /// <summary>Hit test along the curved wire (#373): true when <paramref name="p"/> is within <paramref name="tolerance"/> pixels of the Bézier curve.</summary>
+        public static bool HitsCurve(WireShape w, Point p, double tolerance = 6)
+        {
+            if (!w.Visible) return false;
+            const int Steps = 16;
+            double tol2 = tolerance * tolerance;
+            Point prev = w.Start;
+            for (int i = 1; i <= Steps; i++)
+            {
+                Point cur = BezierPoint(w.Start, w.Control1, w.Control2, w.End, i / (double)Steps);
+                if (DistanceSquaredToSegment(p, prev, cur) <= tol2) return true;
+                prev = cur;
+            }
+            return false;
+        }
+
+        static double DistanceSquaredToSegment(Point p, Point a, Point b)
+        {
+            double dx = b.X - a.X, dy = b.Y - a.Y;
+            double len2 = dx * dx + dy * dy;
+            double t = len2 < 1e-9 ? 0 : Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1);
+            double qx = a.X + t * dx, qy = a.Y + t * dy;
+            return (p.X - qx) * (p.X - qx) + (p.Y - qy) * (p.Y - qy);
+        }
+
+        /// <summary>Conservative bounding box of a curved wire for viewport culling (#373).</summary>
+        public static Rect CurveBounds(WireShape w)
+        {
+            double minX = Math.Min(Math.Min(w.Start.X, w.End.X), Math.Min(w.Control1.X, w.Control2.X));
+            double minY = Math.Min(Math.Min(w.Start.Y, w.End.Y), Math.Min(w.Control1.Y, w.Control2.Y));
+            double maxX = Math.Max(Math.Max(w.Start.X, w.End.X), Math.Max(w.Control1.X, w.Control2.X));
+            double maxY = Math.Max(Math.Max(w.Start.Y, w.End.Y), Math.Max(w.Control1.Y, w.Control2.Y));
+            return new Rect(minX, minY, maxX - minX, maxY - minY).Inflate(24);
         }
 
         static bool InTriangle(Point p, Point a, Point b, Point c)
@@ -163,17 +214,23 @@ namespace ReBuzz.Studio.Views.Machines
             return !(neg && pos);
         }
 
-        /// <summary>The mute LED: 8×8 at 2,2 in the box (MachineControl.xaml, ledButton).</summary>
-        public static Rect Led(Rect box) => new Rect(box.X + 2, box.Y + 2, 8, 8);
+        /// <summary>The mute LED: 8×8 at top-left below the top color band (#373).</summary>
+        public static Rect Led(Rect box) => new Rect(box.X + 5, box.Y + 5, 8, 8);
 
-        /// <summary>Fork (docs/specs/neo-audio.md "Inputs and arm"): the arm dot of a machine that can be armed, at the foot of the box, left.</summary>
-        public static Rect ArmDot(Rect box) => new Rect(box.X + 3, box.Bottom - 19, 12, 12);
+        /// <summary>Fork (docs/specs/neo-audio.md, #373): the arm dot, top-right clear of the delete button and icon tile.</summary>
+        public static Rect ArmDot(Rect box) => new Rect(box.Right - 26, box.Y + 5, 10, 10);
 
-        /// <summary>The delete button: 9×9, 3 in from the top right (deleteButton).</summary>
-        public static Rect DeleteButton(Rect box) => new Rect(box.Right - 3 - 9, box.Y + 3, 9, 9);
+        /// <summary>The delete button: 9×9, top-right below the top color band (#373).</summary>
+        public static Rect DeleteButton(Rect box) => new Rect(box.Right - 13, box.Y + 5, 9, 9);
 
-        /// <summary>Fork (ux-overhaul.md P3d, decision 59): the port dots sit on the middle of the left (input) and right (output) edges.</summary>
-        public const double PortRadius = 5, PortHit = 8;
+        /// <summary>The 28×28 rounded icon tile on the left of the box (#373).</summary>
+        public static Rect IconTile(Rect box) => new Rect(box.X + 10, box.Y + 16, 28, 28);
+
+        /// <summary>The small vertical level meter at the right edge of the box (#373).</summary>
+        public static Rect LevelMeter(Rect box) => new Rect(box.Right - 10, box.Y + 16, 4, Math.Max(4, box.Height - 22));
+
+        /// <summary>Fork (ux-overhaul.md P3d, #373): ports sit on the left (input) and right (output) edges, diameter 9 (hover 12).</summary>
+        public const double PortRadius = 4.5, PortHoverRadius = 6.0, PortHit = 8;
 
         public static Point InPort(Rect box) => new Point(box.X, box.Center.Y);
 
