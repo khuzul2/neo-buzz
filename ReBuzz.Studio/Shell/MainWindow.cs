@@ -53,6 +53,21 @@ namespace ReBuzz.Studio.Shell
         Avalonia.Controls.Primitives.ToggleButton notesButton;
         Avalonia.Controls.Primitives.ToggleButton mixerWindowButton;
         Button midiPageButton;
+        // #368: which panels are open, on the bottom line.
+        readonly Grid frame = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
+        readonly StackPanel panelSwitches = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(4, 1, 8, 1) };
+        Avalonia.Controls.Primitives.ToggleButton clipSwitch, deviceSwitch;
+        internal Avalonia.Controls.Primitives.ToggleButton ClipSwitch => clipSwitch;
+        internal Avalonia.Controls.Primitives.ToggleButton DeviceSwitch => deviceSwitch;
+
+        Avalonia.Controls.Primitives.ToggleButton PanelSwitch(string text, string command, Action run)
+        {
+            var b = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = text, VerticalAlignment = VerticalAlignment.Center });
+            Avalonia.Automation.AutomationProperties.SetName(b, text + " Panel");
+            ToolTip.SetTip(b, StudioKeymap.Tip(command));
+            b.Click += (s, e) => { run(); SyncToolButtons(); };      // what is open decides, not the click
+            return b;
+        }
         readonly Grid centre = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
         readonly DispatcherTimer refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         readonly Command undo, redo;
@@ -91,7 +106,10 @@ namespace ReBuzz.Studio.Shell
                                () => FocusedOwnUndo != null || Target != null || Stack?.CanUndo == true);
             redo = new Command(() => { if (FocusedOwnUndo is { } t) t.Redo(); else if (Target?.Redo() != true) Stack?.Redo(); },
                                () => FocusedOwnUndo != null || Target != null || Stack?.CanRedo == true);
-            transport = new TransportBar(host) { ActiveViewName = () => SelectedTitle };
+            transport = new TransportBar(host, switcher) { ActiveViewName = () => SelectedTitle };
+            transport.Browser.Click += (s, e) => { browser?.Toggle(); SyncToolButtons(); };
+            transport.Map.Click += (s, e) => { ToggleMapMode(); SyncToolButtons(); };
+            transport.Search.Click += (s, e) => OpenSearch();
             health = new AudioHealthBadge(() => host.Core, () => PreferencesWindow.Open(host, PreferencesWindow.AudioPageName));
             singleKeys = new (string, Action)[]
             {
@@ -117,17 +135,21 @@ namespace ReBuzz.Studio.Shell
             statusRow.Children.Add(health);
             // #367: what is under the mouse, from the tooltips, fills the line; the engine's figures and the notices keep their room at the right.
             DockPanel.SetDock(status, Dock.Right);
+            DockPanel.SetDock(panelSwitches, Dock.Right);
+            statusRow.Children.Add(panelSwitches);
             statusRow.Children.Add(status);
             statusRow.Children.Add(hint);
             hint.Watch(this);
             var statusBar = new Border { Child = statusRow, BorderBrush = StudioTokens.SurfaceBorderBrush, BorderThickness = new Thickness(0, 1, 0, 0) };
-            DockPanel.SetDock(statusBar, Dock.Bottom);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(statusBar, 4);
             root.Children.Add(transport);
             root.Children.Add(problems);
-            root.Children.Add(statusBar);
             root.Children.Add(startup);
-            Content = root;
+            // #368: the bottom line after everything above it, in the tree too: Tab goes the way the eye does.
+            Grid.SetRow(statusBar, 1);
+            frame.Children.Add(root);
+            frame.Children.Add(statusBar);
+            Content = frame;
             transport.IsEnabled = false;
 
             AddKeys();
@@ -231,7 +253,8 @@ namespace ReBuzz.Studio.Shell
             readonly MainWindow window;
             public SessionClipLink(MainWindow window) => this.window = window;
 
-            public bool IsOpen => window.detail is { IsOpen: true, IsSessionClipContext: true, IsClip: true };
+            // #368: Clip can be visible alongside Device, so check ClipShown instead of last-chosen IsClip.
+            public bool IsOpen => window.detail is { IsOpen: true, IsSessionClipContext: true, ClipShown: true };
 
             public void Open() => window.OpenSessionClipView();
 
@@ -285,6 +308,10 @@ namespace ReBuzz.Studio.Shell
 
         void SyncToolButtons()
         {
+            if (clipSwitch != null) clipSwitch.IsChecked = detail?.IsOpen == true && detail.ClipShown;
+            if (deviceSwitch != null) deviceSwitch.IsChecked = detail?.IsOpen == true && detail.DeviceShown;
+            transport.Browser.IsChecked = browser?.IsOpen == true;
+            transport.Map.IsChecked = mapLayer?.Mode.Active == true;
             if (historyButton != null) historyButton.IsChecked = Views.Inspector.HistoryWindow.IsOpenNow;
             if (notesButton != null) notesButton.IsChecked = Views.Notes.SongNotesWindow.IsOpenNow;
             if (mixerWindowButton != null) mixerWindowButton.IsChecked = Views.Mixer.MixerWindow.IsOpenNow;
@@ -366,41 +393,33 @@ namespace ReBuzz.Studio.Shell
             tabs.SelectionChanged += (s, e) => switcher.Select(SelectedTitle);
             switcher.Select(SelectedTitle);
 
-            // Top view-strip tools (Mixer, History, Notes, MIDI Page) on the right of ViewSwitcher.
+            // #368: Mixer is a switch on the bottom line; History, Song Notes and MIDI Page are in the top bar's "⋯" panel.
             mixerWindowButton = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = "Mixer", VerticalAlignment = VerticalAlignment.Center });
             Avalonia.Automation.AutomationProperties.SetName(mixerWindowButton, "Mixer Window");
             ToolTip.SetTip(mixerWindowButton, StudioKeymap.Tip("view.mixerwindow"));
             mixerWindowButton.Click += (s, e) => ToggleMixerWindow();
 
-            historyButton = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = "🕘 History", VerticalAlignment = VerticalAlignment.Center });
+            historyButton = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = "History", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center });
             Avalonia.Automation.AutomationProperties.SetName(historyButton, "History & Snapshots");
             ToolTip.SetTip(historyButton, StudioKeymap.Tip("view.history"));
             historyButton.Click += (s, e) => ToggleHistory();
 
-            notesButton = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = "Notes", VerticalAlignment = VerticalAlignment.Center });
+            notesButton = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = "Song Notes", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center });
             Avalonia.Automation.AutomationProperties.SetName(notesButton, "Song Notes");
             ToolTip.SetTip(notesButton, StudioKeymap.Tip("view.notes"));
             notesButton.Click += (s, e) => ToggleSongNotes();
 
-            midiPageButton = StudioButtons.KeepFocus(new Button { Content = "MIDI Page", VerticalAlignment = VerticalAlignment.Center });
+            midiPageButton = StudioButtons.KeepFocus(new Button { Content = "MIDI Page", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center });
             Avalonia.Automation.AutomationProperties.SetName(midiPageButton, "MIDI Controller Page");
             ToolTip.SetTip(midiPageButton, StudioKeymap.Tip("view.midipage"));
             midiPageButton.Click += (s, e) => Views.Inspector.MidiControllerPageWindow.Open(host, this);
 
-            var topTools = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 4,
-                Margin = new Thickness(0, 0, 8, 0),
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children = { mixerWindowButton, historyButton, notesButton, midiPageButton },
-            };
-            var strip = new Grid();
-            strip.Children.Add(switcher);
-            strip.Children.Add(topTools);
-            DockPanel.SetDock(strip, Dock.Top);
-            viewHost.Children.Add(strip);
+            transport.Tools.Children.Clear();
+            transport.Tools.Children.AddRange(new Avalonia.Controls.Control[] { historyButton, notesButton, midiPageButton });
+            clipSwitch = PanelSwitch("Clip", "view.clip", () => detail?.ToggleClip());
+            deviceSwitch = PanelSwitch("Device", "view.device", () => detail?.ToggleDevice());
+            panelSwitches.Children.Clear();
+            panelSwitches.Children.AddRange(new Avalonia.Controls.Control[] { clipSwitch, deviceSwitch, mixerWindowButton });
             viewHost.Children.Add(tabs);
             Grid.SetRow(viewHost, 0);
             Grid.SetRow(detail, 1);
@@ -414,7 +433,7 @@ namespace ReBuzz.Studio.Shell
                 Views.Midi.SelectionBridge.Attach(host.Core);
                 var shell = new Grid();
                 Content = null;
-                shell.Children.Add(root);
+                shell.Children.Add(frame);
                 mapLayer = new Views.Midi.MapLayer(host.Core, root);
                 shell.Children.Add(mapLayer);
                 Content = shell;
@@ -430,8 +449,6 @@ namespace ReBuzz.Studio.Shell
             Avalonia.Input.KeyboardNavigation.SetTabIndex(body, 3);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(browser, 0);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(centre, 1);
-            Avalonia.Input.KeyboardNavigation.SetTabIndex(switcher, 0);
-            Avalonia.Input.KeyboardNavigation.SetTabIndex(topTools, 1);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(tabs, 1);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(viewHost, 0);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(detail, 1);
@@ -463,6 +480,10 @@ namespace ReBuzz.Studio.Shell
             centre.RowDefinitions[0].Height = max ? new GridLength(0) : GridLength.Star;
             centre.RowDefinitions[1].Height = max ? GridLength.Star : GridLength.Auto;
             viewHost.IsVisible = !max;
+            // #368: the devices under a clip are its machine's, also when nothing was selected since the clip editor opened on its last clip.
+            if (detail.BothShown && detail.IsPianoRoll && host.Core != null && StudioSelection.For(host.Core).Machine == null && ClipView.Page?.Clip is { Machine: { } player } shown)
+                StudioSelection.For(host.Core).Set(player, shown, this);
+            SyncToolButtons();
             sessionView?.InspectorChanged();
             FitPanels();
         }
@@ -623,6 +644,8 @@ namespace ReBuzz.Studio.Shell
             yield return Command("transport.playstop", mac, () => TransportCommands.TogglePlaying(host.Core), running);
             yield return Command("transport.record", mac, () => transport.ToggleRecord(), running, () => transport.Recording);
             yield return MenuEntry.Separator;
+            yield return Command("transport.overdub", mac, () => transport.ToggleOverdub(), running, () => transport.OverdubOn);
+            yield return Command("transport.capture", mac, () => transport.Capture(), running);
             yield return Command("transport.loop", mac, () => transport.ToggleLoop(), running, () => host.Core?.Looping == true);
             yield return Command("transport.metronome", mac, () => transport.ToggleMetronome(), running, () => transport.MetronomeOn);
             yield return Command("transport.start", mac, () => transport.GoToStart(), running);
@@ -648,7 +671,8 @@ namespace ReBuzz.Studio.Shell
                 string id = ViewCommand(title);
                 yield return Command(id, mac, () => ShowView(title), () => tabs.ItemCount > 0, () => SelectedTitle == title);
             }
-            yield return Command("view.clip", mac, ShowClipTab, () => detail != null, () => detail?.IsOpen == true && detail.IsClip);
+            // #368: menu ticks reflect each page's actual visibility, not exclusivity.
+            yield return Command("view.clip", mac, ShowClipTab, () => detail != null, () => detail?.IsOpen == true && detail.ClipShown);
             yield return Command("view.notes", mac, ShowSongNotes, () => host.Core != null,
                 () => Views.Notes.SongNotesWindow.IsOpenNow);
             yield return Command("view.history", mac, ToggleHistory, () => host.Core != null,
@@ -685,10 +709,10 @@ namespace ReBuzz.Studio.Shell
                 Header = clipCmd.Title,
                 Run = ShowClipTab,
                 CanRun = () => detail != null,
-                IsChecked = () => detail?.IsOpen == true && detail.IsClip,
+                IsChecked = () => detail?.IsOpen == true && detail.ClipShown,
                 Gesture = StudioKeymap.DetailKey(0, mac),
             };
-            yield return Command("view.device", mac, ShowDevice, () => detail?.DevicePage != null, () => detail?.IsOpen == true && detail.IsDevice);
+            yield return Command("view.device", mac, ShowDevice, () => detail?.DevicePage != null, () => detail?.IsOpen == true && detail.DeviceShown);
         }
 
         /// <summary>The song's name as the Window menu lists it: "Night Drive", or "Night Drive — edited" once it has changed.</summary>
@@ -1173,7 +1197,8 @@ namespace ReBuzz.Studio.Shell
         /// </summary>
         void FollowAudioSelection(object source)
         {
-            if (detail == null || host.Core == null || !detail.IsOpen || detail.IsDevice) return;
+            // #368: auto-switch Clip between Piano Roll and Audio whenever Clip is visible, even if Device is also shown.
+            if (detail == null || host.Core == null || !detail.IsOpen || !detail.ClipShown) return;
             var selection = StudioSelection.For(host.Core);
             bool audioClip = selection.Clip != null && host.Core.SessionLayout?.IsAudioClip(selection.Clip) == true;
             if (audioClip && !detail.IsAudio)
@@ -1231,6 +1256,7 @@ namespace ReBuzz.Studio.Shell
             var core = host.Core;
             if (core == null) return;
             transport.Refresh();
+            SyncToolButtons();
             if (detail?.IsClipPropertiesVisible == true) detail.ClipProperties?.UpdateStatus();
             mapLayer?.Refresh();
             if (detail?.IsAudio == true && detail.IsOpen) audioPage?.Refresh();

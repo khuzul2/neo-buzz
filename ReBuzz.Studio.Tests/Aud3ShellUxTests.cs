@@ -545,10 +545,14 @@ namespace ReBuzz.Studio.Tests
                 Settle();
 
                 // Opening Audio reports "audio".
+                // #368: ShowAudio keeps Device mounted alongside Audio, so both secondary pages are mounted until Device is toggled off.
                 w.ShowAudioPage();
                 Settle();
-                Assert.That(w.Detail.MountedSecondaryPages, Is.EqualTo(1));
+                Assert.That(w.Detail.MountedSecondaryPages, Is.EqualTo(2));
                 Assert.That(vc.State().DetailPage, Is.EqualTo("audio"));
+                w.Detail.ToggleDevice();
+                Settle();
+                Assert.That(w.Detail.MountedSecondaryPages, Is.EqualTo(1));
 
                 // panel_set("notes") and panel_set("history") and compat panel_set("inspector")
                 vc.Panel("notes", true, null, null, null);

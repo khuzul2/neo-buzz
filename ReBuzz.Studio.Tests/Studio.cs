@@ -44,6 +44,9 @@ namespace ReBuzz.Studio.Tests
             registry.Write(Views.Detail.DetailPanel.HeightKey, Views.Detail.DetailPanel.DefaultHeight, Views.Detail.DetailPanel.RegistrySection);
             registry.Write("DetailPianoRoll", false, "Studio");
             registry.Write("DetailDevice", false, "Studio");
+            registry.Write(Views.Detail.DetailPanel.BothKey, false, "Studio");
+            registry.Write(Views.Detail.DetailPanel.DeviceHeightKey, Views.Detail.DetailPanel.DefaultDeviceHeight, "Studio");
+            registry.Write("ClockMinutes", false, "Studio");
             registry.Write("DetailAudio", false, "Studio");
             registry.Write("DeviceEditor", false, "Studio");
             registry.Write("BrowserOpen", false, "Studio");

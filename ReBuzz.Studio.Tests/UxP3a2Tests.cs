@@ -117,7 +117,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Browser.IsOpen, Is.False);
             Assert.That(rig.Browser.Bounds.Width, Is.EqualTo(BrowserPanel.RailWidth).Within(1), "a rail");
             Assert.That(rig.Detail.IsOpen, Is.False);
-            Assert.That(rig.Detail.Bounds.Height, Is.EqualTo(DetailPanel.BarHeight).Within(1), "a bar");
+            Assert.That(rig.Detail.IsVisible, Is.False, "#368: no bar of its own; its switches are on the bottom line");
             Assert.That(rig.Detail.Page.IsEffectivelyVisible, Is.False, "the Tracker isn't shown");
 
             var mods = Rig.Cmd | RawInputModifiers.Alt;

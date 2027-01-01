@@ -110,6 +110,8 @@ namespace ReBuzz.Studio.Shell.Commands
             C("transport.loop", "Transport", "_Loop", "C", native: false, where: SingleKeyViews),
             C("transport.metronome", "Transport", "_Metronome", "K", native: false, where: SingleKeyViews, help: "A click on every beat, heard and never recorded"),
             C("transport.start", "Transport", "_Go to Start", "Home", native: false, where: SingleKeyViews),
+            C("transport.overdub", "Transport", "_Overdub", help: "What you play on armed tracks joins their clips: in the Arrangement into the clips there, elsewhere into the Session's"),
+            C("transport.capture", "Transport", "_Capture MIDI", help: "What you played lately on armed tracks, recording or not, becomes a clip"),
             C("transport.restartaudio", "Transport", "Restart _Audio", "F12", help: "Opens the audio device again"),
 
             C("view.machines", "View", "_Machines", "Cmd+1|F3", help: "The machine graph and routing"),

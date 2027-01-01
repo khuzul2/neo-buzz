@@ -869,3 +869,14 @@ On 2027-01-01 the user picked a design for each of nine parts of the interface, 
 - **The Arrangement's highlighted track is selected** when the view opens and nothing else is, so the Device panel shows its machine.
 - **Notes on clips** are the clip's own hue, darker on a light clip and lighter on a dark one (`ArrangementCanvas.NoteShade`, 3:1 at least), in place of one bright green.
 - **Tests:** `SimplerUiTests`, `SearchTests`; gallery 890 and 891. Opening the search over 5,685 things took 25 ms on the Linux box.
+
+### SU2: the simpler interface, step 2 (`ux/2-one-bar`, #368)
+
+One top bar, switches for the panels at the bottom, and a clip and its devices open together. Every control that left its place is still one or two clicks away, and in the menus and the search.
+
+- **The top bar is one row** (`TransportBar.cs`, `OneRow`): browser, tempo, signature, metronome, play, stop, record, overdub, loop, capture, clock, the three views, Map, Search, the Master's meter, the MIDI light and "⋯". Tap takes the place of "BPM" while the pointer or the focus is on the tempo. A click on the clock switches it between bars and minutes (kept in the settings). A double-click on Stop goes to the start, in place of the separate button. Overdub and Capture do what the view in front does with them.
+- **"⋯"** holds what is set rarely: where MIDI goes (with Lock and Keys), History, Song Notes and the MIDI Page. In a narrow window the bar moves its least used controls there, so nothing is cut off.
+- **The bottom switches** Clip, Device and Mixer are at the right end of the status line. Clip and Device each show or hide their page, so both can be open, one above the other, with a divider that is remembered. With both open at 1440×900 the Session keeps more than three rows. The panel's own key closes and brings back what was open; a page asked for by name opens alone. With nothing selected, the devices shown under a clip are its machine's.
+- **Tab order** follows the eye: bar, view, panel, bottom line.
+- **Kept for later steps:** the Session's and the Arrangement's own Overdub and Capture buttons (steps 4 and 5), the closed browser's rail (step 6), and the Mixer as a window of its own.
+- **Tests:** `OneBarTests`, `DetailStackTests`; gallery 990 and 991.
