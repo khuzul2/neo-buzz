@@ -122,6 +122,25 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void TheDevicePanelShowsATrackWhenTheSelectedMachineGoesWhileTheArrangementIsOpen()
+        {
+            var window = Open("Bass", "Lead");
+            try
+            {
+                var view = Arrangement(window);
+                view.Arrangement.MoveCursor(0, Core.SongCore.Sequences.Single(s => s.Machine.Name == "Lead"));
+                window.ShowDevice();
+                Settle();
+                // The selection goes with no word to the Arrangement, as when its machine is deleted or a song is loaded.
+                StudioSelection.For(Core).Clear(this);
+                for (int i = 0; i < 40 && StudioSelection.For(Core).Machine == null; i++) { System.Threading.Thread.Sleep(25); Settle(); }
+                Assert.That(StudioSelection.For(Core).Machine, Is.Not.Null.And.SameAs(view.Arrangement.CursorLane.Machine));
+                Assert.That(window.GetVisualDescendants().OfType<DeviceDock>().First().Machine, Is.SameAs(view.Arrangement.CursorLane.Machine));
+            }
+            finally { Core.Modified = false; window.Close(); }
+        }
+
+        [AvaloniaTest]
         public void TheHintLineNamesWhatIsUnderTheMouseFromItsTooltip()
         {
             var window = Open("Lead");

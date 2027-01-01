@@ -142,6 +142,20 @@ namespace ReBuzz.Studio.Views.Sequence
             if (lane?.Machine is { } machine) StudioSelection.For(core).Set(machine, Arrangement.Selected?.Clip, this);
         }
 
+        /// <summary>
+        /// #367: a highlighted track is a selected one. With nothing selected (another view cleared it, its machine was deleted, a song was
+        /// loaded) the canvas still highlights a track, and the Device panel said "No machine selected" under it. The track that gets the
+        /// MIDI input comes first, so this never moves the input to another machine when that one has a track.
+        /// </summary>
+        void SelectHighlighted()
+        {
+            if (!attached || StudioSelection.For(core).Machine != null) return;
+            if (!core.MIDIFocusLocked && core.MIDIFocusMachine is { } focus && Arrangement.CursorLane?.Machine != focus
+                && core.Song.Sequences.FirstOrDefault(s => s.Machine == focus) is { } lane)
+                Arrangement.MoveCursor(Arrangement.CursorTime, lane);   // raises SelectionChanged, which selects it
+            else OnArrangementSelection();
+        }
+
         /// <summary>The Record button: starts recording on the armed tracks (looped as takes with Loop record), or stops and writes it.</summary>
         void ToggleRecording()
         {
@@ -261,7 +275,7 @@ namespace ReBuzz.Studio.Views.Sequence
             ApplyLook();
 
             zoom.Value = state.Zoom;
-            emptyTimer.Tick += (s, e) => UpdateEmpty();
+            emptyTimer.Tick += (s, e) => { UpdateEmpty(); SelectHighlighted(); };
             horizontal.ValueChanged += (s, e) => { if (!syncing) Arrangement.ScrollTo(e.NewValue, Arrangement.Geometry.ScrollY); };
             vertical.ValueChanged += (s, e) => { if (!syncing) Arrangement.ScrollTo(Arrangement.Geometry.ScrollX, e.NewValue); };
             zoom.ValueChanged += (s, e) => { if (!syncing) Arrangement.SetZoom(e.NewValue, null); };
@@ -339,9 +353,7 @@ namespace ReBuzz.Studio.Views.Sequence
             }
             StudioSelection.For(core).Changed += FollowSelection;
             FollowSelection(null);
-            // #367: its highlighted track is the selected one. Another view can have cleared the selection while this one kept its cursor:
-            // the track looked selected and the Device panel said "No machine selected".
-            if (StudioSelection.For(core).Machine == null) OnArrangementSelection();
+            SelectHighlighted();
             ApplyLook();
             state.Changed += OnStateChanged;
             OnStateChanged();
