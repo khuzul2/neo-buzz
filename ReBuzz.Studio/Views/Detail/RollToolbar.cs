@@ -22,8 +22,8 @@ namespace ReBuzz.Studio.Views.Detail
     /// <summary>The piano roll's one-row toolbar: main controls, then an overflow flyout for the rest.</summary>
     internal sealed class RollToolbar : Border
     {
-        /// <summary>The row's height; it never changes.</summary>
-        public const double RowHeight = 36;
+        /// <summary>The row's height; it never changes (#371: single 34 pt title bar).</summary>
+        public const double RowHeight = 34;
 
         /// <summary>Room a combo box's chrome (padding and arrow) takes beside its longest item.</summary>
         const double ComboChrome = 40;
@@ -45,9 +45,10 @@ namespace ReBuzz.Studio.Views.Detail
             Padding = new Thickness(8, 0);
             AutomationProperties.SetName(this, "Piano roll toolbar");
 
-            moreButton = StudioButtons.KeepFocus(new Button { Content = "More", VerticalAlignment = VerticalAlignment.Center });
-            AutomationProperties.SetName(moreButton, "More piano roll tools");
-            ToolTip.SetTip(moreButton, "More: slide, velocity, delete, select all, follow, zoom, step input");
+            moreButton = StudioButtons.KeepFocus(new Button { Content = "⋯", VerticalAlignment = VerticalAlignment.Center });
+            moreButton.Classes.Add("ghost");
+            AutomationProperties.SetName(moreButton, "More Clip Tools");
+            ToolTip.SetTip(moreButton, "More clip tools: fold, ghosts, lane, follow, step input, color by sample, zoom, clip panel");
             flyout = new Flyout { Content = new Border { Padding = new Thickness(6), Child = more }, Placement = PlacementMode.BottomEdgeAlignedRight };
             moreButton.Flyout = flyout;
 
@@ -71,20 +72,23 @@ namespace ReBuzz.Studio.Views.Detail
             SizeChanged += (s, e) => { if (e.WidthChanged) Fit(); };
         }
 
-        const double MoreRoom = 60;
+        const double MoreRoom = 44;
 
-        void Fit()
+        internal void Fit()
         {
             if (arranging || Bounds.Width <= 0) return;
             double avail = Bounds.Width - Padding.Left - Padding.Right - MoreRoom - (status != null ? Math.Min(240, Bounds.Width * 0.3) : 0);
             int n = 0;
+            int visibleCount = 0;
             double used = 0;
             foreach (var c in primary)
             {
+                if (!c.IsVisible) { n++; continue; }
                 c.Measure(Size.Infinity);
-                double w = c.DesiredSize.Width + (n > 0 ? main.Spacing : 0);
-                if (used + w > avail && n >= 1) break;
+                double w = c.DesiredSize.Width + (visibleCount > 0 ? main.Spacing : 0);
+                if (used + w > avail && visibleCount >= 1) break;
                 used += w;
+                visibleCount++;
                 n++;
             }
             limit = n;

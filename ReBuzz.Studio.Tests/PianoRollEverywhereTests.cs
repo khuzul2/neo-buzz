@@ -665,11 +665,11 @@ namespace ReBuzz.Studio.Tests
                 if (c is ComboBox box && string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(box))) problems.Add("a combo box without a name");
             }
             Assert.That(problems, Is.Empty);
-            foreach (var name in new[] { "Clip", "Device", "Hide detail", "Clip Box", "Grid", "Triplet grid", "Snap to scale", "Key", "Scale", "Fold", "Ghosts", "Lane under the roll", "More piano roll tools" })
+            foreach (var name in new[] { "Clip", "Device", "Hide detail", "Clip Picker", "Grid", "Triplet grid", "Snap to scale", "Key", "Scale", "More Clip Tools", "Select Tool", "Draw Tool", "Erase Tool", "Split Tool", "Audition Tool" })
                 Assert.That(all.Any(c => Avalonia.Automation.AutomationProperties.GetName(c) == name), Is.True, name);
-            // UX19: the rest is under the overflow, named too.
+            // #371: the rest is under the "⋯" (More Clip Tools) overflow, named too.
             var more = rig.Roll.Toolbar.Overflow.Select(c => Avalonia.Automation.AutomationProperties.GetName(c)).ToList();
-            Assert.That(more, Is.SupersetOf(new[] { "Step input", "Follow playhead", "Slide", "Delete", "Zoom in", "Zoom out" }));
+            Assert.That(more, Is.SupersetOf(new[] { "Fold", "Ghosts", "Lane under the roll", "Follow playhead", "Step input", "Zoom out", "Zoom in", "Clip Box", "Slide", "Delete" }));
         }
 
         // ------------------------------------------------------------------ UX19: one toolbar row, a status text that moves nothing, a grid that keeps its room
@@ -690,8 +690,8 @@ namespace ReBuzz.Studio.Tests
                 var bar = rig.Roll.Toolbar;
                 Assert.That(bar.Bounds.Height, Is.EqualTo(RollToolbar.RowHeight).Within(0.01), $"{width}: the row's height is fixed");
                 var placed = Placed(rig);
-                var names = new[] { "Clip Box", "Grid", "Triplet grid", "Snap to scale", "Quantize", "Key", "Scale", "Fold", "Ghosts", "Lane under the roll" };
-                var inRow = placed.Select(p => p.Name).Where(n => n != "More piano roll tools").ToList();
+                var names = new[] { "Clip Picker", "Clip info", "Grid", "Triplet grid", "Snap to scale", "Key", "Scale" };
+                var inRow = placed.Select(p => p.Name).Where(n => n != "More Clip Tools").ToList();
                 Assert.That(inRow, Is.EqualTo(names.Take(inRow.Count)), $"{width}: the main controls in order, the last ones under the overflow when there is no room");
                 Assert.That(inRow.Count, Is.GreaterThanOrEqualTo(width >= 1364 ? names.Length - 1 : 4), $"{width}: how many fit");
                 Assert.That(bar.Overflow.Select(c => Avalonia.Automation.AutomationProperties.GetName(c)), Is.SupersetOf(names.Skip(inRow.Count)), "what does not fit is in the overflow");
@@ -704,9 +704,10 @@ namespace ReBuzz.Studio.Tests
                     Assert.That(box.Right, Is.LessThanOrEqualTo(barBox.Right + 0.5), $"{width}: {name} fits in the row");
                 }
                 for (int i = 1; i < placed.Count; i++) Assert.That(placed[i].Box.Left, Is.GreaterThanOrEqualTo(placed[i - 1].Box.Right - 0.5), "no control overlaps another");
-                // A combo is as wide as its longest item: none shows a cut-off choice.
-                foreach (var box in new[] { rig.Roll.KeyBox, rig.Roll.ScaleBox, rig.Roll.FoldBox, rig.Roll.GhostBox, rig.Roll.GridBox })
-                    Assert.That(box.Bounds.Width, Is.GreaterThanOrEqualTo(box.MinWidth - 0.01));
+                // A combo in the main row is as wide as its longest item: none shows a cut-off choice.
+                foreach (var box in new[] { rig.Roll.KeyBox, rig.Roll.ScaleBox, rig.Roll.GridBox })
+                    if (bar.Main.Contains(box))
+                        Assert.That(box.Bounds.Width, Is.GreaterThanOrEqualTo(box.MinWidth - 0.01));
             }
         }
 
