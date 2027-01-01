@@ -203,9 +203,8 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>P3d: the machine whose port dot the pointer is on (tests).</summary>
         public IMachine PortHover => hoverPort;
 
-        /// <summary>P3d: a dot is drawn on a machine that is hovered or selected, and on every input while a wire is being dragged. A machine with several outputs always shows them: they are what a wire is dragged from.</summary>
-        bool PortShown(IMachine m, bool input) =>
-            hover == m || selected.Contains(m) || (drag == Drag.Connect && input) || (!input && OutputsOf(m) > 1);
+        /// <summary>#373: input and output ports are always visible on every machine that has them.</summary>
+        bool PortShown(IMachine m, bool input) => true;
 
         /// <summary>Fork (docs/specs/multi-output.md): how many output ports a machine draws (0 when it has no audio output).</summary>
         static int OutputsOf(IMachine m) => HasOutput(m) ? Math.Max(1, m.OutputChannelCount) : 0;
@@ -613,10 +612,10 @@ namespace ReBuzz.Studio.Views.Machines
                 double g = step / 16.0;
                 if (tinted)
                 {
-                    // MT1: a wire in its track's colour keeps its hue: the level thickens it and lifts it (towards white, towards black on the light canvas).
+                    // MT1, #373: a wire in its track's colour keeps its hue: the level thickens it and lifts it clearly (towards white, towards black on the light canvas).
                     var towards = NeoBuzz.Editor.Tokens.IsLight ? Colors.Black : Colors.White;
-                    var tb = new SolidColorBrush(Mix(track, towards, 0.45 * g)).ToImmutable();
-                    var tf = new SolidColorBrush(Mix(arrow, towards, 0.45 * g)).ToImmutable();
+                    var tb = new SolidColorBrush(Mix(track, towards, 0.72 * g)).ToImmutable();
+                    var tf = new SolidColorBrush(Mix(arrow, towards, 0.72 * g)).ToImmutable();
                     lit = (new Pen(tb, 2 + 2 * g, dashed ? SendDash : null), tf, new Pen(tb, 1));
                     if (litWires.Count > 512) litWires.Clear();
                     litWires[key] = lit;
@@ -907,7 +906,43 @@ namespace ReBuzz.Studio.Views.Machines
             return MachineGeometry.Wire(BoxOf(c.Source), BoxOf(c.Destination), from);
         }
 
-        public IMachineConnection WireAt(Point logical) => Wires.LastOrDefault(c => MachineGeometry.HitsArrow(WireOf(c), logical));
+        public IMachineConnection WireAt(Point logical)
+        {
+            var wires = Wires.ToList();
+            for (int i = wires.Count - 1; i >= 0; i--)
+                if (MachineGeometry.HitsArrow(WireOf(wires[i]), logical)) return wires[i];
+            for (int i = wires.Count - 1; i >= 0; i--)
+                if (IsSendWire(wires[i]) && SendPillRect(WireOf(wires[i]), wires[i]).Contains(logical)) return wires[i];
+            for (int i = wires.Count - 1; i >= 0; i--)
+                if (MachineGeometry.HitsCurve(WireOf(wires[i]), logical)) return wires[i];
+            return null;
+        }
+
+        /// <summary>The text shown inside a send wire's level pill, e.g. "−5.0 dB" (#373).</summary>
+        public static string SendLevelText(IMachineConnection c) =>
+            NeoBuzz.Dsp.ValueFormat.Db(c.Amp > 0 ? BuzzGUI.Common.Decibel.FromAmplitude(c.Amp * (1.0 / 0x4000)) : double.NegativeInfinity, 1, signed: false);
+
+        static readonly Dictionary<(string, bool), FormattedText> sendPillTexts = new();
+
+        static FormattedText CachedSendText(string text)
+        {
+            var key = (text, NeoBuzz.Editor.Tokens.IsLight);
+            if (!sendPillTexts.TryGetValue(key, out var ft))
+            {
+                if (sendPillTexts.Count > 256) sendPillTexts.Clear();
+                sendPillTexts[key] = ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, PlainFace, 10, Shell.Design.StudioTokens.TextPrimaryBrush);
+            }
+            return ft;
+        }
+
+        /// <summary>The rectangle of a send wire's level pill, centered just above the curve's middle (#373).</summary>
+        internal static Rect SendPillRect(WireShape w, IMachineConnection c)
+        {
+            var ft = CachedSendText(SendLevelText(c));
+            double pw = ft.Width + 10;
+            double ph = ft.Height + 4;
+            return new Rect(w.Mid.X - pw / 2, w.Mid.Y - ph - 6, pw, ph);
+        }
 
         #endregion
 
@@ -969,8 +1004,8 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>The theme's machine shadow (gfx/shadow.png: the box, grey, 10 px larger down and right).</summary>
         static readonly BoxShadows Shadow = new BoxShadows(new BoxShadow { OffsetX = 4, OffsetY = 4, Blur = 6, Color = Color.FromArgb(0x60, 0, 0, 0) });
 
-        static readonly Typeface NameFace = new Typeface(new FontFamily("Arial"), FontStyle.Normal, FontWeight.Bold);
-        static readonly Typeface PlainFace = new Typeface(new FontFamily("Arial"));
+        static readonly Typeface NameFace = new Typeface(Shell.Design.StudioTokens.UiFont, FontStyle.Normal, FontWeight.SemiBold);
+        static readonly Typeface PlainFace = new Typeface(Shell.Design.StudioTokens.UiFont);
 
         #region Modulation wires (neo-patch.md §3, phase NM)
 
@@ -1020,6 +1055,19 @@ namespace ReBuzz.Studio.Views.Machines
 
         static readonly DashStyle ModDash = new DashStyle(new double[] { 4, 3 }, 0);
 
+        static readonly Dictionary<(uint, int), IPen> modPens = new();
+
+        static IPen CachedModPen(Color c, bool hot)
+        {
+            var key = (c.ToUInt32(), hot ? 25 : 15);
+            if (!modPens.TryGetValue(key, out var pen))
+            {
+                if (modPens.Count > 128) modPens.Clear();
+                modPens[key] = pen = new Pen(CachedBrush(c), hot ? 2.5 : 1.5, ModDash) { LineCap = PenLineCap.Round }.ToImmutable();
+            }
+            return pen;
+        }
+
         void DrawModulation(DrawingContext ctx)
         {
             foreach (var link in ModLinks)
@@ -1028,15 +1076,15 @@ namespace ReBuzz.Studio.Views.Machines
                 if (!w.Visible) continue;
                 var colour = MachineIdentity.ColourOf(link.Source) ?? Shell.Design.StudioTokens.Identity(NeoBuzz.Editor.MachineCategory.Control);
                 bool hot = link == hoverMod;
-                var pen = new Pen(new SolidColorBrush(colour), hot ? 2.5 : 1.5, ModDash) { LineCap = PenLineCap.Round };
-                ctx.DrawLine(pen, w.Start, w.End);
+                var (curve, _) = GetWireGeometry(w);
+                ctx.DrawGeometry(null, CachedModPen(colour, hot), curve);
                 // The end on the target: a dot, not an arrow (an arrow is a signal wire).
-                ctx.DrawEllipse(new SolidColorBrush(colour), null, w.End, hot ? 4 : 3, hot ? 4 : 3);
+                ctx.DrawEllipse(CachedBrush(colour), null, w.End, hot ? 4 : 3, hot ? 4 : 3);
                 if (hot)
                 {
                     var ft = new FormattedText(link.Source.Name + " → " + link.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, PlainFace, 12, Shell.Design.StudioTokens.TextPrimaryBrush);
                     var at = new Point(w.Mid.X + 6, w.Mid.Y - ft.Height - 4);
-                    ctx.DrawRectangle(Shell.Design.StudioTokens.SurfaceBaseBrush, new Pen(new SolidColorBrush(colour), 1), new Rect(at.X - 4, at.Y - 2, ft.Width + 8, ft.Height + 4), 3, 3);
+                    ctx.DrawRectangle(Shell.Design.StudioTokens.SurfaceBaseBrush, CachedPen(colour, 1), new Rect(at.X - 4, at.Y - 2, ft.Width + 8, ft.Height + 4), 3, 3);
                     ctx.DrawText(ft, at);
                 }
             }
@@ -1045,18 +1093,13 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>The middle of a modulation wire (tests).</summary>
         internal Point ModMidOf(ModLink link) => MachineGeometry.Wire(BoxOf(link.Source), BoxOf(link.Target)).Mid;
 
-        /// <summary>The modulation wire under a logical point (within a few pixels of its line), or null.</summary>
+        /// <summary>The modulation wire under a logical point (within a few pixels of its curve), or null (#373).</summary>
         internal ModLink ModAt(Point p)
         {
             foreach (var link in ModLinks.Reverse())
             {
                 var w = MachineGeometry.Wire(BoxOf(link.Source), BoxOf(link.Target));
-                if (!w.Visible) continue;
-                var d = w.End - w.Start;
-                double len2 = d.X * d.X + d.Y * d.Y;
-                double t = len2 <= 0 ? 0 : Math.Clamp(((p.X - w.Start.X) * d.X + (p.Y - w.Start.Y) * d.Y) / len2, 0, 1);
-                double dx = p.X - (w.Start.X + t * d.X), dy = p.Y - (w.Start.Y + t * d.Y);
-                if (dx * dx + dy * dy <= 36) return link;
+                if (w.Visible && MachineGeometry.HitsCurve(w, p, 6)) return link;
             }
             return null;
         }
@@ -1067,11 +1110,7 @@ namespace ReBuzz.Studio.Views.Machines
         internal int LastRenderedMachines { get; private set; }
         internal int LastRenderedWires { get; private set; }
 
-        static Rect WireBounds(WireShape w) => new Rect(
-            Math.Min(w.Start.X, w.End.X),
-            Math.Min(w.Start.Y, w.End.Y),
-            Math.Abs(w.End.X - w.Start.X),
-            Math.Abs(w.End.Y - w.Start.Y)).Inflate(16);
+        static Rect WireBounds(WireShape w) => MachineGeometry.CurveBounds(w);
 
         public override void Render(DrawingContext ctx)
         {
@@ -1080,7 +1119,8 @@ namespace ReBuzz.Studio.Views.Machines
             var machines = Ordered();
             bool solo = machines.Any(m => m.IsSoloed);
             bool tracks = tracksOn;
-            if (tracks) Prepare();
+            // #373: wires always use the track colour model (and send dashing/pills), whether Tracks mode is on or off.
+            Prepare();
             bool cull = Bounds.Width > 0 && Bounds.Height > 0;
             Rect viewRect = cull
                 ? new Rect(ToLogical(default), ToLogical(new Point(Bounds.Width, Bounds.Height))).Inflate(24)
@@ -1089,7 +1129,7 @@ namespace ReBuzz.Studio.Views.Machines
             using (ctx.PushTransform(Matrix.CreateScale(Zoom, Zoom) * Matrix.CreateTranslation(-offset.X, -offset.Y)))
             {
                 var lineColour = colours.Colour("MV Line");
-                var line = CachedPen(lineColour, 1);
+                var line = CachedPen(lineColour, 2);
                 DrawGroups(ctx);
                 CollectWires(tickWires);
                 for (int i = 0; i < tickWires.Count; i++)
@@ -1098,16 +1138,17 @@ namespace ReBuzz.Studio.Views.Machines
                     var wireShape = WireOf(c);
                     if (cull && !WireBounds(wireShape).Intersects(viewRect)) continue;
                     renderedWires++;
-                    if (tracks && WireLook(c) is { } look)
+                    bool dim = tracks && litSet != null && WireDimmed(c);
+                    if (WireLook(c) is { } look)
                     {
-                        // MT1: the wire in its track's colour (dashed when it is a send), dimmed when another track is lit.
+                        // #373: every routed wire wears its track's colour (2 pt; dashed with a level pill when it is a send).
                         var pen = WirePen(look.Colour, look.Send);
                         var brush = CachedBrush(look.Colour);
-                        if (WireDimmed(c))
+                        if (dim)
                             using (ctx.PushOpacity(DimOpacity))
-                                DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush);
+                                DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush, sendWire: look.Send ? c : null);
                         else
-                            DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush);
+                            DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush, sendWire: look.Send ? c : null);
                     }
                     else if (tracks && litSet != null)
                     {
@@ -1386,13 +1427,17 @@ namespace ReBuzz.Studio.Views.Machines
 
         static readonly IBrush PortFill = Shell.Design.StudioTokens.SurfaceBaseBrush;
 
-        /// <summary>P3d: the port dots (a filled output dot, a hollow input dot), the refused target and the refusal's words.</summary>
+        /// <summary>P3d, #373: input and output ports are always drawn as small circles (diameter 9, hover 12), plus refused target and words.</summary>
         void DrawPorts(DrawingContext ctx, List<IMachine> machines)
         {
             var accent = Shell.Design.StudioTokens.AccentBrush;
-            var ring = Shell.Design.StudioTokens.TextPrimaryBrush;
+            var ringCol = Shell.Design.StudioTokens.TextPrimary;
+            var ringPen = CachedPen(ringCol, 1.5);
             var bad = Shell.Design.StudioTokens.ErrorTextBrush;
+            var badCol = Shell.Design.StudioTokens.ErrorText;
+            var accentCol = Shell.Design.StudioTokens.Accent;
             double r = MachineGeometry.PortRadius;
+            double hr = MachineGeometry.PortHoverRadius;
             foreach (var m in machines)
             {
                 var box = BoxOf(m);
@@ -1405,25 +1450,28 @@ namespace ReBuzz.Studio.Views.Machines
                         // Fork (docs/specs/multi-output.md): one dot per output; the one being pointed at or dragged from is the lit one.
                         var at = MachineGeometry.OutPort(box, k, outputs);
                         bool hot = hoverPort == m && hoverPortOutput == k && MachineGeometry.Near(at, lastLogical) || (drag == Drag.Connect && connectFrom == m && connectOutput == k);
-                        ctx.DrawEllipse(accent, new Pen(ring, 1.5), at, hot ? r + 2 : r, hot ? r + 2 : r);
+                        double rad = hot ? hr : r;
+                        ctx.DrawEllipse(accent, ringPen, at, rad, rad);
                     }
                 }
                 if (ModulationBoard.Of(m) != null)
                 {
                     // A modulator's output handle: drag it onto a knob (P5b); it lights while a modulator is dragged.
-                    var control = new SolidColorBrush(Shell.Design.StudioTokens.Identity(NeoBuzz.Editor.MachineCategory.Control));
+                    var control = CachedBrush(Shell.Design.StudioTokens.Identity(NeoBuzz.Editor.MachineCategory.Control));
                     bool hot = (drag == Drag.Modulate && modSource?.Machine == m) || MachineGeometry.Near(MachineGeometry.OutPort(box), lastLogical);
-                    ctx.DrawEllipse(control, new Pen(ring, 1.5), MachineGeometry.OutPort(box), hot ? r + 2 : r, hot ? r + 2 : r);
+                    double rad = hot ? hr : r;
+                    ctx.DrawEllipse(control, ringPen, MachineGeometry.OutPort(box), rad, rad);
                 }
                 if (HasInput(m) && PortShown(m, true))
                 {
                     bool valid = drag == Drag.Connect && m != connectFrom && core.SongCore.CanConnectMachines(connectFrom, m);
                     bool hot = (hoverPort == m && !OverOutputDot(m)) || m == connectTo;
-                    var pen = new Pen(refused ? bad : valid || !(drag == Drag.Connect) ? accent : ring, hot || refused ? 3 : 2);
-                    ctx.DrawEllipse(PortFill, pen, MachineGeometry.InPort(box), hot ? r + 2 : r, hot ? r + 2 : r);
+                    var pen = CachedPen(refused ? badCol : valid || !(drag == Drag.Connect) ? accentCol : ringCol, hot || refused ? 2.5 : 1.5);
+                    double rad = hot ? hr : r;
+                    ctx.DrawEllipse(PortFill, pen, MachineGeometry.InPort(box), rad, rad);
                 }
                 if (refused)
-                    ctx.DrawRectangle(null, new Pen(bad, 2), box.Deflate(1));
+                    ctx.DrawRectangle(null, CachedPen(badCol, 2), box.Deflate(1), 6, 6);
             }
             DrawDrop(ctx);
             string words = connectWhy ?? Refusal;
@@ -1432,42 +1480,64 @@ namespace ReBuzz.Studio.Views.Machines
                 var at = connectWhy != null ? connectPoint + new Vector(12, 14) : refusalAt + new Vector(-40, 30);
                 var ft = new FormattedText(words, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, PlainFace, 12, bad);
                 var plate = new Rect(at.X - 4, at.Y - 2, ft.Width + 8, ft.Height + 4);
-                ctx.DrawRectangle(new SolidColorBrush(Shell.Design.StudioTokens.SevereBack), new Pen(bad, 1), plate, 3, 3);
+                ctx.DrawRectangle(CachedBrush(Shell.Design.StudioTokens.SevereBack), CachedPen(badCol, 1), plate, 3, 3);
                 ctx.DrawText(ft, at);
             }
         }
 
-        static void DrawWire(DrawingContext ctx, WireShape w, Palette colours, IPen line, bool arrow = true, double level = 0, Color track = default, bool tinted = false, bool dashed = false, IBrush arrowFill = null)
+        static readonly Dictionary<(int, int, int, int, int, int, int, int), (StreamGeometry Curve, StreamGeometry Arrow)> wireGeometries = new();
+
+        static (StreamGeometry Curve, StreamGeometry Arrow) GetWireGeometry(WireShape w)
+        {
+            static int Q(double v) => (int)Math.Round(v * 2);
+            var key = (Q(w.Start.X), Q(w.Start.Y), Q(w.Control1.X), Q(w.Control1.Y), Q(w.Control2.X), Q(w.Control2.Y), Q(w.End.X), Q(w.End.Y));
+            if (!wireGeometries.TryGetValue(key, out var cached))
+            {
+                if (wireGeometries.Count > 512) wireGeometries.Clear();
+                var curve = new StreamGeometry();
+                using (var gc = curve.Open())
+                {
+                    gc.BeginFigure(w.Start, false);
+                    gc.CubicBezierTo(w.Control1, w.Control2, w.End);
+                    gc.EndFigure(false);
+                }
+                var arrow = new StreamGeometry();
+                using (var ga = arrow.Open())
+                {
+                    ga.BeginFigure(w.Apex, true);
+                    ga.LineTo(w.Left);
+                    ga.LineTo(w.Right);
+                    ga.EndFigure(true);
+                }
+                wireGeometries[key] = cached = (curve, arrow);
+            }
+            return cached;
+        }
+
+        static void DrawWire(DrawingContext ctx, WireShape w, Palette colours, IPen line, bool arrow = true, double level = 0, Color track = default, bool tinted = false, bool dashed = false, IBrush arrowFill = null, IMachineConnection sendWire = null)
         {
             if (!w.Visible) return;
+            var (curve, tri) = GetWireGeometry(w);
             if (level > 0.01)
             {
                 // The level lights the wire: its line colour towards the meter's colour, and a little thicker (sixteen steps, drawn with cached pens).
                 var (pen, fill, edge) = LitWire(level, track, tinted ? track : colours.Colour("MV Arrow"), tinted, dashed);
-                ctx.DrawLine(pen, w.Start, w.End);
-                if (!arrow) return;
-                var tri = new StreamGeometry();
-                using (var gc = tri.Open())
-                {
-                    gc.BeginFigure(w.Apex, true);
-                    gc.LineTo(w.Left);
-                    gc.LineTo(w.Right);
-                    gc.EndFigure(true);
-                }
-                ctx.DrawGeometry(fill, edge, tri);
-                return;
+                ctx.DrawGeometry(null, pen, curve);
+                if (arrow) ctx.DrawGeometry(fill, edge, tri);
             }
-            ctx.DrawLine(line, w.Start, w.End);
-            if (!arrow) return;
-            var g = new StreamGeometry();
-            using (var gc = g.Open())
+            else
             {
-                gc.BeginFigure(w.Apex, true);
-                gc.LineTo(w.Left);
-                gc.LineTo(w.Right);
-                gc.EndFigure(true);
+                ctx.DrawGeometry(null, line, curve);
+                if (arrow) ctx.DrawGeometry(arrowFill ?? colours["MV Arrow"], null, tri);
             }
-            ctx.DrawGeometry(arrowFill ?? colours["MV Arrow"], line, g);
+            if (sendWire != null)
+            {
+                // #373: a send carries a small level pill ("−5.0 dB") at the middle of the curve.
+                var ft = CachedSendText(SendLevelText(sendWire));
+                var pill = SendPillRect(w, sendWire);
+                ctx.DrawRectangle(Shell.Design.StudioTokens.SurfacePanelBrush, CachedPen(track, 1), pill, 4, 4);
+                ctx.DrawText(ft, new Point(pill.X + 5, pill.Y + 2));
+            }
         }
 
         void DrawMachine(DrawingContext ctx, IMachine m, Palette colours, bool solo, TrackPaint track = null)
@@ -1476,31 +1546,44 @@ namespace ReBuzz.Studio.Views.Machines
             var type = m.DLL.Info.Type;
             var text = colours["MV Machine Text"];
             var look = Shell.Design.StudioTheme.Machines;
+            bool diverged = IsDiverged(m);
 
-            // Shadow and body (MachineBackgroundColor = IMachine.GetThemeColor), border (MV Machine Border).
-            ctx.DrawRectangle(CachedBrush(BackgroundOf(m, colours, track)), null, box, 0, 0, Shadow);
-            ctx.DrawRectangle(null, CachedPen(colours.Colour("MV Machine Border"), 1), box.Deflate(0.5));
+            // #373: rounded body (radius 6) in the panel surface (Classic Buzz keeps its own fill), 1 px border and shadow.
+            ctx.DrawRectangle(CachedBrush(BackgroundOf(m, colours, track)), null, box, 6, 6, Shadow);
+            ctx.DrawRectangle(null, CachedPen(colours.Colour("MV Machine Border"), 1), box.Deflate(0.5), 6, 6);
             // MT1: in the Tracks mode the border is the track's colour (dashed for a return and for what is unrouted).
-            if (track != null) ctx.DrawRectangle(null, track.Border, box.Deflate(1));
+            if (track != null) ctx.DrawRectangle(null, track.Border, box.Deflate(1), 5, 5);
 
-            // P3h (decision 85): in the dark theme the box wears its category's identity colour: a tint for the body (above) and the colour whole
-            // along the top edge. The Master, a machine the guard muted and Classic Buzz keep theirs.
-            if (track != null && track.Routed && !IsDiverged(m))
+            // #373: 3 pt identity or track colour band along the top edge, clipped to the rounded corners.
+            Color? bandColour = null;
+            if (track != null && track.Routed && !diverged)
             {
-                // MT1: the band is the track's colour; a shared machine shows its members' colours side by side.
-                if (track.Stripe.Length > 0) DrawStripe(ctx, box, track.Stripe, 5);
-                else ctx.FillRectangle(IdentityBand(MachineIdentity.BandOf(track.Colour, m.IsMuted)), new Rect(box.X + 1, box.Y + 1, box.Width - 2, 3));
+                using (ctx.PushClip(new RoundedRect(box.Deflate(0.5), 6)))
+                {
+                    if (track.Stripe.Length > 0) DrawStripe(ctx, box, track.Stripe, 4);
+                    else ctx.FillRectangle(IdentityBand(MachineIdentity.BandOf(track.Colour, m.IsMuted)), new Rect(box.X + 1, box.Y + 1, box.Width - 2, 3));
+                }
+                bandColour = track.Colour;
             }
-            else if (!look.IsClassic && !IsDiverged(m) && MachineIdentity.ColourOf(m) is { } identity)
-                ctx.FillRectangle(IdentityBand(MachineIdentity.BandOf(identity, m.IsMuted)), new Rect(box.X + 1, box.Y + 1, box.Width - 2, 3));
+            else if (!look.IsClassic && !diverged && MachineIdentity.ColourOf(m) is { } identity)
+            {
+                using (ctx.PushClip(new RoundedRect(box.Deflate(0.5), 6)))
+                    ctx.FillRectangle(IdentityBand(MachineIdentity.BandOf(identity, m.IsMuted)), new Rect(box.X + 1, box.Y + 1, box.Width - 2, 3));
+                bandColour = identity;
+            }
 
-            // P3g: the level through it brightens the box and fills a strip along its foot, green, yellow from -6 dB.
+            // #373: left 28×28 rounded icon tile in the machine's identity (or track) colour.
+            var iconColour = diverged ? Colors.White : bandColour ?? MachineIdentity.ColourOf(m) ?? Shell.Design.StudioTokens.TextSecondary;
+            MachineIcons.DrawTile(ctx, MachineGeometry.IconTile(box), MachineIcons.KindOf(m, core), iconColour, m.IsMuted);
+
+            // #373: vertical level meter at the right edge (replaces the foot strip; same BoxLevel and colours).
             double level = MetersShown ? BoxLevel(m) : 0;
             if (level > 0.01)
             {
-                ctx.FillRectangle(Veils[(int)Math.Round(Glow(level) * 16)], box);
-                var strip = new Rect(box.X + 2, box.Bottom - 6, (box.Width - 4) * level, 4);
-                ctx.FillRectangle(level > 0.9 ? StripYellow : StripGreen, strip);
+                ctx.DrawRectangle(Veils[(int)Math.Round(Glow(level) * 16)], null, box, 6, 6);
+                var meter = MachineGeometry.LevelMeter(box);
+                double h = Math.Max(2, meter.Height * level);
+                ctx.DrawRectangle(level > 0.9 ? StripYellow : StripGreen, null, new Rect(meter.X, meter.Bottom - h, meter.Width, h), 2, 2);
             }
 
             // Fork (docs/specs/neo-audio.md "Inputs and arm"): the arm dot: grey, red when armed (click: arm; right-click: Input).
@@ -1508,54 +1591,48 @@ namespace ReBuzz.Studio.Views.Machines
             {
                 bool armed = armLayout.IsMachineArmed(m);
                 var dot = MachineGeometry.ArmDot(box);
-                ctx.DrawEllipse(armed ? Shell.Design.StudioTokens.RecordBrush : colours["MV Machine Text"], null, dot.Deflate(armed ? 1 : 3));
-                if (!armed) ctx.DrawEllipse(null, CachedPen(colours.Colour("MV Machine Text"), 1), dot.Deflate(1.5));
+                ctx.DrawEllipse(armed ? Shell.Design.StudioTokens.RecordBrush : colours["MV Machine Text"], null, dot.Deflate(armed ? 1 : 2.5));
+                if (!armed) ctx.DrawEllipse(null, CachedPen(colours.Colour("MV Machine Text"), 1), dot.Deflate(1));
             }
 
-            // Mode: the MIDI channel, oversampling (ModeText), Arial 11 at 13,2.
+            // Mode: MIDI channel and oversampling text, right of the mute LED above the icon/name.
             string mode = ModeText(m);
             if (mode != null)
-                ctx.DrawText(new FormattedText(mode, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, PlainFace, 11, text), new Point(box.X + 13, box.Y + 2));
+                ctx.DrawText(new FormattedText(mode, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, PlainFace, 10, Shell.Design.StudioTokens.TextSecondaryBrush), new Point(box.X + 16, box.Y + 3));
 
-            // Missing or crashed (ErrorText): dark red at the bottom. Fork (machine-safety.md §3.2): diverged, in white on red.
-            bool diverged = IsDiverged(m);
-            // Fork (ux-overhaul.md P1): plain words: a machine that is not installed says so, one
-            // the guard muted "muted: blew up" ("missing" and "diverged" were the engine's words, gallery mac-500, mac-520).
+            // Missing, crashed, diverged or Master clip caption: sits in the subtitle slot so it collides with nothing (#373).
             string error = m.DLL.IsMissing ? Shell.PlainWords.Missing : m.DLL.IsCrashed ? "stopped working" : diverged ? MutedCaption : null;
-            if (error != null)
-            {
-                var ft = new FormattedText(error, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, diverged ? 10 : 15, diverged ? look.DivergedText : look.Error);
-                // UX11 (A-018): a muted machine's caption sits inside the box, above the level strip along its foot (6 pt), and right of the arm dot.
-                if (diverged)
-                {
-                    double left = box.X + (Armable(m) ? 18 : 4);
-                    double room = box.Right - 4 - left;
-                    double fit = Math.Min(1, room / Math.Max(1, ft.Width));
-                    var at = new Point(left + Math.Max(0, (room - ft.Width * fit) / 2), box.Bottom - 6 - ft.Height * fit);
-                    using (ctx.PushTransform(Matrix.CreateTranslation(-at.X, -at.Y) * Matrix.CreateScale(fit, fit) * Matrix.CreateTranslation(at.X, at.Y)))
-                        ctx.DrawText(ft, at);
-                }
-                else ctx.DrawText(ft, new Point(box.X + (box.Width - ft.Width) / 2, box.Bottom - ft.Height));
-            }
+            bool masterClip = type == MachineType.Master && core.MasterOver;
+            if (masterClip)
+                ctx.DrawRectangle(null, CachedPen(Shell.Design.StudioTokens.Record, 3), box.Deflate(1.5), 5, 5);
 
-            // Fork (machine-safety.md §3.3): the Master's clip indicator, as the transport's: red with the latched over.
-            if (type == MachineType.Master && core.MasterOver)
-            {
-                ctx.DrawRectangle(null, new Pen(Shell.MasterMeter.ClipBrush, 3), box.Deflate(1.5));
-                var ft = new FormattedText(core.MasterOverText, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, 11, Shell.MasterMeter.ClipBrush);
-                ctx.DrawText(ft, new Point(box.X + (box.Width - ft.Width) / 2, box.Bottom - ft.Height - 2));
-            }
-
-            // The name: bold 11 pt on up to two lines, an ellipsis after (UX22, A-077; it was shrunk to fit one line, to about 6 pt for a long name).
-            // UX11 (A-018): on the muted red the name is white (the light theme's ink was 2.3:1 there), and clear of the caption.
-            var label = LayoutName(NameText(m, solo), box, Armable(m), mode != null, error != null, NameBrush(diverged, text));
+            // #373: name (semibold 12.5 pt, one line, ellipsis) and quieter subtitle (machine type or "Output" for Master) right of the icon tile.
+            var label = LayoutName(NameText(m, solo), box, Armable(m), mode != null, error != null || masterClip, NameBrush(diverged, text));
             ctx.DrawText(label.Text, label.Origin);
+
+            var subRoom = SubtitleRoom(box);
+            string subText = error ?? (masterClip ? core.MasterOverText : MachineIcons.SubtitleOf(m));
+            if (!string.IsNullOrEmpty(subText))
+            {
+                var subBrush = error != null ? (diverged ? look.DivergedText : look.Error)
+                    : masterClip ? Shell.MasterMeter.ClipBrush
+                    : diverged ? look.DivergedText
+                    : Shell.Design.StudioTokens.TextSecondaryBrush;
+                var subFace = error != null || masterClip ? NameFace : PlainFace;
+                var sub = new FormattedText(subText, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, subFace, 10.5, subBrush)
+                {
+                    MaxTextWidth = subRoom.Width,
+                    MaxLineCount = 1,
+                    Trimming = TextTrimming.CharacterEllipsis,
+                };
+                ctx.DrawText(sub, subRoom.TopLeft);
+            }
 
             // The mute LED, lit while the machine makes sound (not on control machines).
             if (!m.IsControlMachine)
             {
                 var led = MachineGeometry.Led(box);
-                ctx.DrawRectangle(CachedBrush(LedOf(m, colours, m.IsActive)), CachedPen(Colors.Black, 1), led.Deflate(0.5));
+                ctx.DrawRectangle(CachedBrush(LedOf(m, colours, m.IsActive)), CachedPen(Colors.Black, 1), led.Deflate(0.5), 2, 2);
             }
 
             // The delete button while the pointer is over the machine (HideDeleteButton), not on Master.
@@ -1569,49 +1646,48 @@ namespace ReBuzz.Studio.Views.Machines
 
             if (selected.Contains(m))
             {
-                if (look.Glass) ctx.FillRectangle(Glass, box);
+                if (look.Glass) ctx.DrawRectangle(Glass, null, box, 6, 6);
                 else
                 {
                     // The dark theme: the accent over the box and its outline, a selection the same in every view (§3.1).
-                    ctx.FillRectangle(look.Selection, box);
-                    ctx.DrawRectangle(null, new Pen(look.SelectionBorder, 2), box.Deflate(1));
+                    ctx.DrawRectangle(look.Selection, null, box, 6, 6);
+                    ctx.DrawRectangle(null, CachedPen(Shell.Design.StudioTokens.Accent, 2), box.Deflate(1), 5, 5);
                 }
             }
         }
 
-        /// <summary>The size of a machine's name, in points: 11 at every zoom of the box (the view zooms the box, not the text alone).</summary>
-        internal const double NameSize = 11;
+        /// <summary>The size of a machine's name, in points: semibold 12.5 pt (#373).</summary>
+        internal const double NameSize = 12.5;
 
-        /// <summary>A machine's name laid out in its box: the text (wrapped to the room, at most two lines, then an ellipsis) and where it is drawn.</summary>
+        /// <summary>A machine's name laid out in its box: one line with an ellipsis right of the icon tile (#373).</summary>
         internal readonly record struct NameLayoutResult(FormattedText Text, Point Origin, Rect Room, int Lines);
 
         /// <summary>
-        /// The name's room in a box of 100 × 50: clear of the mute LED, the mode text under it, the arm dot (left) and the level strip along
-        /// the foot (and a caption at the foot: a muted, missing or stopped machine's, which sits above the strip). The name is centred in it.
+        /// The name's room in a 144 × 56 box (#373): right of the 28×28 icon tile, left of the vertical meter, below the top band/LED row.
         /// </summary>
         internal static Rect NameRoom(Rect box, bool armable, bool hasMode, bool hasCaption)
         {
-            double left = box.X + (armable ? 18 : 4), right = box.Right - 4;
-            double top = box.Y + (hasMode ? 14 : 6);
-            double bottom = box.Bottom - (hasCaption ? 19 : 7);
-            return new Rect(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top));
+            double left = box.X + 44, right = box.Right - 14;
+            double top = box.Y + 15;
+            double height = 18;
+            return new Rect(left, top, Math.Max(1, right - left), height);
         }
+
+        /// <summary>The subtitle's room under the name, clear of the icon tile and vertical meter (#373).</summary>
+        internal static Rect SubtitleRoom(Rect box) => new Rect(box.X + 44, box.Y + 34, Math.Max(1, box.Width - 58), 16);
 
         internal static NameLayoutResult LayoutName(string name, Rect box, bool armable, bool hasMode, bool hasCaption, IBrush brush)
         {
             var room = NameRoom(box, armable, hasMode, hasCaption);
-            FormattedText Make(int lines) => new FormattedText(name ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, NameSize, brush)
+            var text = new FormattedText(name ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, NameSize, brush)
             {
                 MaxTextWidth = room.Width,
-                MaxLineCount = lines,
+                MaxLineCount = 1,
                 Trimming = TextTrimming.CharacterEllipsis,
-                TextAlignment = TextAlignment.Center,
+                TextAlignment = TextAlignment.Left,
             };
-            var one = Make(1);
-            int lines = Math.Max(1, Math.Min(2, (int)Math.Floor(room.Height / Math.Max(1, one.Height))));
-            var text = lines == 1 ? one : Make(lines);
             double height = Math.Min(text.Height, room.Height);
-            return new NameLayoutResult(text, new Point(room.X, room.Y + (room.Height - height) / 2), room, lines);
+            return new NameLayoutResult(text, new Point(room.X, room.Y + (room.Height - height) / 2), room, 1);
         }
 
         /// <summary>The caption on a machine the guard muted (the problem bar's words).</summary>
@@ -1626,13 +1702,11 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>A diverged machine's red.</summary>
         public static Color DivergedColour => Shell.Design.StudioTokens.Diverged;
 
-        /// <summary>IMachine.GetThemeColor (BuzzGUI.Common): by type, darker when muted; red when diverged (fork).</summary>
+        /// <summary>#373: clear boxes use the panel surface as body (diverged red and Classic Buzz keep theirs).</summary>
         static Color BackgroundOf(IMachine m, Palette colours, TrackPaint track = null)
         {
             if (IsDiverged(m)) return DivergedColour;
-            if (track != null && track.Routed) return MachineIdentity.BodyOf(track.Colour, m.IsMuted);
-            if (!Shell.Design.StudioTheme.Machines.IsClassic && MachineIdentity.ColourOf(m) is { } identity)
-                return MachineIdentity.BodyOf(identity, m.IsMuted);
+            if (!Shell.Design.StudioTheme.Machines.IsClassic) return Shell.Design.StudioTokens.SurfacePanel;
             if (m.IsControlMachine) return colours.Colour("MV Control");
             return m.DLL.Info.Type switch
             {
@@ -2095,12 +2169,13 @@ namespace ReBuzz.Studio.Views.Machines
                 var m = dragPositions.Keys.First();
                 if (m.DLL.Info.Type == MachineType.Effect && !m.IsControlMachine && m.Inputs.Count == 0 && m.Outputs.Count == 0)
                 {
-                    var at = dragPositions[m];
+                    var boxCenter = BoxOf(m).Center;
                     foreach (var c in Wires)
                     {
-                        var centre = new Point(0.5 * (c.Source.Position.Item1 + c.Destination.Position.Item1), 0.5 * (c.Source.Position.Item2 + c.Destination.Position.Item2));
-                        var px = map.ScaleToPixels(centre - at);
-                        if (Math.Sqrt(px.X * px.X + px.Y * px.Y) <= 15)
+                        var ws = WireOf(c);
+                        if (!ws.Visible) continue;
+                        var dm = ws.Mid - boxCenter;
+                        if (dm.X * dm.X + dm.Y * dm.Y <= 20 * 20 || MachineGeometry.HitsCurve(ws, boxCenter, 15))
                         {
                             insertInto = c;
                             Cursor = UpArrowCursor;
@@ -2332,6 +2407,15 @@ namespace ReBuzz.Studio.Views.Machines
             var sel = SelectedNow();
             if (sel.Count != 1) return false;
             MachineEdits.Rename(sel[0]);
+            return true;
+        }
+
+        /// <summary>#373: runs Tidy Up on the whole song (or the selection when several machines are selected), then fits the view.</summary>
+        public bool TidyUp()
+        {
+            if (!MachineTidy.Run(core, SelectedNow(), map)) return false;
+            FitToView();
+            Redraw();
             return true;
         }
 

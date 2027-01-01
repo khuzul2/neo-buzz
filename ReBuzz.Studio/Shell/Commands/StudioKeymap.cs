@@ -129,6 +129,9 @@ namespace ReBuzz.Studio.Shell.Commands
             C("device.find", "View", "_Find Parameter", "Cmd+F", help: "Searches the parameters of the Device page"),
             C("device.window", "View", "Open Device _Window", "Ctrl+Alt+O", "Alt+Cmd+O", help: "Opens the selected track's plug-in UI or device editor window"),
             C("view.addmachine", "View", "Add _Machine…", "Shift+Cmd+N", help: "Opens the machine browser on the Machines view, to search and add a machine (a double click on empty canvas does too)"),
+            C("view.tidyup", "View", "_Tidy Up", help: "Arranges machines left to right in the Machines view (only the selection when several are selected)"),
+            C("view.tracks", "View", "_Tracks", help: "Colors machines by track and shows the track bar in the Machines view"),
+            C("view.notewires", "View", "Note _Wires", help: "Shows or hides the dotted note wires in the Machines view (the note ports stay)"),
             C("view.cpu", "View", "C_PU Monitor", help: "Every machine's share of the audio engine's time, and the engine's total"),
             C("view.recorder", "View", "_Hard Disk Recorder", help: "Records the Master to a wave file as it plays, or over the song's loop"),
             C("view.console", "View", "_Debug Console", help: "The engine's log: what machines and the engine report"),
@@ -192,7 +195,7 @@ namespace ReBuzz.Studio.Shell.Commands
             yield return new ViewKey(M, K("Cmd+U"), "Unmute every machine");
             yield return new ViewKey(M, K("Cmd+R"), "Rename the selected machine");
             yield return new ViewKey(M, cmd + " + wheel, or pinch", "Zoom");
-            yield return new ViewKey(M, "Tracks button", "Color the machines by track");
+            yield return new ViewKey(M, "Tracks (canvas menu)", "Color the machines by track");
             yield return new ViewKey(M, "Point at a chip", "Light that track's path");
             yield return new ViewKey(M, "Click a chip", "Select the track's generator");
             yield return new ViewKey(M, "← → Home End", "Move from chip to chip");

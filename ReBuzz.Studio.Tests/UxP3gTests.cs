@@ -410,7 +410,9 @@ namespace ReBuzz.Studio.Tests
                     foreach (var v in window.GetVisualDescendants()) v.InvalidateVisual();
                     Settle();
                     var shape = canvas.WireOf(wire);
-                    var spot = canvas.TranslatePoint(new Point((shape.Start.X * 13 + shape.End.X * 7) / 20 * canvas.Zoom - canvas.Offset.X, (shape.Start.Y * 13 + shape.End.Y * 7) / 20 * canvas.Zoom - canvas.Offset.Y), window)!.Value;
+                    // #373: sample along the Bézier curve rather than the old straight line between endpoints.
+                    var onCurve = MachineGeometry.BezierPoint(shape.Start, shape.Control1, shape.Control2, shape.End, 0.35);
+                    var spot = canvas.TranslatePoint(new Point(onCurve.X * canvas.Zoom - canvas.Offset.X, onCurve.Y * canvas.Zoom - canvas.Offset.Y), window)!.Value;
                     var bitmap = window.CaptureRenderedFrame();
                     Assert.That(bitmap, Is.Not.Null);
                     using var fb = bitmap!.Lock();

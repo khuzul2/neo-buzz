@@ -133,7 +133,8 @@ namespace ReBuzz.Studio.Tests
                 var view = (MachineView)window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Machines").Content!;
                 var frame = Capture(window);
                 var area = ContentArea(window, view);
-                Assert.That(frame.At((int)area.Right - 40, (int)area.Bottom - 40), Is.EqualTo(StudioTokens.SurfaceView), "the canvas");
+                // #373: bottom-right holds the corner panel, so sample empty canvas near top-right.
+                Assert.That(frame.At((int)area.Right - 40, (int)area.Top + 40), Is.EqualTo(StudioTokens.SurfaceView), "the canvas");
                 Assert.That(frame.ShareBrighter(area, 0.30), Is.LessThan(0.02), "no beige");
                 Studio.Screenshot(window, "p2b-machines-dark");
             }
@@ -155,7 +156,8 @@ namespace ReBuzz.Studio.Tests
                 var machines = (MachineView)window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Machines").Content!;
                 var frame = Capture(window);
                 var area = ContentArea(window, machines);
-                Assert.That(frame.At((int)area.Right - 40, (int)area.Bottom - 40), Is.EqualTo(Color.Parse("#DAD6C9")), "Buzz's machine canvas");
+                // #373: bottom-right holds the corner panel, so sample empty canvas near top-right.
+                Assert.That(frame.At((int)area.Right - 40, (int)area.Top + 40), Is.EqualTo(Color.Parse("#DAD6C9")), "Buzz's machine canvas");
 
                 window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Arrangement").IsSelected = true;
                 var sequence = (SequenceView)window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Arrangement").Content!;

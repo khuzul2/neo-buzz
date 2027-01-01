@@ -688,6 +688,9 @@ namespace ReBuzz.Studio.Shell
             yield return MenuEntry.Separator;
             yield return Command("view.browser", mac, () => browser?.Toggle(), () => browser != null, () => browser?.IsOpen == true);
             yield return Command("view.addmachine", mac, AddMachine, () => host.Core != null);
+            yield return Command("view.tidyup", mac, TidyUpMachines, () => host.Core?.SongCore != null);
+            yield return Command("view.tracks", mac, () => Views.Machines.MachineTracksPreference.On = !Views.Machines.MachineTracksPreference.On, () => host.Core != null, () => Views.Machines.MachineTracksPreference.On);
+            yield return Command("view.notewires", mac, () => Views.Machines.NoteWiresPreference.On = !Views.Machines.NoteWiresPreference.On, () => host.Core != null, () => Views.Machines.NoteWiresPreference.On);
             yield return Sub("_Detail", () => DetailItems(mac));
             yield return Command(Shell.Commands.StudioKeymap.MaximizeId, mac, ToggleDetailMaximised, () => detail != null, () => detail?.IsMaximised == true);
             yield return Command("device.find", mac, FindParameter, () => detail?.DevicePage != null);
@@ -1376,6 +1379,13 @@ namespace ReBuzz.Studio.Shell
         {
             ShowView("Machines");
             tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<Views.Machines.MachineView>().FirstOrDefault()?.OpenBrowser();
+        }
+
+        /// <summary>#373: View ▸ Tidy Up: arranges machines left to right in the Machines view.</summary>
+        internal void TidyUpMachines()
+        {
+            ShowView("Machines");
+            tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<Views.Machines.MachineView>().FirstOrDefault()?.Canvas.TidyUp();
         }
 
         // ---- search everything (#367)

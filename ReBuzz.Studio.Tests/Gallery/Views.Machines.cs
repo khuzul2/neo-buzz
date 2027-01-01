@@ -180,9 +180,9 @@ namespace ReBuzz.Studio.Tests
             });
             Try("024-machines-zoomed", () =>
             {
-                machines.ZoomSlider.Value = 3;
+                machines.Canvas.SetZoom(3);
                 Settle();
-                Shot(window, "024-machines-zoomed", "Machines zoomed in (zoom slider at 3).", "⌘ + scroll wheel, a pinch, or the zoom slider (top right).");
+                Shot(window, "024-machines-zoomed", "Machines zoomed in (zoom level 3).", "⌘ + scroll wheel, a pinch, or the zoom buttons (bottom right).");
                 machines.Canvas.FitToView();             // the whole song again (UX22), as a middle double click does; zoom 0 alone cuts the Master off in this window
                 Settle();
             });
