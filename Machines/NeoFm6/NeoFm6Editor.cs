@@ -45,9 +45,12 @@ namespace NeoBuzz.Fm6
             // Pitch envelope.
             var pegLevels = Compact(ctx, 4, P.PegL1, P.PegL2, P.PegL3, P.PegL4);
             foreach (ParamKnob k in pegLevels.Children) Real(ctx, k, k.ParamIndex, Semitones);   // D9: a pitch level reads in semitones, its 0 to 99 step in the tooltip
+            var pegPicture = new Fm6EnvelopeEditor(ctx, P.PegR1, P.PegL1, -1);
+            var pegRates = Compact(ctx, 4, P.PegR1, P.PegR2, P.PegR3, P.PegR4);
+            for (int i = 0; i < 4; i++) StageTime(ctx, (ParamKnob)pegRates.Children[i], pegPicture, i);
             var peg = S("Pitch Envelope", Layout.Column(
-                EnvelopeView(ctx, P.PegR1, P.PegL1, 4 * 54, 52, true),
-                Compact(ctx, 4, P.PegR1, P.PegR2, P.PegR3, P.PegR4),
+                pegPicture.View(4 * 54, 64),
+                pegRates,
                 pegLevels));
 
             // LFO and controllers.
@@ -264,7 +267,7 @@ namespace NeoBuzz.Fm6
 
         static string Curve(int raw) => CurveNames[Math.Clamp(raw, 0, 3)];
 
-        static string Semitones(int raw)
+        internal static string Semitones(int raw)
         {
             double st = SixOp.PitchLevelOctaves(raw) * 12;
             return (Math.Abs(st) < 0.05 ? "0" : (st > 0 ? "+" : "\u2212") + Math.Abs(st).ToString("F1", Inv)) + " st";
@@ -401,9 +404,12 @@ namespace NeoBuzz.Fm6
             };
 
             // The two pictures side by side, each over its knobs in one row; they share the width the panel has.
+            var picture = new Fm6EnvelopeEditor(ctx, Op(op, P.O1R1), Op(op, P.O1L1), op);
+            var rates = new ParamKnob[4];
+            for (int i = 0; i < 4; i++) StageTime(ctx, rates[i] = SmallKnob(ctx, Op(op, P.O1R1) + i, "Rate " + (i + 1)), picture, i);
             var envelope = Layout.Column(
-                EnvelopeView(ctx, Op(op, P.O1R1), Op(op, P.O1L1), 4 * SmallWidth, 64, false),
-                Spread(ctx, Op(op, P.O1R1), "Rate 1", Op(op, P.O1R2), "Rate 2", Op(op, P.O1R3), "Rate 3", Op(op, P.O1R4), "Rate 4",
+                picture.View(4 * SmallWidth, 64),
+                Spread(ctx, rates[0], rates[1], rates[2], rates[3],
                             Op(op, P.O1L1), "Level 1", Op(op, P.O1L2), "Level 2", Op(op, P.O1L3), "Level 3", Op(op, P.O1L4), "Level 4"));
 
             var breakPoint = SmallKnob(ctx, Op(op, P.O1Break), "Break Point");
@@ -425,45 +431,9 @@ namespace NeoBuzz.Fm6
                 new ShareRow { Children = { envelope, scaling } }));
         }
 
-        /// <summary>A six-operator rate and level envelopes: four rates and four levels; pitch envelopes centre on level 50.</summary>
-        static GraphView EnvelopeView(EditorContext ctx, int rate1, int level1, double width, double height, bool pitch)
-        {
-            var view = new GraphView(width, height, (c, r) =>
-            {
-                double left = r.Left + 5, top = r.Top + 5, h = r.Height - 10, w = r.Width - 10;
-                double Y(int level) => top + h - level / 99.0 * h;
-                if (pitch) c.Line(left, Y(50), left + w, Y(50), new NeoStroke(Palette.Grid, 1, false));
-                // Segment widths: slower rates are wider (about the log of the time); the sustain gets a fixed width.
-                var widths = new double[5];
-                for (int i = 0; i < 4; i++) widths[i < 3 ? i : 4] = 0.15 + Math.Pow((99 - ctx.Raw(rate1 + i)) / 99.0, 1.5) * 1.6;
-                widths[3] = 0.5;
-                double total = 0;
-                foreach (var x in widths) total += x;
-                double X(double t) => left + t / total * w;
-                int l4 = ctx.Raw(level1 + 3);
-                var env = new NeoPath();
-                {
-                    double t = 0;
-                    env.MoveTo(X(0), Y(l4));
-                    for (int i = 0; i < 3; i++)
-                    {
-                        t += widths[i];
-                        env.LineTo(X(t), Y(ctx.Raw(level1 + i)), smoothJoin: true);
-                    }
-                    t += widths[3];
-                    env.LineTo(X(t), Y(ctx.Raw(level1 + 2)), smoothJoin: true);
-                    t += widths[4];
-                    env.LineTo(X(t), Y(l4), smoothJoin: true);
-                }
-                c.Path(env, NeoFill.None, new NeoStroke(ctx.Accent, 1.5));
-                // Key-off marker.
-                double off = X(widths[0] + widths[1] + widths[2] + widths[3]);
-                c.Line(off, top, off, top + h, new NeoStroke(ctx.Accent.WithAlpha(0x50), 1, false));
-            })
-            { Stretch = true };   // the size given is the least: the picture fills its column
-            ctx.Changed += view.InvalidateVisual;
-            return view;
-        }
+        /// <summary>A rate knob reads how long its stage takes ("320 ms"), the 0 to 99 step in the tooltip. A pitch stage that goes nowhere takes no time: it shows its step.</summary>
+        static void StageTime(EditorContext ctx, ParamKnob knob, Fm6EnvelopeEditor picture, int stage) =>
+            Real(ctx, knob, knob.ParamIndex, raw => picture.Seconds(stage) is var s && (s > 0 || !picture.Pitch) ? Fm6EnvelopeEditor.Time(s) : raw.ToString(Inv));
 
         /// <summary>Keyboard level scaling across the keys: the level offset each note gets.</summary>
         static GraphView ScalingView(EditorContext ctx, int op, double width, double height)

@@ -127,7 +127,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op1 detune", Description = "Detune, −7 … +7 (about 1 cent a step at A4)", MinValue = 0, MaxValue = 14, DefValue = 7)]
         public int O1Detune { get => Values[P.O1Detune]; set => Values.Set(P.O1Detune, value); }
 
-        [ParameterDecl(Name = "Op1 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        [ParameterDecl(Name = "Op1 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 15, DefValue = 0)]
         public int O1Wave { get => Values[P.O1Wave]; set => Values.Set(P.O1Wave, value); }
 
         [ParameterDecl(Name = "Op1 rate 1", Description = "Envelope rate 1 (99: fastest)", MinValue = 0, MaxValue = 99, DefValue = 99)]
@@ -196,7 +196,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op2 detune", Description = "Detune, −7 … +7 (about 1 cent a step at A4)", MinValue = 0, MaxValue = 14, DefValue = 7)]
         public int O2Detune { get => Values[P.O2Detune]; set => Values.Set(P.O2Detune, value); }
 
-        [ParameterDecl(Name = "Op2 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        [ParameterDecl(Name = "Op2 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 15, DefValue = 0)]
         public int O2Wave { get => Values[P.O2Wave]; set => Values.Set(P.O2Wave, value); }
 
         [ParameterDecl(Name = "Op2 rate 1", Description = "Envelope rate 1 (99: fastest)", MinValue = 0, MaxValue = 99, DefValue = 99)]
@@ -265,7 +265,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op3 detune", Description = "Detune, −7 … +7 (about 1 cent a step at A4)", MinValue = 0, MaxValue = 14, DefValue = 7)]
         public int O3Detune { get => Values[P.O3Detune]; set => Values.Set(P.O3Detune, value); }
 
-        [ParameterDecl(Name = "Op3 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        [ParameterDecl(Name = "Op3 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 15, DefValue = 0)]
         public int O3Wave { get => Values[P.O3Wave]; set => Values.Set(P.O3Wave, value); }
 
         [ParameterDecl(Name = "Op3 rate 1", Description = "Envelope rate 1 (99: fastest)", MinValue = 0, MaxValue = 99, DefValue = 99)]
@@ -334,7 +334,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op4 detune", Description = "Detune, −7 … +7 (about 1 cent a step at A4)", MinValue = 0, MaxValue = 14, DefValue = 7)]
         public int O4Detune { get => Values[P.O4Detune]; set => Values.Set(P.O4Detune, value); }
 
-        [ParameterDecl(Name = "Op4 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        [ParameterDecl(Name = "Op4 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 15, DefValue = 0)]
         public int O4Wave { get => Values[P.O4Wave]; set => Values.Set(P.O4Wave, value); }
 
         [ParameterDecl(Name = "Op4 rate 1", Description = "Envelope rate 1 (99: fastest)", MinValue = 0, MaxValue = 99, DefValue = 99)]
@@ -403,7 +403,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op5 detune", Description = "Detune, −7 … +7 (about 1 cent a step at A4)", MinValue = 0, MaxValue = 14, DefValue = 7)]
         public int O5Detune { get => Values[P.O5Detune]; set => Values.Set(P.O5Detune, value); }
 
-        [ParameterDecl(Name = "Op5 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        [ParameterDecl(Name = "Op5 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 15, DefValue = 0)]
         public int O5Wave { get => Values[P.O5Wave]; set => Values.Set(P.O5Wave, value); }
 
         [ParameterDecl(Name = "Op5 rate 1", Description = "Envelope rate 1 (99: fastest)", MinValue = 0, MaxValue = 99, DefValue = 99)]
@@ -472,7 +472,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op6 detune", Description = "Detune, −7 … +7 (about 1 cent a step at A4)", MinValue = 0, MaxValue = 14, DefValue = 7)]
         public int O6Detune { get => Values[P.O6Detune]; set => Values.Set(P.O6Detune, value); }
 
-        [ParameterDecl(Name = "Op6 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        [ParameterDecl(Name = "Op6 wave", Description = "Operator waveform (Sine: the classic wave)", MinValue = 0, MaxValue = 15, DefValue = 0)]
         public int O6Wave { get => Values[P.O6Wave]; set => Values.Set(P.O6Wave, value); }
 
         [ParameterDecl(Name = "Op6 rate 1", Description = "Envelope rate 1 (99: fastest)", MinValue = 0, MaxValue = 99, DefValue = 99)]

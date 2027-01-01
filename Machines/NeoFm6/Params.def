@@ -162,9 +162,9 @@ O1Fine    "Op1 fine"     0 99   0    int 0                           | Ratio +0 
 O1Detune  "Op1 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 1 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O1Wave    "Op1 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
-    how Chooses the waveform of operator 1: sine, half sine, absolute sine or pulse sine.
-    sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
+O1Wave    "Op1 wave"     0 15   0    enum Sine Half_sine Abs_sine Pulse_sine Triangle Saw Square Pulse_25% Pulse_10% Soft_saw Soft_square Double_sine Organ Hollow Vocal Glass | Operator waveform (Sine: the classic wave)
+    how Chooses the waveform of operator 1: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.
+    sound Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one.
 O1R1      "Op1 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
     how Sets how fast the envelope of operator 1 moves through stage 1, from 0 to 99.
     sound Fast rates make instant changes, and slow rates make the level glide over time.
@@ -233,9 +233,9 @@ O2Fine    "Op2 fine"     0 99   0    int 0                           | Ratio +0 
 O2Detune  "Op2 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 2 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O2Wave    "Op2 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
-    how Chooses the waveform of operator 2: sine, half sine, absolute sine or pulse sine.
-    sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
+O2Wave    "Op2 wave"     0 15   0    enum Sine Half_sine Abs_sine Pulse_sine Triangle Saw Square Pulse_25% Pulse_10% Soft_saw Soft_square Double_sine Organ Hollow Vocal Glass | Operator waveform (Sine: the classic wave)
+    how Chooses the waveform of operator 2: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.
+    sound Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one.
 O2R1      "Op2 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
     how Sets how fast the envelope of operator 2 moves through stage 1, from 0 to 99.
     sound Fast rates make instant changes, and slow rates make the level glide over time.
@@ -304,9 +304,9 @@ O3Fine    "Op3 fine"     0 99   0    int 0                           | Ratio +0 
 O3Detune  "Op3 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 3 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O3Wave    "Op3 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
-    how Chooses the waveform of operator 3: sine, half sine, absolute sine or pulse sine.
-    sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
+O3Wave    "Op3 wave"     0 15   0    enum Sine Half_sine Abs_sine Pulse_sine Triangle Saw Square Pulse_25% Pulse_10% Soft_saw Soft_square Double_sine Organ Hollow Vocal Glass | Operator waveform (Sine: the classic wave)
+    how Chooses the waveform of operator 3: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.
+    sound Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one.
 O3R1      "Op3 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
     how Sets how fast the envelope of operator 3 moves through stage 1, from 0 to 99.
     sound Fast rates make instant changes, and slow rates make the level glide over time.
@@ -375,9 +375,9 @@ O4Fine    "Op4 fine"     0 99   0    int 0                           | Ratio +0 
 O4Detune  "Op4 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 4 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O4Wave    "Op4 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
-    how Chooses the waveform of operator 4: sine, half sine, absolute sine or pulse sine.
-    sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
+O4Wave    "Op4 wave"     0 15   0    enum Sine Half_sine Abs_sine Pulse_sine Triangle Saw Square Pulse_25% Pulse_10% Soft_saw Soft_square Double_sine Organ Hollow Vocal Glass | Operator waveform (Sine: the classic wave)
+    how Chooses the waveform of operator 4: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.
+    sound Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one.
 O4R1      "Op4 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
     how Sets how fast the envelope of operator 4 moves through stage 1, from 0 to 99.
     sound Fast rates make instant changes, and slow rates make the level glide over time.
@@ -446,9 +446,9 @@ O5Fine    "Op5 fine"     0 99   0    int 0                           | Ratio +0 
 O5Detune  "Op5 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 5 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O5Wave    "Op5 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
-    how Chooses the waveform of operator 5: sine, half sine, absolute sine or pulse sine.
-    sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
+O5Wave    "Op5 wave"     0 15   0    enum Sine Half_sine Abs_sine Pulse_sine Triangle Saw Square Pulse_25% Pulse_10% Soft_saw Soft_square Double_sine Organ Hollow Vocal Glass | Operator waveform (Sine: the classic wave)
+    how Chooses the waveform of operator 5: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.
+    sound Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one.
 O5R1      "Op5 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
     how Sets how fast the envelope of operator 5 moves through stage 1, from 0 to 99.
     sound Fast rates make instant changes, and slow rates make the level glide over time.
@@ -517,9 +517,9 @@ O6Fine    "Op6 fine"     0 99   0    int 0                           | Ratio +0 
 O6Detune  "Op6 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 6 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O6Wave    "Op6 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
-    how Chooses the waveform of operator 6: sine, half sine, absolute sine or pulse sine.
-    sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
+O6Wave    "Op6 wave"     0 15   0    enum Sine Half_sine Abs_sine Pulse_sine Triangle Saw Square Pulse_25% Pulse_10% Soft_saw Soft_square Double_sine Organ Hollow Vocal Glass | Operator waveform (Sine: the classic wave)
+    how Chooses the waveform of operator 6: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.
+    sound Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one.
 O6R1      "Op6 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
     how Sets how fast the envelope of operator 6 moves through stage 1, from 0 to 99.
     sound Fast rates make instant changes, and slow rates make the level glide over time.

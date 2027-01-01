@@ -2550,6 +2550,65 @@ namespace ReBuzz.Studio.Tests
                 Remove(m);
             }
         }
+
+        [AvaloniaTest]
+        public void NeoFm6EnvelopesAreShapedByDraggingTheirPoints()
+        {
+            var master = Core.SongCore.MachinesList.First(m => m.DLL.Info.Type == MachineType.Master);
+            var m = Add("Neo FM6", "Env FM6", 0, 0);
+            try
+            {
+                Core.SongCore.ConnectMachines(m, master, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
+                foreach (var (name, value) in new[] { ("Op1 wave", 5), ("Op1 rate 1", 60), ("Op1 rate 2", 45), ("Op1 level 2", 80), ("Op1 rate 3", 35), ("Op1 level 3", 55), ("Op1 rate 4", 50) })
+                    Global(m, name).SetValue(0, value);
+                var window = OpenEditor(m);
+                var picture = Controls(window, "InteractiveGraph").Single(g => AutomationProperties.GetName(g) == "Operator 1 envelope");
+                object shape = picture.GetType().GetField("input", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(picture);
+                Point PointAt(int i)
+                {
+                    object p = shape!.GetType().GetMethod("Point")!.Invoke(shape, new object[] { i });
+                    double Read(string n) => (double)(p!.GetType().GetProperty(n)?.GetValue(p) ?? p.GetType().GetField(n)!.GetValue(p))!;
+                    return picture.TranslatePoint(new Point(Read("X"), Read("Y")), window)!.Value;
+                }
+                int V(string name) => Global(m, name).GetValue(0);
+                Studio.Screenshot(window, "neo-fm6-envelope");
+                Assert.That(Enumerable.Range(0, 3).All(i => PointAt(i + 1).X > PointAt(i).X + 8), Is.True, "the points stand apart, in order");
+
+                // Up and to the right: louder and slower; one undo step; the point stands where it was let go, the ones before it did not move.
+                int steps = Core.SongCore.ActionStack.Actions.Count(), level = V("Op1 level 2"), rate = V("Op1 rate 2");
+                Point first = PointAt(0), from = PointAt(1), to = from + new Point(30, -10);
+                MachineViewTests.Drag(window, from, to);
+                Assert.That(V("Op1 level 2"), Is.GreaterThan(level), "up: a higher level");
+                Assert.That(V("Op1 rate 2"), Is.LessThan(rate), "right: a longer stage");
+                Assert.That(Core.SongCore.ActionStack.Actions.Count(), Is.EqualTo(steps + 1), "one undo step");
+                Assert.That(PointAt(1).X, Is.EqualTo(to.X).Within(8));
+                Assert.That(PointAt(1).Y, Is.EqualTo(to.Y).Within(2));
+                Assert.That(PointAt(0), Is.EqualTo(first));
+                Core.SongCore.Undo();
+                Assert.That((V("Op1 level 2"), V("Op1 rate 2")), Is.EqualTo((level, rate)), "undone");
+
+                // The release: only its own two parameters move.
+                var others = new[] { "Op1 rate 1", "Op1 rate 2", "Op1 rate 3", "Op1 level 1", "Op1 level 2", "Op1 level 3" };
+                var before = others.Select(V).ToArray();
+                rate = V("Op1 rate 4");
+                from = PointAt(3);
+                MachineViewTests.Drag(window, from, from - new Point(25, 0));
+                Assert.That(V("Op1 rate 4"), Is.GreaterThan(rate), "left: a shorter release");
+                Assert.That(others.Select(V), Is.EqualTo(before));
+
+                // The knob reads the time, and a double-click puts a point back.
+                var knob = Controls(window, "ParamKnob").First(k => AutomationProperties.GetName(k) == "Rate 2" && k.IsEffectivelyVisible && k.TranslatePoint(default, window)!.Value.Y > picture.TranslatePoint(default, window)!.Value.Y);
+                string text = (string)knob.GetType().GetProperty("ValueText")!.GetValue(knob);
+                Assert.That(text, Does.EndWith("ms").Or.EndWith("s"));
+                from = PointAt(2);
+                MachineViewTests.DoubleClick(window, from);
+                Assert.That((V("Op1 rate 3"), V("Op1 level 3")), Is.EqualTo((99, 99)), "a double-click: the defaults");
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
         // ------------------------------------------------------------------ Neo Follow (FOL1, #199)
 
         /// <summary>Runs the machine's Work as the host calls it: one block of <paramref name="input"/> (and <paramref name="key"/>) in, the output out.</summary>
