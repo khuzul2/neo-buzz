@@ -303,12 +303,14 @@ namespace ReBuzz.Studio.Tests
                 var filter = Core.SongCore.MachinesList.First(m => m.Name == "Filter");
                 var mod = ModulationBoard.Of(lfo)!;
                 ReBuzz.Agent.ModulationEdits.Add(Core, mod, filter, filter.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == "Resonance"), 0, -35);
-                var w = ReBuzz.Studio.Views.Modulation.ModulationMatrixWindow.Open(mod);
+                var (w, _) = MachineViewTests.OpenEmpty();
+                w.OpenMapList(midi: false, modulation: true, expandAddByName: true, preselect: mod);
                 Settle();
-                w.Choose("LFO", "Filter", "Cutoff");
+                w.MapList?.Choose("LFO", "Filter", "Cutoff");
                 Settle();
-                Shot(w, "494-modulation-matrix", "The modulation matrix (P5b): every modulation in the song as a row (source, machine, parameter, depth, polarity, Remove) and, above, + Add with a source, a machine and a parameter chosen from lists.", "View ▸ Modulation Matrix.");
-                w.Close();
+                Shot(w, "494-modulation-matrix", "View ▸ Modulation Matrix (#374): opens Map mode with Everything Mapped filtered to Modulation and Add by Name expanded.", "View ▸ Modulation Matrix.");
+                w.MapLayer?.Mode.Exit();
+                MachineViewTests.Close(w);
                 foreach (var m in new[] { lfo, filter }) Core.UiHost.ReleaseMachine(m);
                 Core.SongCore.DeleteMachines(new[] { lfo, filter });
             });

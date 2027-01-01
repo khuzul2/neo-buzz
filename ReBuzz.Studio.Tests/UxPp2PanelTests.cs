@@ -326,8 +326,13 @@ namespace ReBuzz.Studio.Tests
                 Settle(window);
                 void Check(string where)
                 {
-                    var headers = view.LastMenu!.Items.OfType<MenuItem>().Select(i => (string)i.Header!).ToList();
+                    var panel = view.LastMovesPanel;
+                    Assert.That(panel, Is.Not.Null, where + ": right-click opens MovesPanel");
+                    panel!.MoreButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    Settle(window);
+                    var headers = panel.LastMoreMenu!.Items.OfType<MenuItem>().Select(i => (string)i.Header!).ToList();
                     Assert.That(headers, Does.Contain("_Automate").And.Contain("_Modulate").And.Contain("_Lock").And.Contain("_Hide").And.Not.Contain("_Keyboard Sends MIDI Notes"), where);
+                    panel.Hide();
                 }
                 Check("knobs");
                 view.SetMode(Mode.List, remember: false);

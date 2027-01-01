@@ -443,12 +443,14 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(badgeRect.Y, Is.LessThanOrEqualTo(spot.Bounds.Y + 3), "badge anchored to top edge");
                 Assert.That(badgeRect.Right, Is.GreaterThanOrEqualTo(spot.Bounds.Right - 4), "badge anchored to right edge");
 
-                // MapPopover embeds TrackPage (8 knob slots + Teach knobs).
-                var pop = new MapPopover(layer.Mode, target, toggle);
-                pop.TrackPage.Refresh();
-                Assert.That(pop.TrackPage, Is.Not.Null);
-                Assert.That(pop.TrackPage.Slots.Count, Is.EqualTo(8));
-                Assert.That(pop.TrackPage.TeachButton, Is.Not.Null);
+                // MovesPanel shows the mapped controller link, and MidiPageSection keeps its 8 knob slots + Teach knobs (#374).
+                var panel = new MovesPanel(layer.Mode, target, toggle);
+                Assert.That(panel.ControllerRows, Has.Count.EqualTo(1));
+                var trackPage = new Views.Inspector.MidiPageSection(Core);
+                trackPage.Refresh();
+                Assert.That(trackPage.Slots.Count, Is.EqualTo(8));
+                Assert.That(trackPage.TeachButton, Is.Not.Null);
+                trackPage.Detach();
             }
             finally
             {

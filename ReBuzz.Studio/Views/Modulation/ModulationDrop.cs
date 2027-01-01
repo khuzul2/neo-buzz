@@ -20,11 +20,15 @@ namespace ReBuzz.Studio.Views.Modulation
 
     internal static class ModulationDrop
     {
-        /// <summary>Hooks the drop and the matrix's keyboard route to the studio (once per process; the windows are the app's).</summary>
+        /// <summary>Hooks the drop and the matrix's keyboard route to the studio (once per process; the windows are the app's) (#374).</summary>
         public static void Install()
         {
             ModulationBoard.DropHook = DropAt;
-            ModulationBoard.MatrixHook = source => ModulationMatrixWindow.Open(source);
+            ModulationBoard.MatrixHook = source =>
+            {
+                var main = MainWindow.OpenWindows.FirstOrDefault(w => w.IsActive) ?? MainWindow.OpenWindows.LastOrDefault();
+                main?.OpenMapList(midi: false, modulation: true, expandAddByName: true, preselect: source);
+            };
         }
 
         /// <summary>The control that takes a modulation at a screen point (pixels), over every window of the app, the active one first.</summary>

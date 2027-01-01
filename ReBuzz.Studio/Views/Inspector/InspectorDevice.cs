@@ -161,7 +161,7 @@ namespace ReBuzz.Studio.Views.Inspector
             DeviceCell Make(DeviceParam p)
             {
                 DeviceCell cell = null;
-                cell = new DeviceCell(machine, p, core, accent, c => DeviceMenus.ForParam(machine, p, c.BeginType, Rebuild).Open(c), null);
+                cell = new DeviceCell(machine, p, core, accent, c => DeviceMenus.OpenMoves(machine, p, c.BeginType, Rebuild, c), null);
                 // Four equal columns, every knob at the top of its cell, two label lines reserved.
                 if (cell.Width <= DeviceCell.CellWidth) cell.Width = double.NaN;
                 cell.HorizontalAlignment = HorizontalAlignment.Stretch;

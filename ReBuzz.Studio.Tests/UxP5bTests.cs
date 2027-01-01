@@ -308,41 +308,42 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void TheMatrixAddsEditsAndRemovesThroughTheSameModelAndUndo()
         {
+            var (window, _) = MachineViewTests.OpenEmpty();
             var lfo = Add("Neo LFO", "P5b LFO");
             var filter = Add("Neo Filter", "P5b Filter");
-            ModulationMatrixWindow? matrix = null;
             try
             {
                 var mod = ModulationBoard.Of(lfo)!;
-                matrix = ModulationMatrixWindow.Open(mod);
+                window.OpenMapList(midi: false, modulation: true, expandAddByName: true, preselect: mod);
+                var list = window.MapList!;
                 Settle();
-                Assert.That(matrix.Rows, Is.Empty);
-                matrix.Choose("P5b LFO", "P5b Filter", "Cutoff");
+                Assert.That(list.Rows, Is.Empty);
+                list.Choose("P5b LFO", "P5b Filter", "Cutoff");
                 int before = Steps;
-                Assert.That(matrix.AddNow(), Is.Null);
+                Assert.That(list.AddNow(), Is.Null);
                 Settle();
                 Assert.That(Steps - before, Is.EqualTo(1), "+ Add is one undo step");
-                Assert.That(matrix.Rows, Has.Count.EqualTo(1));
+                Assert.That(list.Rows, Has.Count.EqualTo(1));
                 Assert.That(mod.Targets[0].Param, Is.EqualTo("Cutoff"));
 
                 before = Steps;
-                matrix.Rows[0].Depth.Value = -30;
+                list.Rows[0].LowOrDepth!.Value = -30;
                 Settle();
                 Assert.That(mod.Targets[0].Depth, Is.EqualTo(-30), "the depth edit reaches the model");
                 Assert.That(Steps - before, Is.EqualTo(1), "one undo step");
                 Core.SongCore.ActionStack.Undo();
                 Settle();
                 Assert.That(mod.Targets[0].Depth, Is.EqualTo(50), "undo puts the depth back");
-                matrix.Refill();
-                Assert.That((double)matrix.Rows[0].Depth.Value!, Is.EqualTo(50));
+                list.Refresh();
+                Assert.That((double)list.Rows[0].LowOrDepth!.Value!, Is.EqualTo(50));
 
                 bool bipolar = mod.Targets[0].Bipolar;
-                matrix.Rows[0].Polarity.IsChecked = !bipolar;
+                list.Rows[0].Polarity!.IsChecked = !bipolar;
                 Settle();
                 Assert.That(mod.Targets[0].Bipolar, Is.EqualTo(!bipolar), "polarity");
 
                 before = Steps;
-                matrix.Rows[0].Remove.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                list.Rows[0].RemoveButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Settle();
                 Assert.That(mod.Targets, Is.Empty, "remove");
                 Assert.That(Steps - before, Is.EqualTo(1));
@@ -351,7 +352,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(mod.Targets, Has.Count.EqualTo(1), "undo puts it back");
                 Assert.That(mod.Targets[0].Param, Is.EqualTo("Cutoff"));
             }
-            finally { matrix?.Close(); Remove(lfo, filter); }
+            finally { window.MapLayer?.Mode.Exit(); MachineViewTests.Close(window); Remove(lfo, filter); }
         }
 
         [AvaloniaTest]
@@ -531,25 +532,26 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void EveryControlOfBothWindowsHasANameAndTakesTheKeyboard()
         {
+            var (window, _) = MachineViewTests.OpenEmpty();
             var lfo = Add("Neo LFO", "P5b LFO");
             var samples = SamplesWindow.Open();
-            var matrix = ModulationMatrixWindow.Open();
             try
             {
+                window.OpenMapList(midi: true, modulation: true, expandAddByName: true);
                 Settle();
-                foreach (var w in new Window[] { samples, matrix })
+                foreach (var (title, root) in new (string, Control)[] { (samples.Title!, samples), ("Everything Mapped", window.MapList!) })
                 {
                     var problems = new List<string>();
-                    foreach (var c in All<Control>(w).Where(c => c.IsEffectivelyVisible && !c.GetVisualAncestors().Any(a => a is StudioNumberField || a is ComboBox || a is ListBoxItem) && c is not RepeatButton && (c is Button || c is ToggleButton || c is CheckBox || c is ComboBox || c is StudioNumberField || c is TextBox || c is ListBox)))
+                    foreach (var c in All<Control>(root).Where(c => c.IsEffectivelyVisible && !c.GetVisualAncestors().Any(a => a is StudioNumberField || a is ComboBox || a is ListBoxItem) && c is not RepeatButton && (c is Button || c is ToggleButton || c is CheckBox || c is ComboBox || c is StudioNumberField || c is TextBox || c is ListBox)))
                     {
                         string name = AutomationProperties.GetName(c);
                         if (string.IsNullOrWhiteSpace(name) && !(c is Button b && b.Content is string s && s.Length > 0)) problems.Add(c.GetType().Name + " has no name");
                         if (c.IsEnabled && !c.Focusable && c is not ListBox) problems.Add(c.GetType().Name + " " + name + " cannot take the keyboard");
                     }
-                    Assert.That(problems, Is.Empty, w.Title + ": " + string.Join("; ", problems));
+                    Assert.That(problems, Is.Empty, title + ": " + string.Join("; ", problems));
                 }
             }
-            finally { samples.Close(); matrix.Close(); Remove(lfo); }
+            finally { samples.Close(); window.MapLayer?.Mode.Exit(); MachineViewTests.Close(window); Remove(lfo); }
         }
     }
 }

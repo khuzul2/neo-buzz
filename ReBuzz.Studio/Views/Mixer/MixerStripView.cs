@@ -657,6 +657,12 @@ namespace ReBuzz.Studio.Views.Mixer
             var openItem = new MenuItem { Header = "Open Device Window", Tag = "Open Device Window" };
             openItem.Click += (s, e) => Core.UiHost?.OpenGui(machine, null);
             menu.Items.Add(openItem);
+            if (fader != null && Spec.Kind != StripKind.Output)
+            {
+                var movesItem = new MenuItem { Header = "What Moves This…", Tag = "What Moves This…" };
+                movesItem.Click += (s, e) => (TopLevel.GetTopLevel(this) as Shell.MainWindow)?.MapLayer?.Open(fader);
+                menu.Items.Add(movesItem);
+            }
             menu.Items.Add(new Separator());
             menu.Items.Add(new MenuItem { Header = "Track Color", IsEnabled = false });
             int count = SessionPalette.ColorChoices.Length;
