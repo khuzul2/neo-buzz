@@ -70,6 +70,9 @@ namespace NeoBuzz.Mallet
         [ParameterDecl(Name = "Amount", Description = "Resonator only: effect strength, 100% = the settings as they stand, 0 = the input unchanged (bit for bit), 200% = exaggerated (a longer decay)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
+        [ParameterDecl(Name = "Built-in noise", Description = "Resonator only: while no audio comes in, each held note is driven by a soft noise of its own; audio coming in takes over at once", MinValue = 0, MaxValue = 1, DefValue = 1)]
+        public int SelfNoise { get => Values[P.SelfNoise]; set => Values.Set(P.SelfNoise, value); }
+
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);
 

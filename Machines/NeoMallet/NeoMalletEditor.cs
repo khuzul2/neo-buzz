@@ -1,7 +1,7 @@
 #nullable disable
 // Neo Mallet's editor (docs/specs/neo-mallet.md): the model picker with a drawing of the model's modes (one line per mode on a log axis of
 // frequency ratio, its height the mode's gain at the strike position), then the Exciter (Hardness, Position, Velocity, Noise), Decay and
-// Damping, Tremolo, the Resonator source (AI1b: Source, and Mix and Amount, dimmed while the source is the mallet; the contact knobs are dimmed while it is the resonator) and Output. One source for WPF and
+// Damping, Tremolo, the Resonator source (AI1b: Source, and Mix, Amount and Built-in noise, dimmed while the source is the mallet; the contact knobs are dimmed while it is the resonator) and Output. One source for WPF and
 // Avalonia (the Neo editor kit).
 
 using System;
@@ -65,7 +65,9 @@ namespace NeoBuzz.Mallet
             var resonator = S("Resonator", Layout.Column(
                 new ParamDropdown(ctx, P.Source, width: 110),
                 Layout.Gap(1, 4),
-                resonatorKnobs));
+                resonatorKnobs,
+                Layout.Gap(1, 4),
+                new ParamChoice(ctx, P.SelfNoise, cellWidth: 34)));
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 100);
             var output = S("Output", Layout.Row(
                 Layout.Column(new ParamKnob(ctx, P.Volume, diameter: 50), new ParamKnob(ctx, P.Spread, diameter: D)),

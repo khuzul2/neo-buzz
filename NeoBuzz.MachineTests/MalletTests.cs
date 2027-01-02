@@ -681,9 +681,9 @@ namespace NeoBuzz.MachineTests
             Assert.That(File.ReadAllText(RepoFile("Machines", "NeoMallet", "NeoMallet.cs")), Does.Contain("IList<Sample[]> input"), "Work takes the input");
             Assert.That(Params.Table.Any(t => t.Id == "InDrive"), Is.False, "no Input drive");
             Assert.That(Params.Table.Take(18).Select(t => t.Id), Is.EqualTo(MalletMigrations.Version1), "the first 18 are version 1's, in order");
-            Assert.That(Params.Table.Skip(18).Select(t => t.Id), Is.EqualTo(new[] { "Source", "Mix", "Amount" }), "Source, Mix and Amount are appended");
-            Assert.That(Params.Table.Length, Is.EqualTo(21));
-            Assert.That(MalletMigrations.Chain.Current, Is.EqualTo(2), "state version 2");
+            Assert.That(Params.Table.Skip(18).Select(t => t.Id), Is.EqualTo(new[] { "Source", "Mix", "Amount", "SelfNoise" }), "Source, Mix, Amount and Built-in noise are appended");
+            Assert.That(Params.Table.Length, Is.EqualTo(22));
+            Assert.That(MalletMigrations.Chain.Current, Is.EqualTo(3), "state version 3");
             Assert.That(MalletMigrations.Chain.Validate(), Is.Empty);
         }
 

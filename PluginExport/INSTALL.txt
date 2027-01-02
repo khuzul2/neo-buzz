@@ -45,6 +45,7 @@ Neo Chop, Shift, Prism, Harmony, Tune, Vocoder (effects that also take notes)
 Neo Comp, EQ, Gate, Multiband, Vocoder (sidechain); Neo Mallet and Neo Grain (audio into the instrument)
   Unfold the plug-in's device in Live with the triangle in its title bar. At the left turn on Sidechain and choose the source track under Audio From.
   The sidechain effects then show that audio is arriving, in a row under their controls, with a button to use it.
+  Neo Mallet: set Source to Resonator and hold notes; the source track's sound rings at their pitches. With nothing coming in, its built-in noise plays them.
 
 Neo Split
   The track carries Out 1. For Out 2 to 4 make audio tracks with Audio From set to the Split track and the output chosen in the box below, Monitor In.
