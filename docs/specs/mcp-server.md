@@ -59,13 +59,13 @@ NeoBuzz Live process (ReBuzz.dll; rebuzz-headless and the studio host the same e
 The server announces itself as `neobuzz-live`, titled "NeoBuzz Live" (`GuideLibrary.AppServer`, from `ReBuzz.Product`), so Claude Code lists its tools as `mcp__neobuzz-live__<tool>`; the tools' own names don't carry the app's name.
 
 - **Studio (window open).** `Settings → Agent → Allow agents` starts Streamable HTTP on `127.0.0.1`.
-  - The port and a bearer token are shown with a ready-to-paste `claude mcp add --transport http neobuzz-live …` line (`ClaudeCode.HttpCommand`).
+  - The port and a bearer token are shown with two ready-to-paste lines (`ClaudeCode.HttpLines`): `claude mcp remove --scope user neobuzz-live`, then `claude mcp add --scope user --transport http neobuzz-live …`. User scope registers it for every folder; the first line makes them work again after a new token, as `add` refuses a name it has. Two buttons do it without a terminal (§3.6).
   - A start-up run (`--agent-port <port>`) takes its token from `--agent-token`, else from the `NEOBUZZ_AGENT_TOKEN` environment variable, else from the saved one. The variable keeps the token out of the process list.
   - The `Origin` header is validated and only localhost is served.
   - The user sees every change as it happens; an "Agent" badge shows when a call is running.
   - Every agent edit is one undo step labelled `Agent: <what>`.
   - The Avalonia studio (macOS; studio-mvp.md S8) serves the same: Preferences ▸ Agent (Command+Shift+A) with the port, the token and the `claude mcp add` line; "studio" mode, so the live tools play through its audio device.
-- **Headless.** `NeoBuzzLive.exe --agent [song.bmxml]` serves MCP on stdio (`claude mcp add neobuzz-live -- "<path>\NeoBuzzLive.exe" --agent`; on macOS and Linux `rebuzz-headless --agent`).
+- **Headless.** `rebuzz-headless --agent [song.nbl]` serves MCP on stdio (`claude mcp add neobuzz-live -- rebuzz-headless --agent`). The app itself (`NeoBuzzLive.exe`) has no `--agent` mode, and the packages don't include rebuzz-headless.
   - No window and no audio device; playback tools render instead.
   - For autonomous sessions and for CI evaluations (§10).
   - Song files written are ordinary songs the user can open later.
@@ -196,6 +196,20 @@ Neo machines resolve through their exact mappings. A wrong unit or choice is an 
 - **Subscriptions are not built.** §5.8's subscribable meters resource was dropped for now: clients surface tools, not resource updates, to the model, and Streamable HTTP would need a GET stream for server-sent updates. A windowed `meters_read` covers "react to live levels".
 - **`machine_readings`** reads a managed machine's `public IReadOnlyDictionary<string, double> Readings`, a snapshot it swaps in from the audio thread. Neo Analyzer is the first machine to have one; Neo Multiband the second (each band's gain change now and over the last 3 s, its level, the latency: machines.md, Neo Multiband); Neo Scope the third (peak, RMS and correlation over 3 s, and whether its trigger locks: machines.md, Neo Scope). In headless mode the values are what the last render played through it.
 - **Tests** pump the audio as the device would, and freeze the session's timestamp for exact take stamps: `AgentA7Tests` in the package run, `LiveMeterTests` on Linux.
+
+### 3.6 Connecting with one click
+
+Preferences ▸ Agent has a button for each kind of agent. Both allow agents first, as the Allow agents box does.
+
+**Connect Desktop App** (`ReBuzz.Agent/Connect/DesktopExtension.cs`, `bridge.js`) writes `agent-extension/neobuzz-live.mcpb` into the settings folder and opens it; the desktop app asks to confirm. With no app for `.mcpb` files, the file is shown in the file manager with what to do.
+- The extension is a stdio bridge in plain Node, which desktop apps that take `.mcpb` files include. It passes each message on to the running app over HTTP, progress included.
+- It reads `agent.port` and `agent.token` from `settings.json` for each request. The file holds the path of the settings, never the token, so a new token or port needs no new install. The app writes `agent.port` when it starts to listen; a start-up option (`--agent-port`) saves nothing, so the extension doesn't follow one.
+- A 404 (the app was restarted) or a 401 (a new token) means the message wasn't carried out: it goes once more in a new session. Nothing else is sent twice.
+- While the app is closed, the lists come from the copies written with the extension and a call answers that NeoBuzz Live should be opened. Once it is, the next call connects, and the client is told that the tool list may have changed.
+
+**Connect Terminal Agents** (`TerminalAgents.cs`) looks for the supported command-line agents on the PATH, in their installers' folders and, on a Mac, through the login shell (an app opened from Finder has no terminal PATH). It runs each one's own `mcp add` for every folder and shows the result. The token is in that command's arguments while it runs, as with the pasted line. These agents keep the token, so they are connected again after a new one.
+
+Tests: `ConnectTests` (the extension's contents; the bridge, run by Node against the real HTTP server, through a new token, a new port, the app closed and open again; the commands), `AgentServerTests.AgentsConnectWithOneClick` (the page).
 
 ## 4. Tool design rules
 

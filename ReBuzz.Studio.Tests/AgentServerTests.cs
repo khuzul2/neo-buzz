@@ -91,7 +91,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(agent.Url, Is.EqualTo(url));
                 string token = agent.Token;
                 Assert.That(token.Length, Is.GreaterThanOrEqualTo(24));
-                Assert.That(page.CommandBox.Text, Is.EqualTo($"claude mcp add --transport http neobuzz-live {url} --header \"Authorization: Bearer {token}\""), "the server's name is the app's");
+                Assert.That(page.CommandBox.Text, Is.EqualTo($"claude mcp remove --scope user neobuzz-live\nclaude mcp add --scope user --transport http neobuzz-live {url} --header \"Authorization: Bearer {token}\""), "the server's name is the app's");
                 Assert.That(page.StateText, Is.EqualTo($"Listening on {url}"));
                 Assert.That(new AgentSettings().AllowAgents, Is.True, "saved");
                 Studio.Screenshot(prefs, "prefs-agent");
@@ -175,6 +175,80 @@ namespace ReBuzz.Studio.Tests
                 window.Close();
                 Settle();
                 Dialogs.Responder = null;
+            }
+        }
+
+        /// <summary>Waits for a page's work, running the UI thread's meanwhile.</summary>
+        static void Until(Func<bool> done, string what)
+        {
+            var until = DateTime.UtcNow.AddSeconds(30);
+            while (!done())
+            {
+                if (DateTime.UtcNow > until) Assert.Fail("not in time: " + what);
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(5);
+            }
+        }
+
+        [AvaloniaTest]
+        public void AgentsConnectWithOneClick()
+        {
+            var agent = Host.Agent;
+            var open = AgentPage.OpenExtension;
+            var show = AgentPage.ShowFile;
+            string opened = null, shown = null;
+            bool handled = true;
+            AgentPage.OpenExtension = f => { opened = f; return Task.FromResult(handled); };
+            AgentPage.ShowFile = f => shown = f;
+            AgentServer.FindAgent = _ => null;
+            int port = FreePort();
+            static void Click(Button b) => b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            try
+            {
+                agent.Set(false, port.ToString());
+                var prefs = PreferencesWindow.Open(Host, PreferencesWindow.AgentPageName);
+                var page = prefs.Page<AgentPage>();
+                Settle(prefs);
+
+                // The desktop app: agents are allowed, and its extension is written and opened.
+                Click(page.DesktopButton);
+                Until(() => opened != null && page.DesktopButton.IsEnabled, "the extension");
+                Assert.That(page.AllowBox.IsChecked, Is.True);
+                Assert.That(agent.Listening, Is.True);
+                Assert.That(new AgentSettings().AllowAgents, Is.True, "saved");
+                Assert.That(page.DesktopResult, Is.EqualTo("Opened. Confirm the install in your AI desktop app."));
+                Assert.That(shown, Is.Null);
+                using (var zip = System.IO.Compression.ZipFile.OpenRead(opened))
+                {
+                    Assert.That(zip.GetEntry("bridge.js"), Is.Not.Null);
+                    using var config = new System.IO.StreamReader(zip.GetEntry("config.json")!.Open());
+                    string settings = JsonNode.Parse(config.ReadToEnd())!["settings"]!.GetValue<string>();
+                    var saved = JsonNode.Parse(System.IO.File.ReadAllText(settings))!["agent"]!;
+                    Assert.That((saved["port"]!.GetValue<string>(), saved["token"]!.GetValue<string>()), Is.EqualTo((port.ToString(), agent.Token)), "where the extension finds them");
+                }
+
+                // No app opens it: the file is shown, with what to do.
+                handled = false;
+                Click(page.DesktopButton);
+                Until(() => shown != null && page.DesktopButton.IsEnabled, "the file shown");
+                Assert.That(shown, Is.EqualTo(opened));
+                Assert.That(page.DesktopResult, Does.Contain("Drag neobuzz-live.mcpb onto"));
+
+                // The terminal's agents: none here, then the page says so.
+                Click(page.TerminalButton);
+                Until(() => page.TerminalButton.IsEnabled, "the terminal agents");
+                Assert.That(page.TerminalResult, Does.StartWith("No AI agent was found"));
+                Settle(prefs);
+                Studio.Screenshot(prefs, "prefs-agent-connect");
+            }
+            finally
+            {
+                AgentPage.OpenExtension = open;
+                AgentPage.ShowFile = show;
+                AgentServer.FindAgent = null;
+                agent.Set(false, AgentServer.DefaultPort.ToString());
+                PreferencesWindow.Current?.Close();
+                Settle();
             }
         }
     }

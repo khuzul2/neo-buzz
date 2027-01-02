@@ -46,7 +46,9 @@ namespace ReBuzz.AgentTests
         {
             // Settings → Agent (ReBuzz.exe, Ctrl+Shift+A) and Preferences ▸ Agent (the studio) show this line.
             Assert.That(ClaudeCode.HttpCommand("http://127.0.0.1:7481/mcp", "s3cret"),
-                Is.EqualTo("claude mcp add --transport http neobuzz-live http://127.0.0.1:7481/mcp --header \"Authorization: Bearer s3cret\""));
+                Is.EqualTo("claude mcp add --scope user --transport http neobuzz-live http://127.0.0.1:7481/mcp --header \"Authorization: Bearer s3cret\""));
+            Assert.That(ClaudeCode.HttpLines("http://127.0.0.1:7481/mcp", "s3cret"),
+                Is.EqualTo("claude mcp remove --scope user neobuzz-live\n" + ClaudeCode.HttpCommand("http://127.0.0.1:7481/mcp", "s3cret")), "pasted again after a new token: the old entry goes first");
             // ReBuzz.exe's window shows the headless one with its own path; rebuzz-headless's help with its name.
             Assert.That(ClaudeCode.StdioCommand(@"C:\Users\me\NeoBuzz-Live-0.9-x64\NeoBuzzLive.exe"),
                 Is.EqualTo("claude mcp add neobuzz-live -- \"C:\\Users\\me\\NeoBuzz-Live-0.9-x64\\NeoBuzzLive.exe\" --agent"));
