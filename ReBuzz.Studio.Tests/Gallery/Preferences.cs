@@ -148,7 +148,7 @@ namespace ReBuzz.Studio.Tests
                 var agent = prefs.Page<AgentPage>();
                 agent.AllowBox.IsChecked = true;
                 Wait(300);
-                Shot(prefs, "320-prefs-agent-on", "Preferences ▸ Agent with agents allowed: the listening state and the `claude mcp add` line with its token, Copy and New token.",
+                Shot(prefs, "320-prefs-agent-on", "Preferences ▸ Agent with agents allowed: the listening state, Connect Desktop App and Connect Terminal Agents, and the same as lines to paste with the token, Copy and New token.",
                     "Window ▸ Agent connection… (⇧⌘A), then Allow agents.", notes: "The token is this test run's throwaway one.");
                 agent.AllowBox.IsChecked = false;
                 Settle();

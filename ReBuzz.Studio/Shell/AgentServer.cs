@@ -1,16 +1,20 @@
 // Fork (docs/specs/studio-mvp.md S8): the MCP server in studio mode, as ReBuzz.exe's StudioAgent
 // (ReBuzz/Agent/StudioAgent.cs, docs/specs/mcp-server.md §3.1): Preferences ▸ Agent ▸ Allow agents
-// serves Streamable HTTP on 127.0.0.1 with a bearer token; the page shows the `claude mcp add`
-// line (Command/Ctrl+Shift+A opens it); the status line shows the agent's current call. The tools
+// serves Streamable HTTP on 127.0.0.1 with a bearer token; the page connects agents to it
+// (Command/Ctrl+Shift+A opens it); the status line shows the agent's current call. The tools
 // run on the UI thread (the engine's dispatcher) in "studio" mode, so the live tools play through
 // the studio's audio device, and the views follow the engine's events as they do for the user.
 // S9: a start-up option allows agents for one run without touching the saved settings (CI, scripts).
 
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Net.Sockets;
+using System.Threading.Tasks;
 using BuzzGUI.Common.Settings;
 using ReBuzz.Agent;
+using ReBuzz.Agent.Connect;
 using ReBuzz.Agent.Mcp;
 using ReBuzz.Core.Settings;
 
@@ -34,7 +38,7 @@ namespace ReBuzz.Studio.Shell
         public const int DefaultPort = 7481;
 
         readonly StudioHost studio;
-        readonly ISettingsStore store;
+        readonly JsonSettingsStore store;
         HttpTransport transport;
         string listening = "";
         string current;
@@ -114,8 +118,29 @@ namespace ReBuzz.Studio.Shell
             }
         }
 
-        /// <summary>The line to paste into a terminal.</summary>
-        public string ConnectCommand => ClaudeCode.HttpCommand(Url, Token);
+        /// <summary>The lines to paste into a terminal.</summary>
+        public string ConnectCommand => ClaudeCode.HttpLines(Url, Token);
+
+        /// <summary>
+        /// Writes the desktop extension (docs/specs/mcp-server.md §3.6) into the settings folder and returns its path. It
+        /// finds the port and the token in settings.json whenever it is used, so it stays good when they change.
+        /// </summary>
+        public async Task<string> WriteDesktopExtension()
+        {
+            string file = Path.Combine(studio.SettingsFolder, "agent-extension", DesktopExtension.FileName);
+            await DesktopExtension.WriteAsync(file, Host.Server, store.FilePath);
+            return file;
+        }
+
+        /// <summary>Registers this server with the command-line agents installed here (their own `mcp add`).</summary>
+        public Task<IReadOnlyList<TerminalAgentResult>> ConnectTerminalAgents()
+        {
+            string url = Url, token = Token;
+            return Task.Run(() => TerminalAgents.ConnectAsync(url, token, FindAgent));
+        }
+
+        /// <summary>Tests: where a command-line agent is, instead of the search.</summary>
+        internal static Func<string, string> FindAgent { get; set; }
 
         public string LogFolder => Path.GetDirectoryName(Host.Log.FilePath);
 
@@ -131,6 +156,9 @@ namespace ReBuzz.Studio.Shell
                 {
                     transport = Host.StartHttp(PortNumber, Token);
                     listening = $"Agent: listening on 127.0.0.1:{transport.Port}";
+                    // The desktop extension finds the port beside the token. A start-up option is for one run and saves nothing.
+                    string port = transport.Port.ToString(CultureInfo.InvariantCulture);
+                    if (option == null && store.Get("agent", "port") != port) store.Set("agent", "port", port);
                 }
                 catch (SocketException e)
                 {

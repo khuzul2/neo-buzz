@@ -103,7 +103,7 @@ S1 to S6 are independent once S0 is in: they run in parallel, each in its own br
 7. **Play.** Loop on (the transport bar), Space: you hear it, looping. Space again stops. (F5 and F8 do too, fn+F5 and fn+F8 on a Mac keyboard.) Click in the Song Notes editor and press Space: a space is typed and the song plays on.
 8. **Save, reopen.** ⇧⌘S (save as `.bmxml`), ⌘N, ⌘O it again, Space: the same.
 9. **An old song of yours.** ⌘O a `.bmx` made on Windows: native machines show "missing", Neo and Pedal machines play. ⇧⌘S a copy, reopen it: the same machines, patterns and arrangement.
-10. **An agent.** ⇧⌘A: tick Allow agents, Copy the line. Paste it in a terminal (`claude mcp add --transport http neobuzz-live …`). In Claude Code: "What's in my NeoBuzz Live song?" The status line shows `Agent: studio_status…`, and the answer names your machines.
+10. **An agent.** ⇧⌘A: Connect Desktop App or Connect Terminal Agents (mcp-server.md §3.6). In Claude Code: "What's in my NeoBuzz Live song?" The status line shows `Agent: studio_status…`, and the answer names your machines.
 11. **Look and feel.** Fonts and Retina sharpness, trackpad scroll and pinch in the machine view, the menu bar (what it shows with a machine window in front), ⌘ shortcuts.
 12. **Song Notes.** F10 (fn+F10 on a Mac keyboard): type a few lines, select a word and ⌘B, the • button on two lines, ⌘K for a link. ⌘Z undoes them one by one. ⌘S, reopen: the notes are there.
 
@@ -373,7 +373,7 @@ S1 to S6 are independent once S0 is in: they run in parallel, each in its own br
 
 **S8, the MCP server in studio mode** (`Shell/AgentServer.cs`, `Preferences/AgentPage.cs`).
 - As ReBuzz.exe's `StudioAgent`: `AgentHost` in "studio" mode on the studio's dispatcher, so the A7 live tools (transport, session launch and record, `midi_play`, meters) play through the studio's audio device. It starts with the engine and listens on 127.0.0.1 (Streamable HTTP, bearer token) when allowed.
-- **Preferences ▸ Agent** (Shift+Command+A, Window ▸ Agent connection…): allow agents, the port (7481), the state (listening, or the port in use), the `claude mcp add --transport http neobuzz-live … --header "Authorization: Bearer …"` line with Copy and New token, and the log folder. The settings are WPF's `AgentSettings` (`BuzzGUI\AgentSettings`); the token is in the settings folder's `settings.json`, the logs in its `agent-logs`.
+- **Preferences ▸ Agent** (Shift+Command+A, Window ▸ Agent connection…): allow agents, the port (7481), the state (listening, or the port in use), Connect Desktop App and Connect Terminal Agents (mcp-server.md §3.6), the same as lines to paste with Copy and New token, and the log folder. The settings are WPF's `AgentSettings` (`BuzzGUI\AgentSettings`); the token is in the settings folder's `settings.json`, the logs in its `agent-logs`.
 - The status line shows where it listens, or the call running ("Agent: machine_add…").
 - The engine's messages during an agent call become the call's error, not a dialog (`StudioMessages`, as WPF's `UserMessagesViaMessageBox`).
 - **The views follow the agent's edits** through the engine's events, as they follow the user's: the machine view (song and machine events), the Session View (`SessionLayout.Changed` and its 50 ms poll), the transport, title and status (the window's 100 ms timer), the Neo editors (their parameters, as undo shows).

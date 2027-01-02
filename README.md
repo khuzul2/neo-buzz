@@ -11,13 +11,19 @@ Songs are `.nbl`. Songs in the old Buzz and ReBuzz formats (`.bmx`, `.bmw`, `.bm
 
 ## AI agents
 
-NeoBuzz Live is an MCP server ([docs/specs/mcp-server.md](docs/specs/mcp-server.md)), named `neobuzz-live`. With the app open, allow agents (Settings → Agent on Windows, Preferences ▸ Agent on a Mac; Ctrl+Shift+A or ⇧⌘A) and paste the line it shows into a terminal:
+NeoBuzz Live is an MCP server ([docs/specs/mcp-server.md](docs/specs/mcp-server.md)), named `neobuzz-live`. Connect an agent in Preferences ▸ Agent (Ctrl+Shift+A, or ⇧⌘A on a Mac):
+
+- **Connect Desktop App** opens the NeoBuzz Live extension in your AI desktop app. Confirm the install there, once.
+- **Connect Terminal Agents** adds NeoBuzz Live to each supported AI agent it finds for the terminal, in every folder.
+
+The page also shows the lines to paste into a terminal yourself. NeoBuzz Live has to be open while the agent works:
 
 ```
-claude mcp add --transport http neobuzz-live http://127.0.0.1:7481/mcp --header "Authorization: Bearer <token>"
+claude mcp remove --scope user neobuzz-live
+claude mcp add --scope user --transport http neobuzz-live http://127.0.0.1:7481/mcp --header "Authorization: Bearer <token>"
 ```
 
-Without a window, Claude Code starts it on stdio: `claude mcp add neobuzz-live -- "C:\path\to\NeoBuzzLive.exe" --agent` on Windows, or `rebuzz-headless --agent` (built from `ReBuzz.Headless`) on macOS and Linux.
+Without a window, an agent starts the engine on stdio with `rebuzz-headless --agent`, a separate program built from `ReBuzz.Headless` (it is not in the downloads): `claude mcp add neobuzz-live -- rebuzz-headless --agent`.
 
 ## Building
 

@@ -33,6 +33,8 @@
   <ItemGroup>
     <!-- The craft guides (docs/specs/mcp-server.md §6), served by the guide tool and as resources. -->
     <EmbeddedResource Include="Guides\*.md" LogicalName="ReBuzz.Agent.Guides.%(Filename)%(Extension)" />
+    <!-- The desktop extension's bridge (docs/specs/mcp-server.md §3.6). -->
+    <EmbeddedResource Include="Connect\bridge.js" LogicalName="ReBuzz.Agent.Connect.bridge.js" />
     <!-- Curated machine pages (Guides/machines/<Gear>.md), merged into rebuzz://machines/<gear>/manual. -->
     <EmbeddedResource Include="Guides\machines\*.md" LogicalName="ReBuzz.Agent.Guides.machines.%(Filename)%(Extension)" />
     <!-- The machine catalogue (agent-knowledge.md K0): categories, the tag vocabulary and each machine's use_for, for rebuzz://catalog and machine_find. -->
