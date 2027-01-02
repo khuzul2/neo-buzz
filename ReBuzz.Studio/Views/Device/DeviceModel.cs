@@ -544,7 +544,7 @@ namespace ReBuzz.Studio.Views.Device
         }
 
         /// <summary>A state parameter a view shows (notes, triggers, internals, and deprecated "Not shown." compat entries are left out).</summary>
-        static bool IsShown(IParameter p, ManifestParameter entry = null) =>
+        internal static bool IsShown(IParameter p, ManifestParameter entry = null) =>
             p.Flags.HasFlag(ParameterFlags.State) && p.Type != ParameterType.Note && p.Type != ParameterType.Internal
             && !IsHidden(p) && !IsDeprecatedNotShown(p, entry);
 

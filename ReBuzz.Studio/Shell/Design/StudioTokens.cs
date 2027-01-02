@@ -152,6 +152,8 @@ namespace ReBuzz.Studio.Shell.Design
         public static readonly IBrush ErrorTextBrush = Themed(() => Tokens.Set.ErrorText);
         public static readonly IBrush AccentBrush = Themed(() => Tokens.Accent);
         public static readonly IBrush SelectionFillBrush = Themed(() => Tokens.SelectionFill);
+        /// <summary>Text on a lit button (#369): readable on the selection's fill in both themes.</summary>
+        public static readonly IBrush SelectionTextBrush = Themed(() => TextOn(SelectionFill));
         public static readonly IBrush PlayBrush = Themed(() => Tokens.Play);
         public static readonly IBrush RecordBrush = Themed(() => Tokens.Record);
         public static readonly IBrush OverrideBrush = Themed(() => Tokens.Override);
@@ -193,6 +195,19 @@ namespace ReBuzz.Studio.Shell.Design
         /// </summary>
         public static Color TextOn(Color background) =>
             Contrast(background, Colors.White) >= Contrast(background, Colors.Black) ? Colors.White : Colors.Black;
+
+        /// <summary>A track's color for a thin line on a background: as it is where it reaches 2.5:1, else moved toward the text color until it does (pale tracks in the Light theme, #373).</summary>
+        public static Color LineOn(Color line, Color background)
+        {
+            var ink = TextOn(background);
+            var c = line;
+            for (int i = 1; i <= 10 && Contrast(c, background) < 2.5; i++)
+            {
+                double t = i / 10.0;
+                c = Color.FromRgb((byte)(line.R + (ink.R - line.R) * t), (byte)(line.G + (ink.G - line.G) * t), (byte)(line.B + (ink.B - line.B) * t));
+            }
+            return c;
+        }
 
         public static IBrush TextOnBrush(Color background) => TextOn(background) == Colors.White ? White : Black;
 

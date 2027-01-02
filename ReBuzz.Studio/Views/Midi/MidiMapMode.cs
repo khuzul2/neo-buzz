@@ -85,6 +85,7 @@ namespace ReBuzz.Studio.Views.Midi
         readonly ReBuzzCore core;
         bool active;
         MapScope scope = MapScope.Track;
+        MapScope chosen = MapScope.Track;      // what the user picked last: entering with no track selected shows Global, but only for that time
         MapTarget armed;
         string lastMapped;
 
@@ -113,7 +114,7 @@ namespace ReBuzz.Studio.Views.Midi
         public MapScope Scope
         {
             get => scope;
-            set { if (scope != value) { scope = value; Changed?.Invoke(); } }
+            set { chosen = value; if (scope != value) { scope = value; Changed?.Invoke(); } }
         }
 
         /// <summary>The control waiting for a controller (map mode's click, or the popover's Listen), or null.</summary>
@@ -134,7 +135,7 @@ namespace ReBuzz.Studio.Views.Midi
             active = true;
             armed = null;
             lastMapped = null;
-            if (Mapping.SelectedTrackId == null) scope = MapScope.Global;
+            scope = Mapping.SelectedTrackId == null ? MapScope.Global : chosen;
             Changed?.Invoke();
         }
 
@@ -154,7 +155,7 @@ namespace ReBuzz.Studio.Views.Midi
             error = null;
             var mm = Mapping;
             if (mm == null || target == null) { error = "MIDI mapping is not available."; return false; }
-            var scopeNow = target.IsCommand ? MapScope.Global : scope;
+            var scopeNow = target.IsCommand || mm.SelectedTrackId == null ? MapScope.Global : scope;
             var drive = mm.InfoOf(target) is { } info ? new MapDrive { Min = Range(info.Range).min, Max = Range(info.Range).max, Invert = info.Invert, Takeover = info.Takeover } : null;
             var result = mm.BeginMap(target, scopeNow, drive);
             if (!result.Ok) { error = result.Error; lastMapped = result.Error; Changed?.Invoke(); return false; }

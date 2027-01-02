@@ -1,7 +1,9 @@
 // Fork (docs/specs/studio-mvp.md S4, daw-modes.md AR1): the Arrangement view. A horizontal
 // timeline of tracks, lanes, and clips (ArrangementCanvas) with track headers (ArrangementHeaders),
-// corner controls (add track, bar length, follow), a compact top toolbar (recording, envelopes,
-// back to arrangement, zoom), and scroll bars. Opening a clip opens the single unified bottom
+// Add Track and Automation mode over the headers, and scroll bars. Since ux-overhaul.md SU5 (#372) each
+// control is there once: Record, Loop Recording and Overdub are the top bar's; Follow, the bar length, the
+// Tempo and Markers rows, the clip curves and the zoom are in the ruler's right-click menu; Back to
+// Arrangement shows while the Session plays tracks. Opening a clip opens the single unified bottom
 // Detail ▸ Clip panel.
 
 using System;
@@ -19,6 +21,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
+using ReBuzz.Core.Actions;
 using ReBuzz.Studio.Shell;
 using ReBuzz.Studio.Shell.Design;
 
@@ -44,12 +47,6 @@ namespace ReBuzz.Studio.Views.Sequence
 
     internal sealed class SequenceView : UserControl, IStudioEditTarget
     {
-        /// <summary>The bar lengths the corner's box offers (cbSteps).</summary>
-        static readonly int[] Steps = new[] { 1, 2, 4 }.Concat(Enumerable.Range(0, 22).Select(i => 8 + 4 * i)).Concat(new[] { 128, 192, 256 }).ToArray();
-
-        /// <summary>The top toolbar's height (matching SessionView's top toolbar).</summary>
-        internal const double TopBarHeight = 32;
-
         readonly ReBuzzCore core;
         readonly SequenceSongState state;
         readonly SequenceEditing edits;
@@ -57,44 +54,23 @@ namespace ReBuzz.Studio.Views.Sequence
         readonly DispatcherTimer emptyTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
         readonly ScrollBar horizontal = new ScrollBar { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, AllowAutoHide = true, Margin = new Thickness(SequenceGeometry.HeaderWidth, 0, 0, 0) };
         readonly ScrollBar vertical = new ScrollBar { Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Right, AllowAutoHide = false, Margin = new Thickness(0, SequenceGeometry.RulerHeight, 0, 0) };
-        readonly Slider zoom = new Slider
-        {
-            Minimum = SequenceGeometry.MinTickWidth, Maximum = SequenceGeometry.MaxTickWidth, TickFrequency = SequenceGeometry.TickWidthStep,
-            IsSnapToTickEnabled = true, Margin = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center,
-        };
-        readonly ComboBox steps = new ComboBox { Width = 58, Margin = new Thickness(2, 0), VerticalAlignment = VerticalAlignment.Center };
-        readonly Button addTrack = new Button { Content = "+", Margin = new Thickness(2, 0), VerticalAlignment = VerticalAlignment.Center };
-        readonly ToggleButton follow = new ToggleButton { Content = "Follow", Margin = new Thickness(2, 0), VerticalAlignment = VerticalAlignment.Center, IsChecked = true };
-        readonly ToggleButton record = new ToggleButton { Content = "● Record", VerticalAlignment = VerticalAlignment.Center };
-        readonly ToggleButton loopRecord = new ToggleButton { Content = "Loop record", VerticalAlignment = VerticalAlignment.Center };
-        readonly ToggleButton envelopes = new ToggleButton { Content = "Envelopes", VerticalAlignment = VerticalAlignment.Center };
-        readonly ToggleButton overdub = new ToggleButton { Content = "Overdub", VerticalAlignment = VerticalAlignment.Center };
-        readonly Button backToArrangement = new Button { Content = "Back to arrangement", VerticalAlignment = VerticalAlignment.Center };
-        readonly Button zoomOut = new Button { Content = "\u2212", Width = 24, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        readonly Button zoomIn = new Button { Content = "+", Width = 24, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        readonly Button addTrack = new Button { Content = "+", VerticalAlignment = VerticalAlignment.Center, };
+        readonly ToggleButton automation = new ToggleButton { Content = "Automation", VerticalAlignment = VerticalAlignment.Center };
+        readonly Button backToArrangement = new Button { Content = "Back to Arrangement", HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 14, 0), IsVisible = false };
         readonly TextBlock status = new TextBlock { FontSize = 12, Margin = new Thickness(8, 2), TextTrimming = TextTrimming.CharacterEllipsis, IsVisible = true };
         readonly ArrangementHeaders headers;
         readonly StackPanel corner;
-        readonly Border topBar;
         readonly DockPanel root;
         bool syncing;
         bool attached;
-
-        void ZoomBy(int delta)
-        {
-            double w = Arrangement.Geometry.TickWidth + delta * SequenceGeometry.TickWidthStep;
-            Arrangement.SetZoom(w, null);
-        }
 
         void ApplyLook()
         {
             var look = StudioTheme.Sequence;
             root.Background = look.Background;
-            topBar.Background = look.Header;
-            topBar.BorderBrush = look.ListBorder;
             status.Foreground = look.HeaderText;
             corner.Background = look.Header;      // tracks scrolled up under the toolbar don't show through it (gallery 592)
-            foreach (var c in new TemplatedControl[] { zoomOut, zoomIn, addTrack, steps, follow, record, loopRecord, overdub, backToArrangement, envelopes })
+            foreach (var c in new TemplatedControl[] { addTrack, automation })
             {
                 c.Background = look.ControlBack;
                 c.Foreground = look.ControlText;
@@ -106,21 +82,11 @@ namespace ReBuzz.Studio.Views.Sequence
 
         void SyncBackToArrangement()
         {
-            bool launched = core.Arrangement?.Links.AnyLaunched == true;
-            backToArrangement.Classes.Set("accent", launched);
-            if (launched)
-            {
-                backToArrangement.Background = StudioTokens.AccentBrush;
-                backToArrangement.Foreground = StudioTokens.White;
-                backToArrangement.BorderBrush = StudioTokens.AccentBrush;
-            }
-            else
-            {
-                var look = StudioTheme.Sequence;
-                backToArrangement.Background = look.ControlBack;
-                backToArrangement.Foreground = look.ControlText;
-                backToArrangement.BorderBrush = look.ControlBorder;
-            }
+            // #372: only while clips have taken tracks over; it lies over the ruler's end, so nothing moves when it comes.
+            backToArrangement.IsVisible = core.Arrangement?.Links.AnyLaunched == true;
+            backToArrangement.Background = StudioTokens.AccentBrush;
+            backToArrangement.Foreground = StudioTokens.SelectionTextBrush;
+            backToArrangement.BorderBrush = StudioTokens.AccentBrush;
         }
 
         void OnSessionLinkChanged() => Dispatcher.UIThread.Post(SyncBackToArrangement);
@@ -142,27 +108,23 @@ namespace ReBuzz.Studio.Views.Sequence
             if (lane?.Machine is { } machine) StudioSelection.For(core).Set(machine, Arrangement.Selected?.Clip, this);
         }
 
-        /// <summary>The Record button: starts recording on the armed tracks (looped as takes with Loop record), or stops and writes it.</summary>
-        void ToggleRecording()
+        /// <summary>
+        /// #367: a highlighted track is a selected one. With nothing selected (another view cleared it, its machine was deleted, a song was
+        /// loaded) the canvas still highlights a track, and the Device panel said "No machine selected" under it. The track that gets the
+        /// MIDI input comes first, so this never moves the input to another machine when that one has a track.
+        /// </summary>
+        void SelectHighlighted()
         {
-            var takes = core.Arrangement?.Takes;
-            if (takes == null) return;
-            string why = takes.IsRecording ? takes.Stop() : takes.Start(loopRecord.IsChecked == true);
-            Arrangement.ShowStatus(why ?? takes.Status);
-            SyncRecordButtons();
-        }
-
-        void SyncRecordButtons()
-        {
-            var takes = core.Arrangement?.Takes;
-            record.IsChecked = takes?.IsRecording == true;
-            if (takes != null) overdub.IsChecked = takes.Overdub;
-            SyncBackToArrangement();
+            if (!attached || StudioSelection.For(core).Machine != null) return;
+            if (!core.MIDIFocusLocked && core.MIDIFocusMachine is { } focus && Arrangement.CursorLane?.Machine != focus
+                && core.Song.Sequences.FirstOrDefault(s => s.Machine == focus) is { } lane)
+                Arrangement.MoveCursor(Arrangement.CursorTime, lane);   // raises SelectionChanged, which selects it
+            else OnArrangementSelection();
         }
 
         void OnRecordingChanged() => Dispatcher.UIThread.Post(() =>
         {
-            SyncRecordButtons();
+            SyncBackToArrangement();
             var takes = core.Arrangement?.Takes;
             if (takes != null && !takes.IsRecording && !string.IsNullOrEmpty(takes.Status)) Arrangement.ShowStatus(takes.Status);
             Arrangement.Changed();
@@ -180,122 +142,53 @@ namespace ReBuzz.Studio.Views.Sequence
             Arrangement.AttachDropTo(headers);      // DD1: a drop on a track's header is a drop on the track
             Focusable = true;
 
-            foreach (var s in Steps) steps.Items.Add(s);
-            steps.SelectedItem = state.TimeSignatures.GetBarLengthAt(0);
-            ToolTip.SetTip(steps, "Bar length (ticks): the cursor's and the selection's step");
             ToolTip.SetTip(addTrack, "Add a track");
             addTrack.Classes.Add("icon");
             Avalonia.Automation.AutomationProperties.SetName(addTrack, "Add track");
-            ToolTip.SetTip(follow, "Follow the play position");
-            Avalonia.Automation.AutomationProperties.SetName(follow, "Follow the play position");
-            ToolTip.SetTip(zoom, "Zoom (Ctrl/Command + wheel)");
+            ToolTip.SetTip(automation, "Automation mode: every track shows one parameter's curve over its clips; click to add a point, drag to move it (A)");
+            Avalonia.Automation.AutomationProperties.SetName(automation, "Automation mode");
+            ToolTip.SetTip(backToArrangement, "Back to Arrangement: the tracks the Session View took over play the arrangement again");
+            Avalonia.Automation.AutomationProperties.SetName(backToArrangement, "Back to arrangement");
 
-            // The corner above the track headers: add track, bar length, follow.
+            // The corner above the track headers.
             corner = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
+                Spacing = 4,
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Top,
                 Width = SequenceGeometry.HeaderWidth,
                 Height = SequenceGeometry.RulerHeight,
-                Children = { addTrack, steps, follow },
+                Children = { addTrack, automation },
             };
             emptyState = new Shell.EmptyState(core) { Margin = new Thickness(SequenceGeometry.HeaderWidth, SequenceGeometry.RulerHeight, 0, 0) };
-            var timeline = new Panel { Children = { Arrangement, Arrangement.Overlay, headers, emptyState, horizontal, vertical, corner } };
-
-            zoom.Width = 96;
-            zoom.Margin = new Thickness(4, 0);
-            Avalonia.Automation.AutomationProperties.SetName(zoomOut, "Zoom out");
-            Avalonia.Automation.AutomationProperties.SetName(zoomIn, "Zoom in");
-            ToolTip.SetTip(zoomOut, "Zoom out");
-            ToolTip.SetTip(zoomIn, "Zoom in");
-            Avalonia.Automation.AutomationProperties.SetName(zoom, "Zoom");
-            zoomOut.Classes.Add("icon");
-            zoomIn.Classes.Add("icon");
-            zoomOut.Click += (s, e) => ZoomBy(-1);
-            zoomIn.Click += (s, e) => ZoomBy(1);
-
-            foreach (var (b, name, tip) in new (Control, string, string)[]
-            {
-                (record, "Record arrangement", "Record: the armed tracks (R in a track's header) write what you play at the play position into a new clip; stop to finish"),
-                (loopRecord, "Loop recording", "Loop recording: each pass of the song's loop is a take on a take lane; Shift-drag or C on a take comps it onto the main lane"),
-                (overdub, "Overdub", "Overdub: recording over a clip adds the notes to its clip instead of making a new clip"),
-                (envelopes, "Envelopes on clips", "Envelopes: every clip draws the curve of the parameter its track's header chose (the ∿ button), read only; a double click on a curve opens the clip's lane in the Detail panel (E)"),
-                (backToArrangement, "Back to arrangement", "Back to Arrangement: the tracks the Session View took over play the arrangement again"),
-            })
-            {
-                Avalonia.Automation.AutomationProperties.SetName(b, name);
-                ToolTip.SetTip(b, tip);
-            }
-
-            // Top 32 px toolbar: recording controls, envelopes, back to arrangement, and zoom on the right.
-            var leftControls = new StackPanel
-            {
-                Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center,
-                Children = { record, loopRecord, overdub, envelopes, backToArrangement },
-            };
-            var zoomGroup = new StackPanel
-            {
-                Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center,
-                Children = { zoomOut, zoom, zoomIn },
-            };
-            var barDock = new DockPanel { LastChildFill = true };
-            DockPanel.SetDock(zoomGroup, Dock.Right);
-            barDock.Children.Add(zoomGroup);
-            barDock.Children.Add(leftControls);
-            topBar = new Border
-            {
-                MinHeight = TopBarHeight,
-                Padding = new Thickness(6, 4),
-                BorderThickness = new Thickness(0, 0, 0, 1),
-                Child = barDock,
-            };
+            var timeline = new Panel { Children = { Arrangement, Arrangement.Overlay, headers, emptyState, horizontal, vertical, corner, backToArrangement } };
 
             root = new DockPanel();
-            DockPanel.SetDock(topBar, Dock.Top);
-            root.Children.Add(topBar);
             DockPanel.SetDock(status, Dock.Bottom);
             root.Children.Add(status);
             root.Children.Add(timeline);
             Content = root;
             ApplyLook();
 
-            zoom.Value = state.Zoom;
-            emptyTimer.Tick += (s, e) => UpdateEmpty();
+            emptyTimer.Tick += (s, e) => { UpdateEmpty(); SelectHighlighted(); };
             horizontal.ValueChanged += (s, e) => { if (!syncing) Arrangement.ScrollTo(e.NewValue, Arrangement.Geometry.ScrollY); };
             vertical.ValueChanged += (s, e) => { if (!syncing) Arrangement.ScrollTo(Arrangement.Geometry.ScrollX, e.NewValue); };
-            zoom.ValueChanged += (s, e) => { if (!syncing) Arrangement.SetZoom(e.NewValue, null); };
-            record.Click += (s, e) => ToggleRecording();
-            envelopes.Click += (s, e) => Arrangement.Envelopes = envelopes.IsChecked == true;
-            Arrangement.EnvelopesChanged += () => { envelopes.IsChecked = Arrangement.Envelopes; SequenceEnvelopes.Remember(Arrangement.Envelopes); };
+            automation.Click += (s, e) => { Arrangement.AutomationMode = automation.IsChecked == true; Arrangement.Focus(); };
+            Arrangement.AutomationModeChanged += () => automation.IsChecked = Arrangement.AutomationMode;
+            Arrangement.EnvelopesChanged += () => SequenceEnvelopes.Remember(Arrangement.Envelopes);
             Arrangement.EnvelopeOpened += (p, key) => Detail.EnvelopeOpener.Open?.Invoke(p, key);
             Arrangement.Envelopes = SequenceEnvelopes.On;
-            overdub.Click += (s, e) => { if (core.Arrangement != null) core.Arrangement.Takes.Overdub = overdub.IsChecked == true; };
             backToArrangement.Click += (s, e) => core.Arrangement?.Links.BackToArrangement();
             Arrangement.ViewChanged += Sync;
             Arrangement.ViewChanged += UpdateEmpty;
             Arrangement.SelectionChanged += OnArrangementSelection;
             Arrangement.ClipDoubleClicked += p => ChooseClip(p, true);
             Arrangement.ClipOpened += p => ChooseClip(p, true);
-            Arrangement.MenuRequested += p => OpenArrangementMenu(Arrangement);
+            Arrangement.MenuRequested += p => { if (SequenceGeometry.InRuler(p)) OpenRulerMenu(); else OpenArrangementMenu(Arrangement); };
             Arrangement.StatusChanged += () => { status.Text = Arrangement.Status ?? ""; };
             headers.LaneChosen += lane => { Arrangement.MoveCursor(Arrangement.CursorTime, lane); Arrangement.Focus(); };
             headers.AddLaneRequested += machine => edits.AddTrack(machine);
-            zoom.AddHandler(PointerPressedEvent, (s, e) =>
-            {
-                if (e.GetCurrentPoint(zoom).Properties.IsRightButtonPressed)
-                {
-                    Arrangement.SetZoom(SequenceGeometry.DefaultTickWidth, null);
-                    e.Handled = true;
-                }
-            }, RoutingStrategies.Tunnel);
-            steps.SelectionChanged += (s, e) =>
-            {
-                if (syncing || steps.SelectedItem is not int step || step == state.TimeSignatures.GetBarLengthAt(0)) return;
-                edits.SetTimeSignature(0, step);
-                Arrangement.Focus();
-            };
-            follow.IsCheckedChanged += (s, e) => Arrangement.Follow = follow.IsChecked == true;
             addTrack.Click += (s, e) => OpenAddTrackMenu();
 
             AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
@@ -309,14 +202,11 @@ namespace ReBuzz.Studio.Views.Sequence
         /// <summary>The arrangement timeline canvas.</summary>
         public ArrangementCanvas Arrangement { get; }
         internal SequenceEditing Edits => edits;
-        internal Border TopBar => topBar;
+        internal ToggleButton AutomationButton => automation;
+        internal Button BackButton => backToArrangement;
         public ArrangementHeaders Headers => headers;
         public ScrollBar PageScrollBar => vertical;
         public TextBlock StatusLine => status;
-        public Slider ZoomSlider => zoom;
-        public Button ZoomOutButton => zoomOut;
-        public Button ZoomInButton => zoomIn;
-        public ComboBox StepsBox => steps;
         public Button AddTrackButton => addTrack;
 
         /// <summary>The menu a right click (or the add-track button) opened last (tests click through it).</summary>
@@ -338,10 +228,9 @@ namespace ReBuzz.Studio.Views.Sequence
             }
             StudioSelection.For(core).Changed += FollowSelection;
             FollowSelection(null);
+            SelectHighlighted();
             ApplyLook();
-            state.Changed += OnStateChanged;
-            OnStateChanged();
-            SyncRecordButtons();
+            SyncBackToArrangement();
             UpdateEmpty();
             emptyTimer.Start();
             Dispatcher.UIThread.Post(() => { if (attached && !IsKeyboardFocusWithin) Arrangement.Focus(); });
@@ -358,7 +247,6 @@ namespace ReBuzz.Studio.Views.Sequence
                 session.PropertyChanged -= OnSessionProperty;
             }
             StudioSelection.For(core).Changed -= FollowSelection;
-            state.Changed -= OnStateChanged;
             emptyTimer.Stop();
             base.OnDetachedFromVisualTree(e);
         }
@@ -386,21 +274,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 new (string, Action)[] { ("New clip here", () => { if (Arrangement.CursorLane != null) Arrangement.DrawAt(Arrangement.CursorLane, 0); Arrangement.Focus(); }) }, false);
         }
 
-        void OnStateChanged()
-        {
-            syncing = true;
-            try
-            {
-                steps.SelectedItem = state.TimeSignatures.GetBarLengthAt(0);
-                zoom.Value = state.Zoom;
-            }
-            finally
-            {
-                syncing = false;
-            }
-        }
-
-        /// <summary>The scroll bars and the slider follow the timeline.</summary>
+        /// <summary>The scroll bars follow the timeline.</summary>
         void Sync()
         {
             syncing = true;
@@ -416,7 +290,6 @@ namespace ReBuzz.Studio.Views.Sequence
                 vertical.Maximum = Math.Max(0, extent.Height - vh);
                 vertical.ViewportSize = vh;
                 vertical.Value = geo.ScrollY;
-                zoom.Value = geo.TickWidth;
             }
             finally
             {
@@ -661,10 +534,7 @@ namespace ReBuzz.Studio.Views.Sequence
             items.Add(new Separator());
             items.Add(TimeSignatureItem());
             items.Add(Sub("Track", true,
-                AddTrackMenu(),
-                Item("Open Device Window", () => { if (a.CursorLane?.Machine is { } m) core.UiHost?.OpenGui(m, null); }, ReBuzz.Studio.Shell.Commands.StudioKeymap.Get("device.window").Gesture(), lane),
-                Item("Add Lane", () => { if (a.CursorLane?.Machine is { } m) edits.AddTrack(m); }, null, lane),
-                Item("Rename Machine…", RenameMachine, Gesture(Key.R), lane)));
+                new object[] { AddTrackMenu() }.Concat(lane ? headers.TrackItems(a.CursorLane.Machine) : Array.Empty<object>()).ToArray()));
             var menu = new ContextMenu();
             foreach (var i in items) menu.Items.Add(i);
             OpenMenu?.Close();
@@ -674,6 +544,49 @@ namespace ReBuzz.Studio.Views.Sequence
         }
 
         // ------------------------------------------------------------------ menus
+
+        /// <summary>The bar lengths the ruler's menu offers, in quarter notes; any other is typed in Set Time Signature….</summary>
+        static readonly int[] BarBeats = { 1, 2, 3, 4, 5, 6, 7, 8, 12, 16 };
+
+        /// <summary>The ruler's menu (#372): what is about the timeline as a whole.</summary>
+        void OpenRulerMenu()
+        {
+            var a = Arrangement;
+            var store = core.Arrangement;
+            MenuItem Check(string header, bool on, Action run, KeyGesture gesture = null)
+            {
+                var item = Item(header, run, gesture);
+                item.ToggleType = MenuItemToggleType.CheckBox;
+                item.IsChecked = on;
+                return item;
+            }
+            int tpb = Math.Max(1, core.TPB), bar = state.TimeSignatures.GetBarLengthAt(0);
+            var length = new MenuItem { Header = "Bar Length" };
+            foreach (int beats in BarBeats) length.Items.Add(Check($"{beats}/4", bar == beats * tpb, () => { edits.SetTimeSignature(0, beats * tpb); a.Focus(); }));
+            bool tempo = a.Rows.Any(r => r.Kind == ArrangementRowKind.Tempo), markers = a.Rows.Any(r => r.Kind == ArrangementRowKind.Markers);
+            var menu = new ContextMenu();
+            foreach (var i in new object[]
+            {
+                Check("Follow Playhead", a.Follow, () => a.Follow = !a.Follow),
+                Check("Loop", core.Looping, () => TransportEdits.SetLooping(core, !core.Looping)),
+                Item("Set Loop Start", SetLoopStart, Gesture(Key.B)),
+                Item("Set Song End", SetEnd, Gesture(Key.E)),
+                length,
+                TimeSignatureItem(),
+                new Separator(),
+                Check("Tempo Row", tempo, () => { if (store != null) store.TempoRow = !tempo; }),
+                Check("Markers Row", markers, () => { if (store != null) store.MarkersRow = !markers; }),
+                Check("Curves on Clips", a.Envelopes, () => a.Envelopes = !a.Envelopes, new KeyGesture(Key.E)),
+                Check("Automation Mode", a.AutomationMode, () => a.AutomationMode = !a.AutomationMode, new KeyGesture(Key.A)),
+                new Separator(),
+                Item("Zoom In", () => a.ZoomBy(1), new KeyGesture(Key.OemPlus)),
+                Item("Zoom Out", () => a.ZoomBy(-1), new KeyGesture(Key.OemMinus)),
+                Item("Reset Zoom", () => a.SetZoom(SequenceGeometry.DefaultTickWidth, null)),
+            }) menu.Items.Add(i);
+            OpenMenu?.Close();
+            OpenMenu = menu;
+            menu.Open(a);
+        }
 
         static KeyGesture Gesture(Key key) => new KeyGesture(key, IsMac ? KeyModifiers.Meta : KeyModifiers.Control);
 

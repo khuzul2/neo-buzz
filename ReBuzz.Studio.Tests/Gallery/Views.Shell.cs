@@ -27,6 +27,7 @@ using ReBuzz.Core.Session;
 using ReBuzz.Gallery;
 using ReBuzz.Studio.Platform;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Commands;
 using ReBuzz.Studio.Shell.Preferences;
 using ReBuzz.Studio.Views;
 using ReBuzz.Studio.Views.Machines;
@@ -188,6 +189,46 @@ namespace ReBuzz.Studio.Tests
                 Core.Recording = false;
                 Core.ExecuteCommand(BuzzCommand.Stop);
                 RunTicks(2);
+                Settle();
+            });
+            // #367: one box that finds anything, and the line that says what is under the mouse.
+            Try("890-search-everything", () =>
+            {
+                window.OpenSearch();
+                window.SearchBox.Query = "mix";
+                Settle();
+                Shot(window, "890-search-everything", "Search everything: actions with their keys, tracks, things to add, settings and controls that match “mix”, best first.", (KeyText.IsMac ? "⇧⌘P" : "Ctrl+Shift+P") + ", or Edit ▸ Search Everything…");
+                window.OpenSearch();
+                Settle();
+            });
+            Try("891-hint-line", () =>
+            {
+                window.Hint.Show(ToolTip.GetTip(window.Transport.MetronomeButton) as string);
+                Settle();
+                Shot(window, "891-hint-line", "The hint line at the bottom: the name of what is under the mouse, its key and what it does; the audio's health stays at the left and the engine's figures at the right.", "Move the mouse over anything.");
+                window.Hint.Show(null);
+            });
+            // #368: one bar, the switches on the bottom line, clip and devices together.
+            Try("990-clip-and-devices", () =>
+            {
+                window.ShowView("Session");
+                window.Detail.ShowDevice();
+                window.Detail.ShowClip();
+                Settle();
+                window.RefreshNow();
+                Settle();
+                Shot(window, "990-clip-and-devices", "The Session with the clip and the devices open together: the clip above, the devices under it, a divider between them to drag. Clip, Device and Mixer on the bottom line show and hide them.", "Clip and Device on the bottom line.");
+                window.Detail.ToggleDevice();
+                window.Detail.Close();
+                window.ShowView("Arrangement");
+                Settle();
+            });
+            Try("991-more-panel", () =>
+            {
+                window.Transport.More.Flyout!.ShowAt(window.Transport.More);
+                Settle();
+                Shot(window, "991-more-panel", "The top bar's ⋯: the machine that gets MIDI, its lock and the on-screen keyboard, History, Song Notes and the MIDI page.", "⋯ at the end of the top bar.");
+                window.Transport.More.Flyout.Hide();
                 Settle();
             });
         }

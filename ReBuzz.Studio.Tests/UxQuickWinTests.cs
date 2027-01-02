@@ -227,7 +227,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(ToolTip.GetTip(transport.RecordButton) as string, Does.StartWith(KeyText.IsMac ? "Record (R or F7)" : "Record (R or F7)"));
                 Assert.That(ToolTip.GetTip(transport.LoopButton) as string, Does.StartWith("Loop (C)"));
                 Assert.That(ToolTip.GetTip(transport.MetronomeButton) as string, Does.StartWith("Metronome (K)"));
-                Assert.That(ToolTip.GetTip(transport.StartButton) as string, Does.StartWith("Go to Start (Home)"));
+                Assert.That(ToolTip.GetTip(transport.StopButton) as string, Does.Contain("Double-click goes back to the start (Home)"));
 
                 // Record lights whenever anything records: the Session View's session record too.
                 Core.SessionLayout.Ensure();
@@ -240,7 +240,7 @@ namespace ReBuzz.Studio.Tests
 
                 // Go to start, and the metronome (the session's click) from the transport.
                 Core.SongCore.PlayPosition = 64;
-                transport.StartButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                transport.GoToStart();
                 Assert.That(Core.SongCore.PlayPosition, Is.EqualTo(Core.Looping ? Core.SongCore.LoopStart : 0));
                 bool click = transport.MetronomeOn;
                 transport.ToggleMetronome();

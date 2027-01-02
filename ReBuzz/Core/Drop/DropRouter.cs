@@ -852,5 +852,18 @@ namespace ReBuzz.Core.Drop
             var dll = instrument.MachineDLL.Name;
             return instrument.MachineDLL.IsOutOfProcess ? dll + " (32-bit)" : dll;
         }
+
+        /// <summary>
+        /// Shared display name for the browser, "+" pop-up, Search Everything and Machines add pop-up (#373):
+        /// scanned plug-ins of Neo Plug and Neo Plug FX are shown as "Neo Plug - &lt;plug-in name&gt;".
+        /// </summary>
+        public static string DisplayName(IInstrument instrument)
+        {
+            if (instrument == null) return "";
+            string dll = instrument.MachineDLL?.Name ?? "";
+            if (instrument.Name.Length > 0 && dll.StartsWith("Neo Plug", StringComparison.Ordinal))
+                return "Neo Plug - " + Path.GetFileName(instrument.Name);
+            return Display(instrument);
+        }
     }
 }

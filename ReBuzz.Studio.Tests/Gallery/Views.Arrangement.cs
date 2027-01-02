@@ -157,6 +157,7 @@ namespace ReBuzz.Studio.Tests
                 var seq = Tab<SequenceView>(window, "Arrangement");
                 Settle();
                 var headers = seq.Headers;
+                seq.Arrangement.OpenTrackHeader(Core.Song.Machines.First(m => m.Name == "Bass"));      // #372: its mixer row and every button
                 headers.Rebuild();
                 Settle();
                 var buttons = headers.GetVisualDescendants().OfType<ContentControl>()

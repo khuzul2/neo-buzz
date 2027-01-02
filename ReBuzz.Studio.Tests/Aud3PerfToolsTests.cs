@@ -392,56 +392,53 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void SamplesWindow_And_ModulationMatrixWindow_RefreshOnSongReset_AndPersistWindowBounds()
         {
-            ResetSong();
+            var (mainWin, _) = MachineViewTests.OpenEmpty();
             string wav = MakeWav("ResetSample.wav");
             Core.SongCore.CreateMachine("Neo LFO", null, "Old LFO", null, null, null, 0, 0.2f, 0.2f);
             Core.SongCore.CreateMachine("Neo Filter", null, "Old Filter", null, null, null, 0, 0.4f, 0.4f);
 
             var samples = SamplesWindow.Open();
-            var matrix = ModulationMatrixWindow.Open();
             try
             {
+                mainWin.OpenMapList(midi: false, modulation: true, expandAddByName: true);
+                var list = mainWin.MapList!;
                 Settle();
                 Assert.That(samples.LoadFile(wav), Is.Null);
                 Settle();
                 Assert.That((samples.SlotList.ItemsSource as IEnumerable<string>)!.First(), Does.Contain("ResetSample"));
-                Assert.That(matrix.SourceBox.Items.Cast<string>().Any(s => s.Contains("Old LFO")), Is.True);
+                Assert.That(list.SourceBox.Items.Cast<string>().Any(s => s.Contains("Old LFO")), Is.True);
 
-                // Resize both windows, close, and reopen to verify WindowBounds persistence.
+                // Resize SamplesWindow, close, and reopen to verify WindowBounds persistence.
                 samples.Width = 780;
                 samples.Height = 490;
-                matrix.Width = 680;
-                matrix.Height = 390;
                 Settle();
                 samples.Close();
-                matrix.Close();
                 Settle();
 
                 Assert.That(Studio.Host.Registry.Read(SamplesWindow.PlacementName + "Width", 0.0, "Studio"), Is.EqualTo(780).Within(2));
-                Assert.That(Studio.Host.Registry.Read(ModulationMatrixWindow.PlacementName + "Width", 0.0, "Studio"), Is.EqualTo(680).Within(2));
 
                 samples = SamplesWindow.Open();
-                matrix = ModulationMatrixWindow.Open();
                 Settle();
                 Assert.That(samples.Width, Is.EqualTo(780).Within(2));
-                Assert.That(matrix.Width, Is.EqualTo(680).Within(2));
 
-                // Now reset the song while both windows remain open: stale waves and machines clear and new ones populate.
+                // Now reset the song while both remain open: stale waves and machines clear and new ones populate.
                 ResetSong();
                 Core.SongCore.CreateMachine("Neo LFO", null, "Fresh LFO", null, null, null, 0, 0.2f, 0.2f);
                 Core.SongCore.CreateMachine("Neo Filter", null, "Fresh Filter", null, null, null, 0, 0.4f, 0.4f);
                 Settle();
+                list.Refresh();
 
                 Assert.That((samples.SlotList.ItemsSource as IEnumerable<string>)!.First(), Is.EqualTo("1"), "SamplesWindow refreshed on song reset");
                 Assert.That(samples.Message, Is.Empty);
-                Assert.That(matrix.SourceBox.Items.Cast<string>().Any(s => s.Contains("Old LFO")), Is.False, "old modulator gone");
-                Assert.That(matrix.SourceBox.Items.Cast<string>().Any(s => s.Contains("Fresh LFO")), Is.True, "ModulationMatrixWindow refreshed on song reset");
-                Assert.That(matrix.MachineBox.Items.Cast<string>(), Contains.Item("Fresh Filter"));
+                Assert.That(list.SourceBox.Items.Cast<string>().Any(s => s.Contains("Old LFO")), Is.False, "old modulator gone");
+                Assert.That(list.SourceBox.Items.Cast<string>().Any(s => s.Contains("Fresh LFO")), Is.True, "MapList refreshed on song reset");
+                Assert.That(list.MachineBox.Items.Cast<string>(), Contains.Item("Fresh Filter"));
             }
             finally
             {
                 samples?.Close();
-                matrix?.Close();
+                mainWin.MapLayer?.Mode.Exit();
+                MachineViewTests.Close(mainWin);
                 Settle();
                 ResetSong();
                 try { Directory.Delete(Path.GetDirectoryName(wav)!, true); } catch { }

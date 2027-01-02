@@ -24,24 +24,36 @@ namespace ReBuzz.Studio.Views.Detail
         internal const string OpenKey = "DetailOpen";
         internal const string HeightKey = "DetailHeight";
         internal const string DeviceKey = "DetailDevice";
+        // #368: stack Clip above Device with a saved split height.
+        internal const string BothKey = "DetailBoth";
+        internal const string DeviceHeightKey = "DetailDeviceHeight";
 
         public const double DefaultHeight = 370;
         public const double MinPanelHeight = 120;
         public const double MaxPanelHeight = 1200;
         public const double BarHeight = 30;
+        public const double DefaultDeviceHeight = 220;
+        public const double MinDeviceHeight = 120;
+        public const double MinClipHeight = 140;
+        public const double DividerHeight = 7;
+        internal const double ComfortableClipHeight = 190;
+        // Bar + top/bottom borders (2) + minimums + divider so both panes meet their floors.
+        public const double MinBothHeight = BarHeight + 2 + MinClipHeight + DividerHeight + MinDeviceHeight;
 
         readonly IRegistryEx registry;
         readonly Avalonia.Controls.Control page;
-        readonly Border grip, gripPill;
+        readonly Border grip, gripPill, divider, dividerPill;
         readonly Avalonia.Controls.Control device;
         readonly Avalonia.Controls.Control audio;
         readonly Button clipButton, deviceButton, clipPropsButton, maximiseButton, collapseButton, floatButton;
         readonly Border clipPropsBorder;
         readonly DockPanel bodyDock;
-        readonly Panel content;
+        readonly Panel content, deviceHost;
+        readonly Grid stackGrid;
+        readonly RowDefinition clipRow, dividerRow, deviceRow;
         Session.SessionView.ClipPanel clipPanel;
-        bool open, maximised, devicePage, audioMode, sessionClipContext, clipPropsCollapsed, gripDragging;
-        double height;
+        bool open, maximised, devicePage, clipShown, deviceShown, audioMode, sessionClipContext, clipPropsCollapsed, gripDragging, dividerDragging;
+        double height, deviceHeight;
 
         public DetailPanel(IRegistryEx registry, Avalonia.Controls.Control clipView, Avalonia.Controls.Control deviceView = null, Avalonia.Controls.Control audioView = null)
         {
@@ -51,7 +63,12 @@ namespace ReBuzz.Studio.Views.Detail
             audio = audioView;
             open = Read(OpenKey, false);
             height = Math.Clamp(Read(HeightKey, DefaultHeight), MinPanelHeight, MaxPanelHeight);
+            deviceHeight = Math.Clamp(Read(DeviceHeightKey, DefaultDeviceHeight), MinDeviceHeight, MaxPanelHeight);
             devicePage = device != null && Read(DeviceKey, false);
+            bool both = device != null && Read(BothKey, false);
+            clipShown = both || !devicePage;
+            deviceShown = device != null && (both || devicePage);
+            GrowForBoth();
 
             Background = StudioTokens.SurfacePanelBrush;
             BorderBrush = StudioTokens.SurfaceBorderBrush;
@@ -62,13 +79,13 @@ namespace ReBuzz.Studio.Views.Detail
             clipButton = StudioButtons.KeepFocus(TabButton(ClipTab));
             AutomationProperties.SetName(clipButton, ClipTab);
             ToolTip.SetTip(clipButton, Shell.Commands.StudioKeymap.Tip("view.clip"));
-            clipButton.Click += (s, e) => ChooseClip();
+            clipButton.Click += (s, e) => ToggleClip();
 
             deviceButton = StudioButtons.KeepFocus(TabButton(DeviceTab));
             deviceButton.IsVisible = device != null;
             AutomationProperties.SetName(deviceButton, DeviceTab);
             ToolTip.SetTip(deviceButton, Shell.Commands.StudioKeymap.Tip("view.device"));
-            deviceButton.Click += (s, e) => ChooseDevice();
+            deviceButton.Click += (s, e) => ToggleDevice();
 
             clipPropsButton = StudioButtons.KeepFocus(new Button { Content = "Launch", BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, IsVisible = false });
             AutomationProperties.SetName(clipPropsButton, "Toggle Session Clip Properties");
@@ -123,9 +140,51 @@ namespace ReBuzz.Studio.Views.Detail
             bodyDock.Children.Add(clipPropsBorder);
             bodyDock.Children.Add(content);
 
+            // #368: 7-point divider between Clip (top) and Device (bottom) when both are shown.
+            dividerPill = new Border
+            {
+                Width = 36, Height = 3, CornerRadius = new CornerRadius(1.5),
+                Background = StudioTokens.TextSecondaryBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false,
+            };
+            divider = new Border
+            {
+                Height = DividerHeight,
+                Background = StudioTokens.SurfacePanelBrush,
+                BorderBrush = StudioTokens.SurfaceBorderBrush,
+                BorderThickness = new Thickness(0, 1, 0, 1),
+                Cursor = new Cursor(StandardCursorType.SizeNorthSouth),
+                VerticalAlignment = VerticalAlignment.Stretch,
+                IsVisible = false,
+                Child = dividerPill,
+            };
+            ToolTip.SetTip(divider, "Drag to give the devices or the clip more room · double-click to reset");
+            AutomationProperties.SetName(divider, "Resize devices");
+            divider.PointerEntered += (s, e) => UpdateDividerVisual(hover: true);
+            divider.PointerExited += (s, e) => UpdateDividerVisual(hover: false);
+            divider.PointerPressed += DividerPressed;
+            divider.PointerMoved += DividerMoved;
+            divider.PointerReleased += DividerReleased;
+
+            deviceHost = new Panel { IsVisible = false };
+
+            clipRow = new RowDefinition(GridLength.Star);
+            dividerRow = new RowDefinition(new GridLength(0));
+            deviceRow = new RowDefinition(new GridLength(0));
+            stackGrid = new Grid { RowDefinitions = { clipRow, dividerRow, deviceRow } };
+            Grid.SetRow(bodyDock, 0);
+            Grid.SetRow(divider, 1);
+            Grid.SetRow(deviceHost, 2);
+            stackGrid.Children.Add(bodyDock);
+            stackGrid.Children.Add(divider);
+            stackGrid.Children.Add(deviceHost);
+            stackGrid.SizeChanged += (s, e) => { if (BothShown) UpdateSplit(); };
+
             var frame = new DockPanel { LastChildFill = true };
             frame.Children.Add(barBorder);
-            frame.Children.Add(bodyDock);
+            frame.Children.Add(stackGrid);
 
             gripPill = new Border
             {
@@ -159,18 +218,20 @@ namespace ReBuzz.Studio.Views.Detail
 
         void EnsureRoomForRoll()
         {
-            if (!open || maximised || devicePage || audioMode) return;
+            if (!open || maximised || !IsPianoRoll) return;
             if (page is not ClipPage cp) return;
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
-                if (!open || maximised || devicePage || audioMode) return;
+                if (!open || maximised || !IsPianoRoll) return;
                 double headerH = BarHeight + 34; // Detail bar + ClipPage Machine/Clip chooser bar
-                double need = Math.Ceiling(headerH + cp.Roll.NeededHeight() + 6);
+                // #368: leave room for the stacked Device pane and divider when both are visible.
+                double extra = BothShown ? DividerHeight + deviceHeight : 0;
+                double need = Math.Ceiling(headerH + cp.Roll.NeededHeight() + 6 + extra);
                 double maxAllowed = TopLevel.GetTopLevel(this) is { Bounds.Height: > 260 } top
                     ? Math.Min(MaxPanelHeight, top.Bounds.Height - 160)
                     : MaxPanelHeight;
                 double target = Math.Min(need, maxAllowed);
-                if (target > height + 0.5)
+                if (target > EffectiveHeight + 0.5)
                 {
                     height = target;
                     Apply();
@@ -231,36 +292,86 @@ namespace ReBuzz.Studio.Views.Detail
 
         /// <summary>Number of secondary pages (Device, Audio) currently mounted in the visual tree.</summary>
         internal int MountedSecondaryPages =>
-            (device != null && content.Children.Contains(device) ? 1 : 0)
+            (device != null && deviceHost.Children.Contains(device) ? 1 : 0)
             + (audio != null && content.Children.Contains(audio) ? 1 : 0);
 
-        void ChooseClip()
+        /// <summary>Whether the Clip page is enabled (remembered across close/open; at least one page is always on).</summary>
+        public bool ClipShown => clipShown;
+
+        /// <summary>Whether the Device page is enabled (remembered across close/open; at least one page is always on).</summary>
+        public bool DeviceShown => deviceShown;
+
+        /// <summary>True when the panel is open and showing both Clip (above) and Device (below).</summary>
+        public bool BothShown => IsOpen && ClipShown && DeviceShown;
+
+        /// <summary>Turns the Clip page on or off; turning off the last shown page closes the panel.</summary>
+        public void ToggleClip()
         {
-            if (open && !devicePage) Close();
-            else ShowClip(maximised);
+            if (!open || !clipShown)
+            {
+                ShowClip(maximised);
+                return;
+            }
+            if (!deviceShown)
+            {
+                Close();
+                return;
+            }
+            // #368: turning Clip off leaves Device as the remaining (and last-chosen) page.
+            clipShown = false;
+            devicePage = true;
+            SavePages();
+            Apply();
         }
 
-        void ChooseDevice()
+        /// <summary>Turns the Device page on or off; turning off the last shown page closes the panel.</summary>
+        public void ToggleDevice()
         {
-            if (open && devicePage) Close();
-            else ShowDevice(maximised);
+            if (device == null) return;
+            if (!open || !deviceShown)
+            {
+                ShowDevice(maximised);
+                return;
+            }
+            if (!clipShown)
+            {
+                Close();
+                return;
+            }
+            // #368: turning Device off leaves Clip as the remaining (and last-chosen) page.
+            deviceShown = false;
+            devicePage = false;
+            SavePages();
+            Apply();
         }
 
-        /// <summary>Opens the panel on the Clip tab (auto-showing Piano Roll or Audio editor depending on the selected clip).</summary>
+        /// <summary>Turns the Clip page on (keeping Device as it was) and opens the panel.</summary>
         public void ShowClip(bool maximise = false)
         {
-            SetDevice(false);
+            bool changed = !clipShown || devicePage || !open && deviceShown;
+            if (!open) deviceShown = false;      // #368: closed, neither switch is lit: the one that is asked for opens alone
+            clipShown = true;
+            devicePage = false;
+            if (changed) SavePages();
+            bool setChanged = !open || maximised != maximise;
             Set(true, maximise);
+            if (!setChanged && changed) Apply();
             if (!audioMode && page is ClipPage cp && (cp.Roll.Envelopes?.Lanes.Count ?? 0) > 0) EnsureRoomForRoll();
         }
 
-        /// <summary>Opens the Clip tab in Audio mode for the selected audio clip.</summary>
+        /// <summary>Turns the Clip page on in Audio mode (keeping Device as it was) and opens the panel.</summary>
         public void ShowAudio(bool maximise = false)
         {
             if (audio == null) return;
-            SetDevice(false);
-            SetAudioMode(true);
+            bool changed = !clipShown || devicePage || !audioMode || !open && deviceShown;
+            if (!open) deviceShown = false;
+            clipShown = true;
+            devicePage = false;
+            audioMode = true;
+            if (changed) SavePages();
+            bool setChanged = !open || maximised != maximise;
             Set(true, maximise);
+            if (!setChanged && changed) Apply();
         }
 
         /// <summary>Switches the Clip tab between Audio editor and Piano Roll without opening/closing the panel.</summary>
@@ -274,32 +385,57 @@ namespace ReBuzz.Studio.Views.Detail
         /// <summary>Back to the Piano Roll inside the Clip tab when leaving an audio clip.</summary>
         public void LeaveAudio() => SetAudioMode(false);
 
-        /// <summary>Opens the panel on the Device tab.</summary>
+        /// <summary>Turns the Device page on (keeping Clip as it was) and opens the panel.</summary>
         public void ShowDevice(bool maximise = false)
         {
             if (device == null) return;
-            SetDevice(true);
+            bool changed = !deviceShown || !devicePage || !open && clipShown;
+            if (!open) clipShown = false;
+            deviceShown = true;
+            devicePage = true;
+            if (changed) SavePages();
+            bool setChanged = !open || maximised != maximise;
             Set(true, maximise);
+            if (!setChanged && changed) Apply();
         }
 
-        void SetDevice(bool on)
+        // The height one page had, while both have grown it: it comes back with one page, unless the edge was dragged meanwhile.
+        double? heightOfOne;
+
+        /// <summary>#368: two pages get the room two need; the window still caps it (MainWindow.FitPanels).</summary>
+        void GrowForBoth()
         {
-            if (devicePage == on || (on && device == null)) return;
-            devicePage = on;
-            Write(DeviceKey, on);
-            Apply();
+            double comfortable = BarHeight + 2 + ComfortableClipHeight + DividerHeight + deviceHeight;
+            if (clipShown && deviceShown)
+            {
+                if (height >= comfortable) return;
+                heightOfOne ??= height;
+                height = comfortable;
+            }
+            else if (heightOfOne is { } one)
+            {
+                height = one;
+                heightOfOne = null;
+            }
         }
 
-        /// <summary>True when the Clip tab is selected (showing either Piano Roll or Audio editor).</summary>
+        void SavePages()
+        {
+            GrowForBoth();
+            Write(DeviceKey, devicePage);
+            Write(BothKey, clipShown && deviceShown);
+        }
+
+        /// <summary>True when the Clip page was chosen last (kept for existing callers; IsClip == !IsDevice).</summary>
         public bool IsClip => !devicePage;
 
-        /// <summary>True when the Clip tab is showing the Piano Roll (not Audio or Device).</summary>
-        public bool IsPianoRoll => !devicePage && !audioMode;
+        /// <summary>True when the Piano Roll is visible in the panel.</summary>
+        public bool IsPianoRoll => open && clipShown && !(audioMode && audio != null);
 
-        /// <summary>True when the Clip tab is showing the Audio editor.</summary>
-        public bool IsAudio => !devicePage && audioMode && audio != null;
+        /// <summary>True when the Audio editor is visible in the panel.</summary>
+        public bool IsAudio => open && clipShown && audioMode && audio != null;
 
-        /// <summary>True when the Device tab is selected.</summary>
+        /// <summary>True when the Device page was chosen last (kept for existing callers; IsClip == !IsDevice).</summary>
         public bool IsDevice => devicePage;
 
         public Avalonia.Controls.Control Page => page;
@@ -312,6 +448,7 @@ namespace ReBuzz.Studio.Views.Detail
         internal Button MaximiseButton => maximiseButton;
         internal Button CollapseButton => collapseButton;
         internal Avalonia.Controls.Control Grip => grip;
+        internal Avalonia.Controls.Control Divider => divider;
 
         /// <summary>Floats the Piano Roll in its own window when a note clip is shown.</summary>
         public FloatingRoll FloatRoll() => page is ClipPage { Clip: not null } cp ? cp.Roll.Float(TopLevel.GetTopLevel(this) as Window) : null;
@@ -322,17 +459,36 @@ namespace ReBuzz.Studio.Views.Detail
         public bool IsOpen => open;
         public bool IsMaximised => open && maximised;
 
+        double EffectiveHeight => BothShown ? Math.Max(height, MinBothHeight) : height;
+
         public double PanelHeight
         {
-            get => height;
+            get => EffectiveHeight;
             set
             {
-                value = Math.Clamp(value, MinPanelHeight, MaxPanelHeight);
-                if (value == height) return;
+                double min = BothShown ? MinBothHeight : MinPanelHeight;
+                value = Math.Clamp(value, min, MaxPanelHeight);
+                if (value == height && (!BothShown || height >= MinBothHeight)) return;
                 height = value;
+                heightOfOne = null;
                 Write(HeightKey, height);
                 Apply();
             }
+        }
+
+        public double DeviceHeight
+        {
+            get => deviceHeight;
+            set => SetDeviceHeight(Math.Clamp(value, MinDeviceHeight, MaxPanelHeight));
+        }
+
+        void SetDeviceHeight(double value)
+        {
+            if (Math.Abs(value - deviceHeight) < 0.01) return;
+            deviceHeight = value;
+            Write(DeviceHeightKey, deviceHeight);
+            UpdateSplit();
+            Changed?.Invoke();
         }
 
         public void Open() => Set(true, maximised);
@@ -364,31 +520,85 @@ namespace ReBuzz.Studio.Views.Detail
             Apply();
         }
 
-        void Mount(Avalonia.Controls.Control child, bool show)
+        static void Mount(Panel host, Avalonia.Controls.Control child, bool show)
         {
             if (child == null) return;
-            bool mounted = content.Children.Contains(child);
+            bool mounted = host.Children.Contains(child);
             if (show)
             {
                 child.IsVisible = true;
-                if (!mounted) content.Children.Add(child);
+                if (!mounted) host.Children.Add(child);
             }
             else
             {
                 child.IsVisible = false;
-                if (mounted) content.Children.Remove(child);
+                if (mounted) host.Children.Remove(child);
+            }
+        }
+
+        double MaxDeviceHeightFor(double stackHeight)
+        {
+            double avail = stackHeight > 0
+                ? stackHeight
+                : Math.Max(0, (maximised ? MaxPanelHeight : EffectiveHeight) - BarHeight - 2);
+            double space = Math.Max(0, avail - DividerHeight);
+            return Math.Max(MinDeviceHeight, space - MinClipHeight);
+        }
+
+        double ClampedDeviceHeight(double stackHeight)
+        {
+            double avail = stackHeight > 0
+                ? stackHeight
+                : Math.Max(0, (maximised ? MaxPanelHeight : EffectiveHeight) - BarHeight - 2);
+            double space = Math.Max(0, avail - DividerHeight);
+            double maxDev = Math.Max(0, space - MinClipHeight);
+            if (maxDev < MinDeviceHeight)
+                return Math.Min(deviceHeight, Math.Max(0, space * 0.5));
+            return Math.Clamp(deviceHeight, MinDeviceHeight, maxDev);
+        }
+
+        void UpdateSplit()
+        {
+            if (!open)
+            {
+                clipRow.Height = new GridLength(0);
+                dividerRow.Height = new GridLength(0);
+                deviceRow.Height = new GridLength(0);
+                return;
+            }
+            if (BothShown)
+            {
+                clipRow.Height = GridLength.Star;
+                dividerRow.Height = new GridLength(DividerHeight);
+                deviceRow.Height = new GridLength(ClampedDeviceHeight(stackGrid.Bounds.Height));
+            }
+            else if (clipShown)
+            {
+                clipRow.Height = GridLength.Star;
+                dividerRow.Height = new GridLength(0);
+                deviceRow.Height = new GridLength(0);
+            }
+            else
+            {
+                clipRow.Height = new GridLength(0);
+                dividerRow.Height = new GridLength(0);
+                deviceRow.Height = GridLength.Star;
             }
         }
 
         void Apply()
         {
-            bool showAudio = open && !devicePage && audioMode && audio != null;
-            bool showRoll = open && !devicePage && !showAudio;
-            bool showDevice = open && devicePage && device != null;
-            bool allowSessionClipProps = open && clipPanel != null && sessionClipContext && (showRoll || showAudio);
+            bool showClip = open && clipShown;
+            bool showAudio = showClip && audioMode && audio != null;
+            bool showRoll = showClip && !showAudio;
+            bool showDevice = open && deviceShown && device != null;
+            bool allowSessionClipProps = showClip && clipPanel != null && sessionClipContext;
 
-            bodyDock.IsVisible = open;
-            content.IsVisible = open;
+            stackGrid.IsVisible = open;
+            bodyDock.IsVisible = showClip;
+            content.IsVisible = showClip;
+            divider.IsVisible = BothShown;
+            deviceHost.IsVisible = showDevice;
             page.IsVisible = showRoll;
             if (page is ClipPage cp)
             {
@@ -423,17 +633,19 @@ namespace ReBuzz.Studio.Views.Detail
                     clipPropsBorder.Child = clipPanel;
                 clipPropsBorder.IsVisible = allowSessionClipProps && !clipPropsCollapsed;
             }
-            Mount(device, showDevice);
-            Mount(audio, showAudio);
+            Mount(deviceHost, device, showDevice);
+            Mount(content, audio, showAudio);
+            UpdateSplit();
 
             clipPropsButton.IsVisible = allowSessionClipProps;
             MarkButton(clipPropsButton, allowSessionClipProps && !clipPropsCollapsed);
 
             grip.IsVisible = open && !maximised;
-            Height = !open ? BarHeight : maximised ? double.NaN : height;
+            IsVisible = open;      // #368: closed it takes no room: the switches on the window's bottom line open it
+            Height = !open ? 0 : maximised ? double.NaN : EffectiveHeight;
             maximiseButton.Content = maximised ? "⤡" : "⤢";
             ToolTip.SetTip(maximiseButton, maximised ? "Back to the panel (" + Shell.Commands.StudioKeymap.Get(Shell.Commands.StudioKeymap.MaximizeId).KeyLabel() + ")" : Shell.Commands.StudioKeymap.Tip(Shell.Commands.StudioKeymap.MaximizeId));
-            string what = devicePage ? DeviceTab : ClipTab;
+            string what = BothShown ? "Detail" : deviceShown ? DeviceTab : ClipTab;
             AutomationProperties.SetName(maximiseButton, maximised ? "Restore " + what : "Maximize " + what);
             string detailKey = Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel();
             collapseButton.Content = open ? "⌄" : "⌃";
@@ -441,7 +653,7 @@ namespace ReBuzz.Studio.Views.Detail
             ToolTip.SetTip(collapseButton, (open ? "Hide the detail (" : "Show the detail (") + detailKey + ")");
             floatButton.IsVisible = showRoll;
             MarkButton(floatButton, false);
-            MarkTab(clipButton, open && !devicePage);
+            MarkTab(clipButton, showClip);
             MarkTab(deviceButton, showDevice);
             Changed?.Invoke();
         }
@@ -480,7 +692,7 @@ namespace ReBuzz.Studio.Views.Detail
             }
             if (Parent is not Visual parent) return;
             gripDragging = true;
-            gripStartHeight = height;
+            gripStartHeight = PanelHeight;
             gripStartY = e.GetPosition(parent).Y;
             e.Pointer.Capture(grip);
             UpdateGripVisual(hover: true);
@@ -502,6 +714,50 @@ namespace ReBuzz.Studio.Views.Detail
             e.Handled = true;
         }
 
+        // #368: inner split drag between Clip (top) and Device (bottom); changes only the split.
+        double dividerStartHeight, dividerStartY;
+
+        void UpdateDividerVisual(bool hover)
+        {
+            bool active = hover || dividerDragging;
+            divider.BorderBrush = active ? StudioTokens.AccentBrush : StudioTokens.SurfaceBorderBrush;
+            dividerPill.Background = active ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
+        }
+
+        void DividerPressed(object sender, PointerPressedEventArgs e)
+        {
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+            if (e.ClickCount == 2)
+            {
+                DeviceHeight = DefaultDeviceHeight;
+                e.Handled = true;
+                return;
+            }
+            dividerDragging = true;
+            dividerStartHeight = ClampedDeviceHeight(stackGrid.Bounds.Height);
+            dividerStartY = e.GetPosition(stackGrid).Y;
+            e.Pointer.Capture(divider);
+            UpdateDividerVisual(hover: true);
+            e.Handled = true;
+        }
+
+        void DividerMoved(object sender, PointerEventArgs e)
+        {
+            if (!ReferenceEquals(e.Pointer.Captured, divider)) return;
+            double delta = dividerStartY - e.GetPosition(stackGrid).Y;
+            double target = Math.Clamp(dividerStartHeight + delta, MinDeviceHeight, MaxDeviceHeightFor(stackGrid.Bounds.Height));
+            SetDeviceHeight(target);
+        }
+
+        void DividerReleased(object sender, PointerReleasedEventArgs e)
+        {
+            if (!ReferenceEquals(e.Pointer.Captured, divider)) return;
+            dividerDragging = false;
+            e.Pointer.Capture(null);
+            UpdateDividerVisual(hover: divider.IsPointerOver);
+            e.Handled = true;
+        }
+
         static void MarkTab(Button b, bool on)
         {
             b.Background = Brushes.Transparent;
@@ -514,7 +770,7 @@ namespace ReBuzz.Studio.Views.Detail
         {
             b.Background = on ? StudioTokens.SelectionFillBrush : Brushes.Transparent;
             b.BorderBrush = on ? StudioTokens.AccentBrush : Brushes.Transparent;
-            b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+            b.Foreground = on ? StudioTokens.SelectionTextBrush : StudioTokens.TextSecondaryBrush;
         }
 
         static Button Glyph(string glyph, string tip, string name, Action run)

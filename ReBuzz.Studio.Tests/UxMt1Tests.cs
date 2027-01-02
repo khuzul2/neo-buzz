@@ -116,23 +116,35 @@ namespace ReBuzz.Studio.Tests
         /// <summary>The nearest pixel to <paramref name="want"/> along a box's left border (the border is two pixels wide).</summary>
         static int BorderDistance(MainWindow window, MachineView view, IMachine m, Color want)
         {
-            foreach (var v in window.GetVisualDescendants()) v.InvalidateVisual();
-            Settle();
             var canvas = view.Canvas;
-            var box = canvas.BoxOf(m);
-            int best = int.MaxValue;
-            using var bitmap = window.CaptureRenderedFrame();
-            using var fb = bitmap!.Lock();
-            bool rgba = fb.Format == Avalonia.Platform.PixelFormat.Rgba8888;
-            for (int dy = 6; dy <= 20; dy += 2)
-                for (double dx = 0; dx <= 2; dx += 1)
-                {
-                    var at = canvas.TranslatePoint(new Point((box.X + dx) * canvas.Zoom - canvas.Offset.X, (box.Center.Y + dy) * canvas.Zoom - canvas.Offset.Y), window)!.Value;
-                    int p = System.Runtime.InteropServices.Marshal.ReadInt32(fb.Address + (int)at.Y * fb.RowBytes + (int)at.X * 4);
-                    var c = rgba ? Color.FromRgb((byte)(p & 0xFF), (byte)((p >> 8) & 0xFF), (byte)((p >> 16) & 0xFF)) : Color.FromRgb((byte)((p >> 16) & 0xFF), (byte)((p >> 8) & 0xFF), (byte)(p & 0xFF));
-                    best = Math.Min(best, Distance(c, want));
-                }
-            return best;
+            int prevZoom = canvas.ZoomLevel;
+            var prevOffset = canvas.Offset;
+            // #373: measure at 100% zoom so a 2 px border is not anti-aliased against the background by FitToView zoom-out.
+            canvas.SetZoom(0);
+            try
+            {
+                foreach (var v in window.GetVisualDescendants()) v.InvalidateVisual();
+                Settle();
+                var box = canvas.BoxOf(m);
+                int best = int.MaxValue;
+                using var bitmap = window.CaptureRenderedFrame();
+                using var fb = bitmap!.Lock();
+                bool rgba = fb.Format == Avalonia.Platform.PixelFormat.Rgba8888;
+                for (int dy = 6; dy <= 20; dy += 2)
+                    for (double dx = 0; dx <= 2; dx += 1)
+                    {
+                        var at = canvas.TranslatePoint(new Point((box.X + dx) * canvas.Zoom - canvas.Offset.X, (box.Center.Y + dy) * canvas.Zoom - canvas.Offset.Y), window)!.Value;
+                        int p = System.Runtime.InteropServices.Marshal.ReadInt32(fb.Address + (int)at.Y * fb.RowBytes + (int)at.X * 4);
+                        var c = rgba ? Color.FromRgb((byte)(p & 0xFF), (byte)((p >> 8) & 0xFF), (byte)((p >> 16) & 0xFF)) : Color.FromRgb((byte)((p >> 16) & 0xFF), (byte)((p >> 8) & 0xFF), (byte)(p & 0xFF));
+                        best = Math.Min(best, Distance(c, want));
+                    }
+                return best;
+            }
+            finally
+            {
+                canvas.SetZoom(prevZoom);
+                canvas.ScrollTo(prevOffset);
+            }
         }
 
         // ------------------------------------------------------------------ the rules, on the song's own machines
@@ -320,11 +332,11 @@ namespace ReBuzz.Studio.Tests
             {
                 PopSong();
                 Settle();
-                Assert.That(view.TracksButton.Content, Is.EqualTo("Tracks"));
                 Assert.That(view.Canvas.TracksOn, Is.False, "off until the user turns it on");
                 Assert.That(view.Tracks.IsVisible, Is.False);
-                var p = view.TracksButton.TranslatePoint(new Point(view.TracksButton.Bounds.Width / 2, view.TracksButton.Bounds.Height / 2), window)!.Value;
-                Click(window, p);
+                // #373: Tracks is a check item in the canvas background menu.
+                var empty = view.Canvas.TranslatePoint(new Point(40, 40), window)!.Value;
+                Menu(window, view, empty, null, "Tracks");
                 Assert.That(view.Canvas.TracksOn, Is.True);
                 Assert.That(view.Tracks.IsVisible, Is.True);
                 Assert.That(Studio.Host.Registry.Read(MachineTracksPreference.Key, false, MachineTracksPreference.Section), Is.True, "kept in the settings");
@@ -335,8 +347,8 @@ namespace ReBuzz.Studio.Tests
                 PopSong();
                 Settle();
                 Assert.That(view.Tracks.Chips.Count, Is.EqualTo(8), "7 entries and Unrouted");
-                p = view.TracksButton.TranslatePoint(new Point(view.TracksButton.Bounds.Width / 2, view.TracksButton.Bounds.Height / 2), window)!.Value;
-                Click(window, p);
+                empty = view.Canvas.TranslatePoint(new Point(40, 40), window)!.Value;
+                Menu(window, view, empty, null, "Tracks");
                 Assert.That(view.Canvas.TracksOn, Is.False);
                 Assert.That(Studio.Host.Registry.Read(MachineTracksPreference.Key, false, MachineTracksPreference.Section), Is.False);
             }
@@ -559,7 +571,7 @@ namespace ReBuzz.Studio.Tests
                 // An outside change shows on the card; the meter follows the level of the track's wire.
                 bass.IsMuted = true;
                 Settle();
-                Assert.That(card.MuteButton.Foreground, Is.SameAs(StudioTokens.TextPrimaryBrush), "lit while muted");
+                Assert.That(card.MuteButton.Foreground, Is.SameAs(StudioTokens.SelectionTextBrush), "lit while muted");
                 bass.IsMuted = false;
                 Settle();
                 Assert.That(card.Meter.Level, Is.EqualTo(0));

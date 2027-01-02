@@ -207,7 +207,10 @@ namespace ReBuzz.Studio.Tests
             var get = Tool("audio_clip_get", new JsonObject { ["machine"] = (string)imported["machine"], ["clip"] = (string)imported["clip"] })["structuredContent"]!.AsObject();
             Assert.That((string)get["audio"]!["storage"], Is.EqualTo("memory"));
             Assert.That((bool)get["audio"]!["streams"], Is.False);
-            Assert.That(Directory.GetFiles(cache), Is.Empty, "no cache file for audio that stays in memory");
+            // Only this audio: the test before may still be writing its own cache in the background, and the folder is shared by the process.
+            string id = (string)get["audio"]!["id"];
+            Assert.That(id, Is.Not.Null.And.Not.Empty);
+            Assert.That(Directory.GetFiles(cache).Where(f => Path.GetFileName(f).StartsWith(id!, StringComparison.Ordinal)), Is.Empty, "no cache file for audio that stays in memory");
             var status = Tool("studio_status")["structuredContent"]!.AsObject();
             if (status["audio"] is JsonObject audio) Assert.That((long)audio["stream_underruns"], Is.GreaterThanOrEqualTo(0));
         }

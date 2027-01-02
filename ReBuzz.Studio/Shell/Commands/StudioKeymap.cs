@@ -93,6 +93,7 @@ namespace ReBuzz.Studio.Shell.Commands
             C("edit.paste", "Edit", "_Paste", "Cmd+V"),
             C("edit.duplicate", "Edit", "_Duplicate", "Cmd+D", help: "Machines, arrangement blocks and clips, placed right after themselves"),
             C("edit.delete", "Edit", "De_lete", "Delete|Back", "Back|Delete", native: false, help: "The selection; in the Session View the clip leaves its slot (with Shift its clip goes)"),
+            C("edit.search", "Edit", "Search Everything…", "Shift+Cmd+P", help: "Finds any action, track, control, sound or setting by name, and runs or shows it"),
             C("edit.selectall", "Edit", "Select _All", "Cmd+A"),
             C("edit.deselect", "Edit", "Deselect All", "Shift+Cmd+A|Esc"),
             C("edit.rename", "Edit", "Re_name…", "Cmd+R", help: "The selected machine, track or clip"),
@@ -109,6 +110,8 @@ namespace ReBuzz.Studio.Shell.Commands
             C("transport.loop", "Transport", "_Loop", "C", native: false, where: SingleKeyViews),
             C("transport.metronome", "Transport", "_Metronome", "K", native: false, where: SingleKeyViews, help: "A click on every beat, heard and never recorded"),
             C("transport.start", "Transport", "_Go to Start", "Home", native: false, where: SingleKeyViews),
+            C("transport.overdub", "Transport", "_Overdub", help: "What you play on armed tracks joins their clips: in the Arrangement into the clips there, elsewhere into the Session's"),
+            C("transport.capture", "Transport", "_Capture MIDI", help: "What you played lately on armed tracks, recording or not, becomes a clip"),
             C("transport.restartaudio", "Transport", "Restart _Audio", "F12", help: "Opens the audio device again"),
 
             C("view.machines", "View", "_Machines", "Cmd+1|F3", help: "The machine graph and routing"),
@@ -126,6 +129,9 @@ namespace ReBuzz.Studio.Shell.Commands
             C("device.find", "View", "_Find Parameter", "Cmd+F", help: "Searches the parameters of the Device page"),
             C("device.window", "View", "Open Device _Window", "Ctrl+Alt+O", "Alt+Cmd+O", help: "Opens the selected track's plug-in UI or device editor window"),
             C("view.addmachine", "View", "Add _Machine…", "Shift+Cmd+N", help: "Opens the machine browser on the Machines view, to search and add a machine (a double click on empty canvas does too)"),
+            C("view.tidyup", "View", "_Tidy Up", help: "Arranges machines left to right in the Machines view (only the selection when several are selected)"),
+            C("view.tracks", "View", "_Tracks", help: "Colors machines by track and shows the track bar in the Machines view"),
+            C("view.notewires", "View", "Note _Wires", help: "Shows or hides the dotted note wires in the Machines view (the note ports stay)"),
             C("view.cpu", "View", "C_PU Monitor", help: "Every machine's share of the audio engine's time, and the engine's total"),
             C("view.recorder", "View", "_Hard Disk Recorder", help: "Records the Master to a wave file as it plays, or over the song's loop"),
             C("view.console", "View", "_Debug Console", help: "The engine's log: what machines and the engine report"),
@@ -189,7 +195,7 @@ namespace ReBuzz.Studio.Shell.Commands
             yield return new ViewKey(M, K("Cmd+U"), "Unmute every machine");
             yield return new ViewKey(M, K("Cmd+R"), "Rename the selected machine");
             yield return new ViewKey(M, cmd + " + wheel, or pinch", "Zoom");
-            yield return new ViewKey(M, "Tracks button", "Color the machines by track");
+            yield return new ViewKey(M, "Tracks (canvas menu)", "Color the machines by track");
             yield return new ViewKey(M, "Point at a chip", "Light that track's path");
             yield return new ViewKey(M, "Click a chip", "Select the track's generator");
             yield return new ViewKey(M, "← → Home End", "Move from chip to chip");
@@ -219,6 +225,11 @@ namespace ReBuzz.Studio.Shell.Commands
             yield return new ViewKey(A, K("Cmd+R"), "Rename the track's machine");
             yield return new ViewKey(A, K("Cmd+Enter"), "Open the menu");
             yield return new ViewKey(A, "E", "Show or hide the envelope curves");
+            yield return new ViewKey(A, "A", "Automation mode: each track's curve over its clips");
+            yield return new ViewKey(A, "+ / −", "Zoom in or out");
+            yield return new ViewKey(A, "Click a track's name", "Show its level, pan, sends and inputs");
+            yield return new ViewKey(A, "Drag a track header's bottom edge", "Make the track taller (double-click: as it was)");
+            yield return new ViewKey(A, "Right-click the ruler", "Follow, bar length, Tempo and Markers rows, zoom");
             yield return new ViewKey(A, K("Esc"), "Deselect");
 
             const string S = "Session";

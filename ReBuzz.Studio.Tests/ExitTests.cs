@@ -323,8 +323,6 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 var page = ClipView.Page;
                 Assert.That(window.Detail.IsOpen && window.Detail.IsClip, Is.True, "Detail > Clip is open");
-                var boxes = page.GetLogicalDescendants().OfType<ComboBox>().ToList();
-                ComboBox machineBox = boxes[0], clipBox = boxes[1];
 
                 void WriteNotes(IClip target, params (int Row, int Rows, int Midi, int Vel)[] items)
                 {
@@ -333,16 +331,17 @@ namespace ReBuzz.Studio.Tests
                     Settle();
                 }
 
-                Choose(machineBox, poly.Name);
-                Choose(clipBox, "00");
+                // #371: ClipPage exposes internal machine/clip choice after the old Machine/Clip row moved into ClipTitleBar.
+                page.ChooseClip(poly.Clips.Single(p => p.Name == "00"));
+                Settle();
                 Assert.That(page.Clip, Is.SameAs(poly.Clips.Single(p => p.Name == "00")), "Poly's clip from the gear menu");
                 WriteNotes(page.Clip, (0, 4, 60, 100), (4, 4, 64, 100), (8, 4, 67, 100), (12, 4, 72, 100));
                 Assert.That(ReBuzz.Core.Notes.SongNotes.For(Core, page.Clip).Notes().Select(n => (n.Time, n.Note)).ToArray(),
                     Is.EqualTo(new[] { (0, 60), (4 * Row, 64), (8 * Row, 67), (12 * Row, 72) }));
                 Studio.Screenshot(window, "exit-5-clip-poly");
 
-                // New clip (the button): Poly's 01.
-                ClickControl(page.GetLogicalDescendants().OfType<Button>().Single(b => b.Content as string == "New clip"));
+                // New Clip: Poly's 01.
+                page.CreateNewClip();
                 Settle();
                 var poly01 = poly.Clips.SingleOrDefault(p => p.Name == "01");
                 Assert.That(poly01, Is.Not.Null, "New clip made 01");
@@ -352,8 +351,8 @@ namespace ReBuzz.Studio.Tests
                     Is.EqualTo(new[] { (0, 62), (2 * Row, 65), (5 * Row, 69), (10 * Row, 62) }));
 
                 // Keys Test's 00.
-                Choose(machineBox, bass.Name);
-                Choose(clipBox, "00");
+                page.ChooseClip(bass.Clips.Single(p => p.Name == "00"));
+                Settle();
                 var bass00 = bass.Clips.Single(p => p.Name == "00");
                 WriteNotes(bass00, (0, 1, 60, 100), (2, 1, 71, 100), (4, 1, 60, 100), (6, 1, 69, 100));
                 Assert.That(ReBuzz.Core.Notes.SongNotes.For(Core, bass00).Notes().Count, Is.EqualTo(4), "four notes");
@@ -461,7 +460,7 @@ namespace ReBuzz.Studio.Tests
                     session.RefreshState();
                     Assert.That(engine.GetState(layout.SequenceOf(1), bass00), Is.EqualTo(ClipState.Playing), "it plays");
                     Studio.Screenshot(window, "exit-9-session");
-                    ClickControl(session.StopAllButton);
+                    ClickControl(session.StopAllCell);
                     PumpTicks(4);
                     ClickControl(session.BackButton);
                     PumpTicks(2);

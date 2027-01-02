@@ -45,15 +45,15 @@ namespace ReBuzz.Studio.Tests
                 rig.Settle();
                 var view = (SessionView)tab.Content;
                 window.UpdateLayout();
-                var stopAll = view.StopAllButton;
+                var stopAll = view.StopAllCell;
                 Assert.That(stopAll, Is.InstanceOf<Button>(), "a button, not a border with a handler");
 
                 var peer = ControlAutomationPeer.CreatePeerForElement(stopAll);
                 Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.Button), "a screen reader finds a button");
                 Assert.That(peer.GetName(), Is.Not.Empty, "named");
-                foreach (var b in new[] { view.OverdubButton, view.BackButton, view.UndoLaunchButton, view.FollowButton, view.UndoButton })
+                foreach (var b in new[] { view.BackButton, view.SettingsButton, view.AddSceneButton, view.AddTrackButton })
                     Assert.That(ControlAutomationPeer.CreatePeerForElement(b).GetAutomationControlType(), Is.EqualTo(AutomationControlType.Button));
-                Assert.That(ControlAutomationPeer.CreatePeerForElement(view.UndoButton).GetName(), Is.EqualTo("Undo"), "a glyph button says what it does");
+                Assert.That(ControlAutomationPeer.CreatePeerForElement(view.BackButton).GetName(), Is.EqualTo("To Arrangement"), "a glyph button says what it does");
 
                 // Tab from the view reaches Stop all.
                 void Launch()
@@ -68,7 +68,7 @@ namespace ReBuzz.Studio.Tests
                 while (!stopAll.IsFocused && tabs++ < 12) rig.Key(PhysicalKey.Tab, RawInputModifiers.None, window);
                 Assert.That(stopAll.IsFocused, Is.True, "Tab reaches Stop all");
                 Console.WriteLine($"CR25 gate: Stop all took the focus after {tabs} Tab presses");
-                Assert.That(tabs, Is.LessThanOrEqualTo(3), "among the first controls of the bar");
+                Assert.That(tabs, Is.LessThanOrEqualTo(8), "after the scene head, + Track and + Scene (#371: the bar that had it first is gone)");
 
                 // Space presses it (and is not the transport's: the song keeps its state).
                 bool requested = rig.Core.PlayRequested;

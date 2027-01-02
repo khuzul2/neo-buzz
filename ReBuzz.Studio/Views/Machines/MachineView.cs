@@ -32,12 +32,12 @@ namespace ReBuzz.Studio.Views.Machines
     {
         readonly ScrollBar horizontal = new ScrollBar { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, AllowAutoHide = true };
         readonly ScrollBar vertical = new ScrollBar { Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Right, AllowAutoHide = true };
-        readonly Slider zoom = new Slider { Minimum = -MachineCanvas.ZoomLevels, Maximum = MachineCanvas.ZoomLevels, TickFrequency = 1, IsSnapToTickEnabled = true, Width = 100, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
         bool syncing;
 
         readonly Views.Browser.MachineBrowserPopup popup;
         readonly Border starters;
-        readonly Button tracksButton, noteWiresButton;
+        readonly Border cornerPanel;
+        readonly Button tidyUpButton, zoomOutButton, zoomPercentButton, fitButton, zoomInButton;
         readonly TrackBar trackBar;
         readonly TrackCard card;
 
@@ -51,40 +51,84 @@ namespace ReBuzz.Studio.Views.Machines
             Canvas.Menus = Menus;
             Canvas.Amp = Amp;
 
-            // MT1 (ux-overhaul.md §11): the Tracks toggle, the bar of chips under the top bar, and the card of the lit track.
-            tracksButton = Shell.Design.StudioButtons.KeepFocus(new Button { Content = "Tracks", Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(1), Padding = new Thickness(10, 3), FontSize = Shell.Design.StudioTokens.FontBody });
-            Avalonia.Automation.AutomationProperties.SetName(tracksButton, "Tracks");
-            ToolTip.SetTip(tracksButton, "Color the machines by track: a generator and what only it feeds, up to the Master or a shared machine. Hover or click a chip to light one track");
-            tracksButton.Click += (s, e) => MachineTracksPreference.On = !MachineTracksPreference.On;
-            noteWiresButton = Shell.Design.StudioButtons.KeepFocus(new Button { Content = "Note wires", Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(1), Padding = new Thickness(10, 3), FontSize = Shell.Design.StudioTokens.FontBody });
-            Avalonia.Automation.AutomationProperties.SetName(noteWiresButton, "Note wires");
-            ToolTip.SetTip(noteWiresButton, "Show or hide the dotted note wires (the note ports stay)");
-            noteWiresButton.Click += (s, e) => NoteWiresPreference.On = !NoteWiresPreference.On;
+            // MT1 (ux-overhaul.md §11): the bar of chips (shown in Tracks mode) and the card of the lit track.
             trackBar = new TrackBar(core, Canvas);
             card = new TrackCard(core, Canvas);
             Canvas.LitChanged += UpdateCard;
             Canvas.ViewChanged += UpdateCard;
             Canvas.LevelsTicked += card.Refresh;
 
-            // The top bar (TopBorderStyle; 32 px, for Fluent's slider) with the zoom slider on the right.
-            var bar = new Border
-            {
-                Height = 32,
-                BorderThickness = new Thickness(0, 0, 0, 1),
-                BorderBrush = Shell.Design.StudioTokens.SurfaceBorderBrush,
-                Child = new DockPanel { LastChildFill = false, Children = { Left(tracksButton), Left(noteWiresButton), Right(zoom) } },
-            };
-            SetDock(bar, Dock.Top);
-            Children.Add(bar);
+            // #373: the top bar over the canvas is gone; TrackBar stays docked at the top in Tracks mode.
             SetDock(trackBar, Dock.Top);
             Children.Add(trackBar);
+
+            // #373: floating bottom-right corner panel with Tidy Up, zoom out, zoom percent (click: 100%), Fit, zoom in.
+            var tidyGlyph = new Avalonia.Controls.Shapes.Path
+            {
+                Data = Geometry.Parse("M 1,2 H 5 V 5 H 1 Z M 1,9 H 5 V 12 H 1 Z M 9,5.5 H 13 V 8.5 H 9 Z M 5,3.5 H 7 V 7 H 9 M 5,10.5 H 7 V 7"),
+                Stroke = Shell.Design.StudioTokens.TextPrimaryBrush,
+                StrokeThickness = 1.2,
+                Width = 14,
+                Height = 14,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            tidyUpButton = Shell.Design.StudioButtons.KeepFocus(new Button
+            {
+                Content = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 5,
+                    Children = { tidyGlyph, new TextBlock { Text = "Tidy Up", VerticalAlignment = VerticalAlignment.Center } },
+                },
+            });
+            tidyUpButton.Classes.Add("ghost");
+            Avalonia.Automation.AutomationProperties.SetName(tidyUpButton, "Tidy Up");
+            ToolTip.SetTip(tidyUpButton, Shell.Commands.StudioKeymap.Tip("view.tidyup"));
+            tidyUpButton.Click += (s, e) => Canvas.TidyUp();
+
+            zoomOutButton = Shell.Design.StudioButtons.Icon(Shell.Design.StudioButtons.KeepFocus(new Button { Content = "−" }), "Zoom Out", "Zoom out");
+            zoomOutButton.Click += (s, e) => Canvas.SetZoom(Canvas.ZoomLevel - 1);
+
+            zoomPercentButton = Shell.Design.StudioButtons.KeepFocus(new Button { Content = "100%" });
+            zoomPercentButton.Classes.Add("ghost");
+            Avalonia.Automation.AutomationProperties.SetName(zoomPercentButton, "Zoom");
+            ToolTip.SetTip(zoomPercentButton, "Reset zoom to 100%");
+            zoomPercentButton.Click += (s, e) => Canvas.SetZoom(0);
+
+            fitButton = Shell.Design.StudioButtons.KeepFocus(new Button { Content = "Fit" });
+            fitButton.Classes.Add("ghost");
+            Avalonia.Automation.AutomationProperties.SetName(fitButton, "Fit to View");
+            ToolTip.SetTip(fitButton, "Fit the whole song in the view");
+            fitButton.Click += (s, e) => Canvas.FitToView();
+
+            zoomInButton = Shell.Design.StudioButtons.Icon(Shell.Design.StudioButtons.KeepFocus(new Button { Content = "+" }), "Zoom In", "Zoom in");
+            zoomInButton.Click += (s, e) => Canvas.SetZoom(Canvas.ZoomLevel + 1);
+
+            var sep = new Border { Width = 1, Margin = new Thickness(2, 4), Background = Shell.Design.StudioTokens.SurfaceBorderBrush };
+            cornerPanel = new Border
+            {
+                Background = Shell.Design.StudioTokens.SurfacePanelBrush,
+                BorderBrush = Shell.Design.StudioTokens.SurfaceBorderBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(4, 2),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 12, 12),
+                Child = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 2,
+                    Children = { tidyUpButton, sep, zoomOutButton, zoomPercentButton, fitButton, zoomInButton },
+                },
+            };
 
             // The canvas fills the view; the amp control's layer is above it (WPF's ampCanvas).
             Canvas.Browser = Model;
             popup = new Views.Browser.MachineBrowserPopup(Model);
             var layer = new Avalonia.Controls.Canvas { Children = { Amp, popup, card } };
             starters = BuildStarters();
-            Children.Add(new Panel { Children = { Canvas, starters, horizontal, vertical, layer } });
+            Children.Add(new Panel { Children = { Canvas, starters, cornerPanel, horizontal, vertical, layer } });
             Canvas.BrowseRequested += OnBrowse;
             Canvas.PointerPressed += (s, e) => popup.Hide();
             Canvas.MachinesChanged += UpdateStarters;
@@ -101,7 +145,7 @@ namespace ReBuzz.Studio.Views.Machines
             Canvas.ViewChanged += Sync;
             horizontal.ValueChanged += (s, e) => { if (!syncing) Canvas.ScrollTo(new Vector(e.NewValue, Canvas.Offset.Y)); };
             vertical.ValueChanged += (s, e) => { if (!syncing) Canvas.ScrollTo(new Vector(Canvas.Offset.X, e.NewValue)); };
-            zoom.ValueChanged += (s, e) => { if (!syncing) Canvas.SetZoom((int)Math.Round(e.NewValue)); };
+            Sync();
         }
 
         /// <summary>
@@ -290,25 +334,16 @@ namespace ReBuzz.Studio.Views.Machines
             NoteWiresPreference.Changed -= ApplyNoteWires;
         }
 
-        void ApplyNoteWires(bool on)
-        {
-            Canvas.NoteWiresShown = on;
-            noteWiresButton.Background = on ? Shell.Design.StudioTokens.SelectionFillBrush : Avalonia.Media.Brushes.Transparent;
-            noteWiresButton.BorderBrush = on ? Shell.Design.StudioTokens.AccentBrush : Avalonia.Media.Brushes.Transparent;
-            noteWiresButton.Foreground = on ? Shell.Design.StudioTokens.TextPrimaryBrush : Shell.Design.StudioTokens.TextSecondaryBrush;
-        }
+        void ApplyNoteWires(bool on) => Canvas.NoteWiresShown = on;
 
         // ------------------------------------------------------------------ Tracks (MT1)
 
-        /// <summary>The Tracks toggle changed (here or in another Machines view): the canvas, the bar and the button follow.</summary>
+        /// <summary>The Tracks toggle changed (here or in another Machines view): the canvas and the bar follow.</summary>
         void ApplyTracks(bool on)
         {
             Canvas.TracksOn = on;
             trackBar.IsVisible = on;
             if (on) trackBar.Rebuild();
-            tracksButton.Background = on ? Shell.Design.StudioTokens.SelectionFillBrush : Avalonia.Media.Brushes.Transparent;
-            tracksButton.BorderBrush = on ? Shell.Design.StudioTokens.AccentBrush : Avalonia.Media.Brushes.Transparent;
-            tracksButton.Foreground = on ? Shell.Design.StudioTokens.TextPrimaryBrush : Shell.Design.StudioTokens.TextSecondaryBrush;
             UpdateCard();
         }
 
@@ -382,8 +417,13 @@ namespace ReBuzz.Studio.Views.Machines
             return Cross(a, z, r.TopLeft, r.TopRight) || Cross(a, z, r.TopRight, r.BottomRight) || Cross(a, z, r.BottomRight, r.BottomLeft) || Cross(a, z, r.BottomLeft, r.TopLeft);
         }
 
-        /// <summary>The Tracks toggle (tests).</summary>
-        public Button TracksButton => tracksButton;
+        /// <summary>The bottom-right corner panel (Tidy Up and zoom controls) (#373).</summary>
+        public Border CornerPanel => cornerPanel;
+        public Button TidyUpButton => tidyUpButton;
+        public Button ZoomOutButton => zoomOutButton;
+        public Button ZoomPercentButton => zoomPercentButton;
+        public Button FitButton => fitButton;
+        public Button ZoomInButton => zoomInButton;
 
         /// <summary>The chips of the tracks, groups and returns, and Unrouted.</summary>
         public TrackBar Tracks => trackBar;
@@ -446,25 +486,12 @@ namespace ReBuzz.Studio.Views.Machines
             return true;
         }
 
-        static Control Right(Control c)
-        {
-            DockPanel.SetDock(c, Dock.Right);
-            return c;
-        }
-
-        static Control Left(Control c)
-        {
-            DockPanel.SetDock(c, Dock.Left);
-            return c;
-        }
-
         public ReBuzzCore Core { get; }
         public MachineCanvas Canvas { get; }
         public MachineMenus Menus { get; }
         public AmpControl Amp { get; }
-        public Slider ZoomSlider => zoom;
 
-        /// <summary>The scroll bars and the slider follow the canvas.</summary>
+        /// <summary>The scroll bars and the corner zoom readout follow the canvas (#373).</summary>
         void Sync()
         {
             syncing = true;
@@ -478,7 +505,9 @@ namespace ReBuzz.Studio.Views.Machines
                 vertical.Maximum = Math.Max(0, extent.Height - view.Height);
                 vertical.ViewportSize = view.Height;
                 vertical.Value = Canvas.Offset.Y;
-                zoom.Value = Canvas.ZoomLevel;
+                zoomPercentButton.Content = Math.Round(Canvas.Zoom * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+                zoomOutButton.IsEnabled = Canvas.ZoomLevel > -MachineCanvas.ZoomLevels;
+                zoomInButton.IsEnabled = Canvas.ZoomLevel < MachineCanvas.ZoomLevels;
                 // Fork (UX2, A-085): a bar with nothing to scroll (or a pixel's worth) draws nothing, not a hairline.
                 horizontal.IsVisible = horizontal.Maximum > 1;
                 vertical.IsVisible = vertical.Maximum > 1;

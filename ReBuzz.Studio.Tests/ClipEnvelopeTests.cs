@@ -282,7 +282,6 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Canvas.IsKeyboardFocusWithin || rig.View.IsKeyboardFocusWithin, Is.True);
             rig.Key(PhysicalKey.E);
             Assert.That(rig.Canvas.Envelopes, Is.True, "E toggles the curves");
-            Assert.That(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(rig.View).OfType<Avalonia.Controls.Primitives.ToggleButton>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Envelopes on clips").IsChecked, Is.True, "the toggle follows");
             var curve = rig.Canvas.CurveOfClip(clip.Clip);
             Assert.That(curve, Is.Not.Null);
             Assert.That(curve!.Value.Key, Is.EqualTo(clip.Key), "the first parameter with data");
@@ -291,6 +290,8 @@ namespace ReBuzz.Studio.Tests
 
             // The track's header chooses another parameter: saved in the song's fork data.
             var voice = KeyOf(clip.Machine, "Voice mode");
+            rig.Canvas.OpenTrackHeader(clip.Machine);
+            Settle();
             rig.Click(rig.Of(rig.View.Headers.Find<Avalonia.Controls.Button>("Clip curve of Lead")!));
             Assert.That(rig.View.Headers.LastCurvePicker, Is.Not.Null);
             Assert.That(rig.View.Headers.LastCurvePicker.Choose("Voice mode"), Is.True);

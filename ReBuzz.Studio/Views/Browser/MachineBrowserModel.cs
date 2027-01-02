@@ -27,7 +27,10 @@ namespace ReBuzz.Studio.Views.Browser
         }
 
         public GearItem Gear { get; }
+        /// <summary>Saved key for favorites, recents, collections, row tags and drag data (#373).</summary>
         public string Name => Gear.DisplayName;
+        /// <summary>User-facing name: plug-ins show as "Neo Plug - &lt;plug-in name&gt;" (#373).</summary>
+        public string DisplayName => ReBuzz.Core.Drop.GearNames.DisplayName(Gear.Instrument);
         public string Category { get; }
         public string Brand { get; }
         public string UseFor { get; }
@@ -114,7 +117,8 @@ namespace ReBuzz.Studio.Views.Browser
                     list.Add(plug ? new MachineEntry(g, PlugIns, new[] { "plug-in" }, "", vendor)
                                   : new MachineEntry(g, e?.Category ?? "", e?.Tags ?? Array.Empty<string>(), e?.UseFor ?? "", BrandOf(g, dll)));
                 }
-            return list.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            // #373: the teaching machines come after the ones for making music, so they don't fill the first screen of Instruments.
+            return list.OrderBy(m => m.Name.StartsWith("Neo Learn", StringComparison.Ordinal)).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         static readonly string[] Brands = { "Neo" };
@@ -130,7 +134,9 @@ namespace ReBuzz.Studio.Views.Browser
             return author;
         }
 
-        public MachineEntry Find(string name) => Entries.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        public MachineEntry Find(string name) =>
+            Entries.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            ?? Entries.FirstOrDefault(e => e.DisplayName.Equals(name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Neo Poly, Neo Drums and Neo Wave, when installed.</summary>
         public IReadOnlyList<MachineEntry> Starters => StarterNames.Select(Find).Where(e => e != null).ToList();
@@ -166,7 +172,7 @@ namespace ReBuzz.Studio.Views.Browser
                 if (favouritesOnly && !favs.Contains(e.Name)) continue;
                 double total = 0;
                 bool all = true;
-                var name = Words(e.Name);
+                var name = Words(e.DisplayName).Concat(Words(e.Name)).Distinct().ToArray();
                 var tags = e.Tags.SelectMany(Words).Concat(e.Tags.Select(t => t.ToLowerInvariant())).Distinct().ToArray();
                 var cat = Words(e.Category);
                 var use = Words(e.UseFor);
@@ -176,7 +182,7 @@ namespace ReBuzz.Studio.Views.Browser
                     int fields = 0;
                     if (name.Any(n => Same(w, n))) { best = 5; fields++; }
                     else if (name.Any(n => Means(w, n))) { best = 4.5; fields++; }
-                    else if (e.Name.Contains(w, StringComparison.OrdinalIgnoreCase)) { best = 3.5; fields++; }
+                    else if (e.DisplayName.Contains(w, StringComparison.OrdinalIgnoreCase) || e.Name.Contains(w, StringComparison.OrdinalIgnoreCase)) { best = 3.5; fields++; }
                     if (tags.Any(t => Same(w, t))) { best = Math.Max(best, 4); fields++; }
                     else if (tags.Any(t => Means(w, t))) { best = Math.Max(best, 3.5); fields++; }
                     if (cat.Any(c => Means(w, c))) { best = Math.Max(best, 3); fields++; }

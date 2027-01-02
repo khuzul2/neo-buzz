@@ -137,7 +137,7 @@ namespace ReBuzz.Studio.Views.Session
                 stopAll.Measure(new Size(rightWidth, StopRowHeight));
                 mixer.Measure(new Size(leftWidth, mixerHeight));
                 master.Measure(new Size(rightWidth, mixerHeight));
-                hint.Measure(new Size(Math.Max(0, width - rightWidth), Math.Max(0, gridHeight - HeaderHeight - Gap)));
+                hint.Measure(new Size(Math.Max(0, width - rightWidth), Math.Max(0, gridHeight - view.headerHeight - Gap)));
                 scenesDivider.Measure(new Size(1, height));
                 fadeLeft.Measure(new Size(FadeWidth, height));
                 fadeRight.Measure(new Size(FadeWidth, height));
@@ -153,7 +153,7 @@ namespace ReBuzz.Studio.Views.Session
                 stopAll.Arrange(new Rect(leftWidth, gridHeight, rightWidth, StopRowHeight));
                 mixer.Arrange(new Rect(0, gridHeight + StopRowHeight, leftWidth, mixerHeight));
                 master.Arrange(new Rect(leftWidth, gridHeight + StopRowHeight, rightWidth, mixerHeight));
-                hint.Arrange(new Rect(0, HeaderHeight + Gap, Math.Max(0, final.Width - rightWidth), Math.Max(0, gridHeight - HeaderHeight - Gap)));
+                hint.Arrange(new Rect(0, view.headerHeight + Gap, Math.Max(0, final.Width - rightWidth), Math.Max(0, gridHeight - view.headerHeight - Gap)));
                 scenesDivider.Arrange(new Rect(leftWidth, 0, 1, final.Height));
                 fadeLeft.Arrange(new Rect(0, 0, FadeWidth, final.Height));
                 fadeRight.Arrange(new Rect(Math.Max(0, leftWidth - FadeWidth - view.vBarWidth), 0, FadeWidth, final.Height));
@@ -186,7 +186,8 @@ namespace ReBuzz.Studio.Views.Session
                 {
                     if (!IsLeft(e, this) || e.ClickCount != 2) return;
                     int row = (int)(e.GetPosition(this).Y / (RowHeight + Gap));
-                    if (row >= 0 && row < Rows)
+                    if (scenesColumn) row++;      // #371: "+ Scene" has the first row
+                    if (row >= 0 && row < Rows + (scenesColumn ? 1 : 0))
                         view.UseSpareRow(scenesColumn ? -1 : Track, view.sceneCount + row);
                     e.Handled = true;
                 };

@@ -156,7 +156,7 @@ namespace ReBuzz.Studio.Tests
                     ReBuzz.Studio.Views.StudioSelection.For(Core).SelectMachine(demo.Lead, window);
                     window.Detail.ShowDevice();
                     Settle();
-                    var view = ((ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage).Page!.Parameters;
+                    var view = ((ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage).FullPage()!.Parameters;
                     var row = view.Layout.All.First(p => p.Parameter == lead);
                     view.List.Reveal(row);
                     view.List.SetFocus(row);
@@ -164,6 +164,7 @@ namespace ReBuzz.Studio.Tests
                     Settle();
                     Shot(window, "029-device-modulation-ring", "The device view of Lead with its cutoff modulated: a ring in the Control colour over the slider shows where the modulation reaches, a tick the value you set and a dot the value now.",
                         "Modulate a parameter, then select its machine.");
+                    ((ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage).OnePage = false;
                     window.Detail.Close();
                     Settle();
                 }
@@ -179,9 +180,9 @@ namespace ReBuzz.Studio.Tests
             });
             Try("024-machines-zoomed", () =>
             {
-                machines.ZoomSlider.Value = 3;
+                machines.Canvas.SetZoom(3);
                 Settle();
-                Shot(window, "024-machines-zoomed", "Machines zoomed in (zoom slider at 3).", "⌘ + scroll wheel, a pinch, or the zoom slider (top right).");
+                Shot(window, "024-machines-zoomed", "Machines zoomed in (zoom level 3).", "⌘ + scroll wheel, a pinch, or the zoom buttons (bottom right).");
                 machines.Canvas.FitToView();             // the whole song again (UX22), as a middle double click does; zoom 0 alone cuts the Master off in this window
                 Settle();
             });
@@ -302,12 +303,18 @@ namespace ReBuzz.Studio.Tests
                 var filter = Core.SongCore.MachinesList.First(m => m.Name == "Filter");
                 var mod = ModulationBoard.Of(lfo)!;
                 ReBuzz.Agent.ModulationEdits.Add(Core, mod, filter, filter.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == "Resonance"), 0, -35);
-                var w = ReBuzz.Studio.Views.Modulation.ModulationMatrixWindow.Open(mod);
+                Dialogs.Responder = (m, c, b) => UserAnswer.No;
+                var w = new MainWindow(Studio.Host) { Width = 1440, Height = 900 };     // on this song: the LFO and the filter stay
+                w.Show();
+                w.ShowView("Machines");
                 Settle();
-                w.Choose("LFO", "Filter", "Cutoff");
+                w.OpenMapList(midi: false, modulation: true, expandAddByName: true, preselect: mod);
                 Settle();
-                Shot(w, "494-modulation-matrix", "The modulation matrix (P5b): every modulation in the song as a row (source, machine, parameter, depth, polarity, Remove) and, above, + Add with a source, a machine and a parameter chosen from lists.", "View ▸ Modulation Matrix.");
-                w.Close();
+                w.MapList?.Choose("LFO", "Filter", "Cutoff");
+                Settle();
+                Shot(w, "494-modulation-matrix", "View ▸ Modulation Matrix (#374): opens Map mode with Everything Mapped filtered to Modulation and Add by Name expanded.", "View ▸ Modulation Matrix.");
+                w.MapLayer?.Mode.Exit();
+                MachineViewTests.Close(w);
                 foreach (var m in new[] { lfo, filter }) Core.UiHost.ReleaseMachine(m);
                 Core.SongCore.DeleteMachines(new[] { lfo, filter });
             });

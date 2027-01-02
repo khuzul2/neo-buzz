@@ -344,7 +344,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(page.EmptyState.IsVisible, Is.True, "the Clip editor");
                 Assert.That(page.EmptyState.Title, Is.EqualTo("No machine to edit"));
                 Assert.That(Labels(page.EmptyState), Is.EqualTo(starters.Concat(new[] { "Add machine…" }).ToList()));
-                Assert.That(page.Roll.IsVisible, Is.False, "and not the roll's own message under it");
+                Assert.That(page.Roll.IsRollBodyVisible, Is.False, "and not the roll's own message under it");
 
                 // Device (nothing selected: the Master, a click on it, has a device view of its own).
                 StudioSelection.For(Core).Clear(this);
@@ -457,7 +457,7 @@ namespace ReBuzz.Studio.Tests
                 window.Detail.ShowDevice();
                 Settle(window);
                 var dock = (ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage;
-                Assert.That(dock.Page, Is.Not.Null, "the device view of the new machine");
+                Assert.That(dock.Chain?.Boxes.Select(b => b.Machine), Is.EqualTo(new[] { poly }), "the device chain of the new machine");
                 var keyboard = NeoBuzz.Editor.MachineKeyboardFrame.Of(dock.Frame);
                 Assert.That(keyboard, Is.Not.Null, "with its keyboard under it");
                 keyboard!.SetShown(true);

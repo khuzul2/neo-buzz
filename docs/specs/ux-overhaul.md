@@ -858,3 +858,88 @@ The last task of the AUD1 polish. Every ratchet check ran against a baseline (a 
 - **Wording.** The studio's own literals were fixed (Favorites, Maximize, Color, Canceled; the glossary's words Instrument, Arrangement and MIDI Map; "−" and "…"). The command id `view.maximise` and the theme keys named "MV Generator" are the names saved key maps and themes know them by, so they stay (`wording-ok`, with `StudioKeymap.MaximizeId` as the one spelling of the id). The text of 48 `Params.def` files was written the same way (no space before %, "−" for a minus, "…") and regenerated: the parameter ids, names, ranges and defaults did not change. **Still open** (each is over 30 lines of one file, or pinned by goldens, and waits for the owner's decision, issue #303): the `Params.def` texts of Dye Essence, Neo EQ (which also names two products in the Shape description), Neo Sampler, Neo Step and Neo Drums, and nine preset names with " %" or an ASCII minus (`Presets.txt` of Neo Chip, EQ, Imager, Multiband and Utility). `WordingTests` fails until they are done.
 - **Gallery checks.** With their baselines gone, the Mac gallery found the Audio From and MIDI From box cutting "USB Keyboard (offline)" (shots 562 and 563): the closed box now reads "⊘ USB Keyboard" and the tooltip has the whole name. Four Session shots (043 to 046) had not been captured since their view was no longer in front; they show the Session first.
 - **Gallery.** The numbering of the shots that shared a number was repaired (`ui-gallery.md` §6). The Debug Console has the tool-window header, and the Audio From and MIDI From boxes name the chosen input in full in their tooltip.
+
+### SU1: the simpler interface, step 1 (`ux/1-search-and-hints`, #367)
+
+On 2027-01-01 the user picked a design for each of nine parts of the interface, to make it simpler with every feature kept. It is built in seven steps. This is the first: nothing moves yet, and anything can be found by name.
+
+- **Search everything** (Shift+Cmd+P, Edit ▸ Search Everything…): one box over the window (`Shell/Commands/SearchBox.cs`). It finds the menus' commands (walked from `MenuModel`, so a new menu entry is found with no more work), the song's machines, what can be added (machines, plug-ins, presets), the preference pages and their settings, and every control the Device panel shows (`SearchSources.cs`). Case and accents don't matter, every word must match, and the order is: the name itself, names that start with it, words that start with it, the rest (`SearchModel.Find`). A command that can't run now is dimmed. Running closes the box first and gives the focus back, so Delete or Cut act where they would have.
+- **The hint line** (`Shell/HintLine.cs`): the status line's left part names what is under the mouse, or what Tab moved to, from its tooltip. There is no second set of texts. The audio's health stays before it; the engine's figures and the notices moved to the right end. It works on pointer and focus events only.
+- **Record is red** wherever it is lit: the studio's rule for a lit switch painted the selection fill over a button's own lit color; it now goes through the checked resources. The Arrangement's own Record has the red too.
+- **The Arrangement's highlighted track is selected** when the view opens and nothing else is, so the Device panel shows its machine.
+- **Notes on clips** are the clip's own hue, darker on a light clip and lighter on a dark one (`ArrangementCanvas.NoteShade`, 3:1 at least), in place of one bright green.
+- **Tests:** `SimplerUiTests`, `SearchTests`; gallery 890 and 891. Opening the search over 5,685 things took 25 ms on the Linux box.
+
+### SU2: the simpler interface, step 2 (`ux/2-one-bar`, #368)
+
+One top bar, switches for the panels at the bottom, and a clip and its devices open together. Every control that left its place is still one or two clicks away, and in the menus and the search.
+
+- **The top bar is one row** (`TransportBar.cs`, `OneRow`): browser, tempo, signature, metronome, play, stop, record, overdub, loop, capture, clock, the three views, Map, Search, the Master's meter, the MIDI light and "⋯". Tap takes the place of "BPM" while the pointer or the focus is on the tempo. A click on the clock switches it between bars and minutes (kept in the settings). A double-click on Stop goes to the start, in place of the separate button. Overdub and Capture do what the view in front does with them.
+- **"⋯"** holds what is set rarely: where MIDI goes (with Lock and Keys), History, Song Notes and the MIDI Page. In a narrow window the bar moves its least used controls there, so nothing is cut off.
+- **The bottom switches** Clip, Device and Mixer are at the right end of the status line. Clip and Device each show or hide their page, so both can be open, one above the other, with a divider that is remembered. With both open at 1440×900 the Session keeps more than three rows. The panel's own key closes and brings back what was open; a page asked for by name opens alone. With nothing selected, the devices shown under a clip are its machine's.
+- **Tab order** follows the eye: bar, view, panel, bottom line.
+- **Kept for later steps:** the Session's and the Arrangement's own Overdub and Capture buttons (steps 4 and 5), the closed browser's rail (step 6), and the Mixer as a window of its own.
+- **Tests:** `OneBarTests`, `DetailStackTests`; gallery 990 and 991.
+
+### SU3: the simpler interface, step 3 (`ux/3-devices`, #369)
+
+The Device panel shows the whole chain of the selected track, as the user chose (2C): note effects, instrument and effects side by side in signal order.
+
+- **The chain** (`Views/Device/ChainView.cs`, `ChainBox.cs`): one box per device with on/off, its presets, its editor, All Controls and fold, and its eight main controls (macros, then pinned, then the first of its layout). They are the cells the complete page has, so menus, modulation, automation and MIDI badges work on them. The last card says where the track goes and what it sends to; a click selects that. A side chain adds no box. One timer serves the chain, and only while it is visible.
+- **"+" between two boxes** (`ChainAdd.cs`) lists what fits there, note effects before the instrument and effects after it, filters while you type and inserts in place: one undo step. A plug-in is listed as "Neo Plug - " and its name.
+- **Modulators** (`ChainModulators.cs`) sit at the left edge of the device whose controls they move. A click opens one beside the chain: its shape, what it moves and how far, its main controls and the handle to drag onto any control. The card stays while you select another track, so it can reach that one's controls.
+- **Pages of controls** (`ChainPages.cs`) are in the chain's bar after Main: controls of any device of the track together, put there by Add to Page in a control's menu. They are the track's controller pages, so a controller's knobs move what the page shows.
+- **One device in full** is today's page (All Controls, a double-click on the title, or Shift+Cmd+P and a control's name), with a Chain button to go back. The choice is kept. Cmd+F opens it with its search.
+- **The keyboard** is under the chain as it was under the page, and plays the chain's instrument whichever device is selected.
+- **A lit button's text** is readable on the selection's fill in the light theme too (`StudioTokens.SelectionTextBrush`).
+- **Tests:** `DeviceChainTests`, `ChainExtrasTests`, `MidiMappingUiTests`; gallery 992 to 994.
+
+### SU4: the simpler interface, step 4 (`ux/4-clips-and-session`, #371)
+
+The clip editor has one title bar, a tool palette and a panel for the selected notes, and the Session has each control once, as the user chose (3B and 4A).
+
+- **One title bar** (`Views/Detail/ClipTitleBar.cs`) in place of the machine/clip row and the tool row: the clip's color and name (a click lists this machine's clips, the other machines and New Clip), its track and length, Grid, Triplet, Snap, Key and Scale. "⋯" holds the rest: Fold, Ghosts, the lane under the roll, Follow, Step, color by sample, zoom, the clip panel and the note commands.
+- **Tools at the right edge** (`ToolPalette.cs`): Select, Draw, Erase, Split and Audition, keys 1 to 5. Holding the key longer than 250 ms gives the tool only until it is let go. With Select every gesture of the roll is as it was. While Step is on, the number keys are the step input's.
+- **The selected notes' panel** (`NotesPanel.cs`): with notes selected the left panel shows their pitch, length and velocity, then Quantize, Slide, Select All and Delete; with none, the clip's fields. A typed value is set on every note; the arrow keys or a drag move them all by the same amount; each is one undo step. Notes here have no chance or repeat, so the panel doesn't show them.
+- **Loop and length on the ruler** (`RollRuler.cs`): loop start, loop end, the whole loop, clip start, clip end and clip length are dragged by handles that are always drawn, quieter while the loop is off. They snap to the roll's grid; Shift frees them.
+- **The Session:** its own bar is gone. Launch quantization, Follow, To Arrangement, Undo Launch and the nudge buttons are in the scene column's head and its menu, + Scene is under the scenes and + Track after the last track. The stop buttons, the mixer under the grid and the controller outline stay.
+- **Limit:** the note grid is about 32 pt higher at 1440 × 900, not the 60 pt the brief asked for: the new title bar still takes 34 of the 66 pt the two rows had.
+- **Tests:** `ClipEditorTests`, `PianoRollEverywhereTests`; gallery 043, 046, 058, 062, 624, 990.
+
+### SU5: the simpler interface, step 5 (`ux/5-arrangement`, #372)
+
+The Arrangement's headers grow and it has an Automation mode, as the user chose (5A and 5C).
+
+- **Headers that grow** (`Views/Sequence/ArrangementHeaders.cs`): a track is its name over mute, solo, arm and its level, 44 pt high. A click on its name opens it, and the one before closes: the level with its value, pan, sends, the automation buttons and the inputs. A track made taller shows the same as room comes: drag the header's bottom edge (a double-click: as it was) or Track Height in its menu. Heights are saved with the song; which header is open is not. A click on a clip never changes a height, so nothing moves under the pointer.
+- **The header's menu** (`ArrangementHeaders.Menu.cs`, also Track ▸ in the Arrangement's menu): device window, rename, fold, height, Add Lane, Add Automation Lane, Curve on Clips, Takes.
+- **Automation mode** (A, or the button over the headers; `ArrangementCanvas.Tracks.cs`): every track shows one parameter's curve over its clips, and its header says which (the clip curve's choice, saved with the song). The gestures are the automation lanes'. The first click on a clip starts a curve across it. A clip is selected and moved by its name. The lanes of automation clips are not shown in the mode, since the track's curve shows what they hold.
+- **Each control once:** the view's toolbar is gone. Record is the top bar's; its right-click menu has Loop Recording (on: while the song loops, each pass is a take) and Overdub. Follow, bar length, Tempo and Markers rows, Curves on Clips and zoom are in the ruler's right-click menu; + and − zoom. The Tempo and Markers rows show once the song changes tempo or has markers, or when asked for. Back to Arrangement shows over the ruler's end while the Session plays tracks.
+- **Saved with the song:** `Height` and `Row` elements in the Arrangement subsection, only when set. A song without them opens with the heights above.
+- **Limit:** a sound dropped on the Tempo or Markers row goes to the Master, so that needs one of them shown; the Master's device chain and the Machines view take it too.
+- **Tests:** `ArrangementViewTests`, `ArrangementRecordingTests`, `AutomationLaneTests`; gallery 995 to 997.
+
+### SU6: the simpler interface, step 6 (`ux/6-machines-and-browser`, #373)
+
+The Machines view has clear boxes and Tidy Up, and the browser six doors and pick in place, as the user chose (6A, 7A and 7B).
+
+- **Boxes** (`Views/Machines/MachineCanvas.cs`, `MachineIcons.cs`): 144 by 56 pt: an icon for the kind, the name, what it is, the level along the foot and ports that always show. The gestures are the ones from before.
+- **Wires** are curves in the track's color; a send is dashed and shows its level. A color too pale for the background is darkened until the line reaches 2.5:1 (`StudioTokens.LineOn`).
+- **Tidy Up** (`MachineTidy.cs`; the corner, the background's menu and View): lays the song out left to right once, one undo step. Nothing moves by itself.
+- **The bar over the canvas is gone:** Tidy Up and zoom sit in the corner; Tracks and Note Wires are in the background's menu and in View.
+- **Six doors** (`Views/Browser/BrowserDoors.cs`): Instruments, Drums, Effects, Note Tools, Samples, My Clips, with tags under them and the other places under More Places. A row has an icon, a name and one line on what it is. The teaching machines come after the others.
+- **Plug-ins** are listed in Instruments and Effects as "Neo Plug - [Plugin Name]" (`GearNames.DisplayName`). Favorites, collections and songs keep the key they had.
+- **Pick in place** (`Views/Device/PickInPlace.cs`): + in a device chain lists what fits there. A chosen machine or preset plays on the track after 250 ms, on an undo stack of its own: Cancel leaves the song and its undo list as they were, Add is one undo step. A plug-in is heard only once added, because loading one can take long.
+- **Tests:** `ClearMachinesTests`, `BrowserDoorsTests`, `PickInPlaceTests`, `MachineViewTests`; gallery 020 to 026, 035, 040, 640 to 643 and 998.
+
+### SU7: the simpler interface, step 7 (`ux/7-mapping`, #374)
+
+One panel says what moves a control, and one mode maps everything, as the user chose (8A and 8C).
+
+- **Ask the knob** (`Views/Midi/MovesPanel.cs`): a right-click, the Menu key or Shift+F10 on a control opens its value, everything that moves it (controllers, modulators, automation) with range or depth and a remove button, and buttons to add a controller, LFO, envelope, macro or automation. Reset, typing a value and the rest of the old menu are in it. Mixer and transport controls have the same panel for what can move them.
+- **One Map mode** (the Map button, `MapLayer.cs`, `MapList.cs`): outlines what can be mapped and lists every link of the song, MIDI and modulation, with filters, search, editing and removing. Click an outlined control, then move a controller or click a modulator.
+- **Add by Name** in the list makes a modulation from a source, a machine and a parameter, as the matrix did.
+- **Gone as windows:** MIDI Bindings and Modulation Matrix. Their View menu commands open the list with that filter. Controller setup stays in Preferences; the Controller Page opens from the list.
+- **Polarity** reads "One Way" or "Both Ways".
+- **One model** (`MoveLinks.cs`) reads and edits every kind of link; each change is one undo step.
+- **Limit:** a link's panel opened from the list for a control that is not on screen has no Reset or typed value, which need the control.
+- **Tests:** `MovesPanelTests`, `MapListTests`, `MidiMappingUiTests`; gallery 036, 494, 534.

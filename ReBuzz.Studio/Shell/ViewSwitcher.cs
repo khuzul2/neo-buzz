@@ -40,6 +40,29 @@ namespace ReBuzz.Studio.Shell
             AutomationProperties.SetName(this, "View");
         }
 
+        /// <summary>#368: a part of the top bar: no strip of its own.</summary>
+        internal void InBar()
+        {
+            Background = Brushes.Transparent;
+            BorderThickness = new Thickness(0);
+            Padding = new Thickness(0);
+            VerticalAlignment = VerticalAlignment.Center;
+        }
+
+        /// <summary>#368: the names closer together, for a narrow window.</summary>
+        internal void SetTight(bool tight)
+        {
+            foreach (var b in buttons.Values)
+            {
+                b.MinWidth = tight ? 0 : 76;
+                b.Padding = tight ? new Thickness(4, 7, 4, 6) : new Thickness(12, 7, 12, 6);
+            }
+            strip.Spacing = tight ? 2 : 4;
+            isTight = tight;
+        }
+
+        bool isTight;
+
         /// <summary>The view tabs, in order (Machines, Arrangement, Session).</summary>
         public IReadOnlyDictionary<string, Button> Segments => buttons;
 
@@ -82,6 +105,7 @@ namespace ReBuzz.Studio.Shell
             Mark(b, false);
             buttons[title] = b;
             strip.Children.Add(b);
+            if (isTight) SetTight(true);      // added after the bar had its width
         }
 
         string selected;

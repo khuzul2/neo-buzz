@@ -42,12 +42,73 @@ namespace ReBuzz.Studio.Tests
     {
         static void DeviceDockShots(MainWindow window, GallerySong.Song demo)
         {
+            var dock = (ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage;
+            Try("992-device-chain", () =>
+            {
+                dock.OnePage = false;
+                ReBuzz.Studio.Views.StudioSelection.For(Core).SelectMachine(demo.Lead, window);
+                window.Detail.ShowDevice();
+                Settle();
+                Shot(window, "992-device-chain", "Detail > Device (#369): every device of the selected track side by side, each with its main controls, a + between them, the group and the returns it goes to at the end.", "Select a track; the bottom line's Device switch.");
+            });
+            Try("998-pick-in-place", () =>
+            {
+                dock.OnePage = false;
+                ReBuzz.Studio.Views.StudioSelection.For(Core).SelectMachine(demo.Lead, window);
+                window.Detail.ShowDevice();
+                Settle();
+                dock.Chain.AddButtons[^1].BringIntoView();
+                Settle();
+                Click(window, Centre(dock.Chain.AddButtons[^1], window));
+                Settle();
+                var pick = dock.Chain.ActivePickInPlace;
+                try
+                {
+                    pick.ItemsList.SelectedIndex = 1;
+                    pick.FlushTryForTests();
+                    Settle();
+                    Shot(window, "998-pick-in-place", "Detail > Device (#373): + after the last device of Lead: what fits there by tag, the selected one already playing in the chain; Cancel takes it out again.",
+                        "Detail > Device, press + after the last device, move down one row");
+                }
+                finally { pick.Cancel(); Settle(); }
+            });
+            Try("993-device-chain-modulator", () =>
+            {
+                var lfo = ReBuzz.Studio.Views.Device.ChainModulation.Add(Core, ReBuzz.Studio.Views.Device.ChainModulation.Installed(Core).First(i => i.MachineDLL.Name == "Neo LFO"), demo.Lead);
+                try
+                {
+                    ReBuzz.Studio.Views.StudioSelection.For(Core).SelectMachine(demo.Lead, window);
+                    var box = dock.Chain.Boxes.First(b => b.Machine == demo.Lead);
+                    ReBuzz.Agent.ModulationEdits.Add(Core, lfo, demo.Lead, box.Cells[0].Param.Parameter, box.Cells[0].Param.Track);
+                    box.RefreshModulators();
+                    box.Strip.Buttons[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Settle();
+                    Shot(window, "993-device-chain-modulator", "A modulator opened beside the chain (#369): its shape, what it moves and how far, its main controls and the handle to drag onto any control.", "Click a modulator at a device's left edge.");
+                    dock.Chain.Card?.CloseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                finally { Core.SongCore.DeleteMachines(new[] { lfo.Machine }); Settle(); }
+            });
+            Try("994-device-chain-page", () =>
+            {
+                ReBuzz.Studio.Views.StudioSelection.For(Core).SelectMachine(demo.Lead, window);
+                var track = Core.MidiMapping.EntryOf(demo.Lead).Id;
+                foreach (var box in dock.Chain.Boxes)
+                    foreach (var cell in box.Cells.Take(3))
+                        ReBuzz.Studio.Views.Device.ChainPageEdits.Add(Core, track, ReBuzz.Core.MidiMapping.TargetOf(cell.Param.Parameter, cell.Param.Track));
+                dock.Chain.TickForTests(5);
+                dock.Chain.PageButtons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                Shot(window, "994-device-chain-page", "A page of controls (#369): controls of several devices of the track together, the same page a controller's knobs move.", "Right-click a control, Add to Page; then the page's name in the chain's bar.");
+                dock.Chain.PageButtons[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Core.MidiMapping.Edit((c, s) => s.Tracks.Clear());
+            });
             Try("027-device-docked", () =>
             {
                 ReBuzz.Studio.Views.StudioSelection.For(Core).SelectMachine(demo.Lead, window);
                 window.Detail.ShowDevice();
+                dock.FullPage();
                 Settle();
-                Shot(window, "027-device-docked", "Detail > Device (P3e): the selected generator's parameters, grouped from its manifest, the macro strip over the list, sliders filled from zero with units, segmented choices and toggles, search and Editor | Parameters in the bar, the piano keyboard under it.", "Select a machine, Alt+Cmd+5, or the Device button under the view.");
+                Shot(window, "027-device-docked", "Detail > Device, one device in full (All Controls on the chain): the selected generator's parameters, grouped from its manifest, the macro strip over the list, sliders filled from zero with units, segmented choices and toggles, search and Editor | Parameters in the bar, the piano keyboard under it.", "Select a machine, Alt+Cmd+5, or the Device button under the view.");
             });
             Try("028-device-search-explain", () =>
             {
@@ -81,6 +142,7 @@ namespace ReBuzz.Studio.Tests
                 Shot(w, "029c-master-floating", "The Master's parameters floating: what a double click or Parameters... opens today.", "Double-click the Master, or right-click it > Parameters...");
                 w.Close();
             });
+            dock.OnePage = false;      // the chain is the default for the shots that follow
         }
 
         static void ParameterWindowShots(GallerySong.Song demo)

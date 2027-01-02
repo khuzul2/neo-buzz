@@ -35,7 +35,7 @@ namespace ReBuzz.Studio.Views.Session
         const double EdgeGrab = 6;
         const double DragDistance = 4;
 
-        enum Drag { None, Move, Resize, Velocity, Box, Key }
+        enum Drag { None, Move, Resize, Velocity, Box, Key, DrawSingle, DrawRow, Erase, Audition }
 
         readonly ISession session;
         readonly ReBuzzCore buzz;
@@ -43,10 +43,13 @@ namespace ReBuzz.Studio.Views.Session
         readonly HashSet<int> selected = new HashSet<int>();
 
         Drag drag;
-        Point down;
+        Point down, lastDragPoint;
         int downTime, downNote, keyNote = -1;
+        int drawStartTime, drawPitch;
         List<ClipNote> dragFrom;
         List<ClipNote> dragTo;
+        readonly HashSet<int> erasedIndices = new HashSet<int>();
+        readonly Dictionary<(int Time, int Note), ClipNote> paintedNotes = new Dictionary<(int, int), ClipNote>();
         bool dragging;
         Rect? box;
         int lastVelocity = 100;
@@ -54,8 +57,46 @@ namespace ReBuzz.Studio.Views.Session
         int lastSample;
         bool chipDown;
 
+        // #371: Active editing tool and momentary-hold state for keys 1–5.
+        Detail.RollTool tool = Detail.RollTool.Select;
+        Key heldToolKey = Key.None;
+        Detail.RollTool toolBeforeHold = Detail.RollTool.Select;
+        long toolHoldStart;
+
         static readonly Cursor SizeWE = new Cursor(StandardCursorType.SizeWestEast);
         static readonly Cursor SizeAll = new Cursor(StandardCursorType.SizeAll);
+        static readonly Cursor CrossCursor = new Cursor(StandardCursorType.Cross);
+        static readonly Cursor IbeamCursor = new Cursor(StandardCursorType.Ibeam);
+        static readonly Cursor HandCursor = new Cursor(StandardCursorType.Hand);
+        static readonly Cursor NoCursor = new Cursor(StandardCursorType.No);
+
+        /// <summary>The active editing tool (#371).</summary>
+        internal Detail.RollTool Tool
+        {
+            get => tool;
+            set
+            {
+                if (tool == value) return;
+                tool = value;
+                Cursor = ToolDefaultCursor(tool);
+                ToolChanged?.Invoke(tool);
+            }
+        }
+
+        /// <summary>Raised when the active tool changes via keys 1–5, Escape, or code (#371).</summary>
+        internal event Action<Detail.RollTool> ToolChanged;
+
+        /// <summary>Monotonic millisecond clock for momentary tool hold (> 250 ms); overridable in tests.</summary>
+        internal Func<long> ClockMs { get; set; } = () => Environment.TickCount64;
+
+        static Cursor ToolDefaultCursor(Detail.RollTool t) => t switch
+        {
+            Detail.RollTool.Draw => CrossCursor,
+            Detail.RollTool.Erase => NoCursor,
+            Detail.RollTool.Split => IbeamCursor,
+            Detail.RollTool.Audition => HandCursor,
+            _ => null,
+        };
 
         /// <summary>A session clip's piano roll: its notes on the session's undo history.</summary>
         public PianoRoll(ReBuzzCore buzz, SessionLayout layout, ISequence track, IClip clip)
@@ -864,8 +905,10 @@ namespace ReBuzz.Studio.Views.Session
                 dc.DrawRectangle(GhostFill, GhostEdge, RectOf(g));
             }
 
-            // Notes: the drag's preview instead of what it moves.
-            HashSet<int> hidden = dragTo != null && dragFrom != null ? new HashSet<int>(selected) : null;
+            // Notes: the drag's preview instead of what it moves, or hide erased notes during an Erase drag.
+            HashSet<int> hidden = drag == Drag.Erase && erasedIndices.Count > 0
+                ? erasedIndices
+                : dragTo != null && dragFrom != null && dragFrom.Count > 0 ? new HashSet<int>(selected) : null;
             for (int i = 0; i < notes.Count; i++)
             {
                 if (hidden != null && hidden.Contains(i)) continue;
@@ -1040,6 +1083,87 @@ namespace ReBuzz.Studio.Views.Session
             }
 
             int hit = ClipNotes.HitTest(notes, downTime, downNote);
+
+            // #371: Audition tool plays the note under the pointer (or row pitch) and changes nothing.
+            if (tool == Detail.RollTool.Audition)
+            {
+                keyNote = hit >= 0 ? notes[hit].Note : downNote;
+                int vel = hit >= 0 ? notes[hit].Velocity : lastVelocity;
+                Source.Preview(keyNote, vel, true);
+                drag = Drag.Audition;
+                e.Pointer.Capture(this);
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
+
+            // #371: Split tool cuts the note under the pointer at the nearest grid line (Shift: exact place).
+            if (tool == Detail.RollTool.Split)
+            {
+                if (hit >= 0)
+                {
+                    var n = notes[hit];
+                    int step = Grid > 1 ? Grid : ClipNotes.TimeBase;
+                    int cut = mods.HasFlag(KeyModifiers.Shift) ? downTime : ClipNotes.Snap(downTime, step);
+                    if (cut > n.Time && cut < n.End)
+                    {
+                        var left = n with { Duration = cut - n.Time };
+                        var right = n with { Time = cut, Duration = n.End - cut, Fine = 0 };
+                        Commit(new[] { n }, new[] { left, right });
+                    }
+                }
+                e.Handled = true;
+                return;
+            }
+
+            // #371: Erase tool deletes notes pressed or dragged over in one undo step.
+            if (tool == Detail.RollTool.Erase)
+            {
+                erasedIndices.Clear();
+                if (hit >= 0) erasedIndices.Add(hit);
+                lastDragPoint = p;
+                drag = Drag.Erase;
+                e.Pointer.Capture(this);
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
+
+            // #371: Draw tool on empty grid makes a note (drag sets length; Shift+drag writes a row of grid-length notes).
+            // Press on an existing note falls through to Select behavior.
+            if (tool == Detail.RollTool.Draw && hit < 0)
+            {
+                if (downTime < Length)
+                {
+                    int step = Grid > 1 ? Grid : ClipNotes.TimeBase;
+                    int pitch = SnapToScale && scale != null ? scale.Snap(downNote) : downNote;
+                    if (mods.HasFlag(KeyModifiers.Shift))
+                    {
+                        paintedNotes.Clear();
+                        PaintRowCell(downTime, pitch, step);
+                        dragFrom = new List<ClipNote>();
+                        dragTo = paintedNotes.Values.ToList();
+                        lastDragPoint = p;
+                        drag = Drag.DrawRow;
+                    }
+                    else
+                    {
+                        drawStartTime = Math.Clamp(ClipNotes.SnapDown(downTime, GridFor(mods)), 0, Math.Max(0, Length - 1));
+                        drawPitch = pitch;
+                        int dur = Math.Clamp(step, ClipNotes.MinDuration, Math.Max(ClipNotes.MinDuration, Length - drawStartTime));
+                        dragFrom = new List<ClipNote>();
+                        dragTo = new List<ClipNote> { MakeDrawnNote(drawStartTime, dur, drawPitch) };
+                        drag = Drag.DrawSingle;
+                    }
+                    keyNote = pitch;
+                    Source.Preview(keyNote, lastVelocity, true);
+                    e.Pointer.Capture(this);
+                    InvalidateVisual();
+                }
+                e.Handled = true;
+                return;
+            }
+
             if (e.ClickCount == 2)
             {
                 if (hit >= 0)
@@ -1105,7 +1229,16 @@ namespace ReBuzz.Studio.Views.Session
             {
                 int hit = p.X >= KeysLeft + KeyColumn ? ClipNotes.HitTest(notes, TimeAt(p.X), NoteAt(p.Y)) : -1;
                 UpdateKeyTip(p);
-                Cursor = hit >= 0 && p.X >= RectOf(notes[hit]).Right - EdgeGrab ? SizeWE : hit >= 0 ? SizeAll : null;
+                Cursor = tool switch
+                {
+                    Detail.RollTool.Erase => NoCursor,
+                    Detail.RollTool.Split => IbeamCursor,
+                    Detail.RollTool.Audition => HandCursor,
+                    Detail.RollTool.Draw => hit >= 0
+                        ? (p.X >= RectOf(notes[hit]).Right - EdgeGrab ? SizeWE : SizeAll)
+                        : CrossCursor,
+                    _ => hit >= 0 && p.X >= RectOf(notes[hit]).Right - EdgeGrab ? SizeWE : hit >= 0 ? SizeAll : null,
+                };
                 return;
             }
             // A click that wobbles a pixel is no drag (it would snap the note to the grid).
@@ -1149,6 +1282,47 @@ namespace ReBuzz.Studio.Views.Session
                             selected.Add(i);
                         break;
                     }
+                case Drag.DrawSingle:
+                    {
+                        int g = GridFor(mods);
+                        int endT = g > 1 ? ClipNotes.Snap(TimeAt(p.X), g) : TimeAt(p.X);
+                        int minDur = Math.Min(Grid > 1 ? Grid : ClipNotes.TimeBase, Math.Max(ClipNotes.MinDuration, Length - drawStartTime));
+                        int dur = Math.Clamp(Math.Max(minDur, endT - drawStartTime), ClipNotes.MinDuration, Math.Max(ClipNotes.MinDuration, Length - drawStartTime));
+                        dragTo = new List<ClipNote> { MakeDrawnNote(drawStartTime, dur, drawPitch) };
+                        break;
+                    }
+                case Drag.DrawRow:
+                    {
+                        int step = Grid > 1 ? Grid : ClipNotes.TimeBase;
+                        double dx = p.X - lastDragPoint.X, dy = p.Y - lastDragPoint.Y;
+                        int samplesCount = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(dx * dx + dy * dy) / 6.0));
+                        for (int s = 1; s <= samplesCount; s++)
+                        {
+                            double t = s / (double)samplesCount;
+                            var q = new Point(lastDragPoint.X + (p.X - lastDragPoint.X) * t, lastDragPoint.Y + (p.Y - lastDragPoint.Y) * t);
+                            if (q.X < KeysLeft + KeyColumn) continue;
+                            int rowPitch = SnapToScale && scale != null ? scale.Snap(NoteAt(q.Y)) : NoteAt(q.Y);
+                            PaintRowCell(TimeAt(q.X), rowPitch, step);
+                        }
+                        lastDragPoint = p;
+                        dragTo = paintedNotes.Values.ToList();
+                        break;
+                    }
+                case Drag.Erase:
+                    {
+                        double dx = p.X - lastDragPoint.X, dy = p.Y - lastDragPoint.Y;
+                        int samplesCount = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(dx * dx + dy * dy) / 4.0));
+                        for (int s = 1; s <= samplesCount; s++)
+                        {
+                            double t = s / (double)samplesCount;
+                            var q = new Point(lastDragPoint.X + (p.X - lastDragPoint.X) * t, lastDragPoint.Y + (p.Y - lastDragPoint.Y) * t);
+                            if (q.X < KeysLeft + KeyColumn) continue;
+                            int h = ClipNotes.HitTest(notes, TimeAt(q.X), NoteAt(q.Y));
+                            if (h >= 0) erasedIndices.Add(h);
+                        }
+                        lastDragPoint = p;
+                        break;
+                    }
             }
             InvalidateVisual();
         }
@@ -1180,6 +1354,24 @@ namespace ReBuzz.Studio.Views.Session
             EndDrag(commit: false);
         }
 
+        ClipNote MakeDrawnNote(int start, int dur, int pitch)
+        {
+            var n = new ClipNote(start, Math.Clamp(dur, ClipNotes.MinDuration, Math.Max(ClipNotes.MinDuration, Length - start)), Math.Clamp(pitch, 0, 127), Math.Clamp(lastVelocity, 1, 127));
+            if (samples != null) n = n with { Sample = lastSample > 0 ? lastSample : samples.Default };
+            return n;
+        }
+
+        void PaintRowCell(int time, int pitch, int step)
+        {
+            if (time < 0 || time >= Length) return;
+            int cellStart = Math.Clamp(ClipNotes.SnapDown(time, step), 0, Math.Max(0, Length - 1));
+            var key = (cellStart, pitch);
+            if (paintedNotes.ContainsKey(key)) return;
+            if (notes.Any(existing => existing.Note == pitch && existing.Time == cellStart)) return;
+            int dur = Math.Clamp(step, ClipNotes.MinDuration, Math.Max(ClipNotes.MinDuration, Length - cellStart));
+            paintedNotes[key] = MakeDrawnNote(cellStart, dur, pitch);
+        }
+
         void EndDrag(bool commit)
         {
             if (drag == Drag.None) return;
@@ -1188,7 +1380,7 @@ namespace ReBuzz.Studio.Views.Session
             chipDown = false;
             drag = Drag.None;
             dragging = false;
-            if (keyNote >= 0 && (mode == Drag.Key || mode == Drag.Move))
+            if (keyNote >= 0 && mode is Drag.Key or Drag.Move or Drag.DrawSingle or Drag.DrawRow or Drag.Audition)
                 Source.Preview(keyNote, 0, false);
             keyNote = -1;
             var from = dragFrom;
@@ -1196,6 +1388,30 @@ namespace ReBuzz.Studio.Views.Session
             dragFrom = null;
             dragTo = null;
             box = null;
+            if (mode == Drag.Audition)
+            {
+                InvalidateVisual();
+                return;
+            }
+            if (mode == Drag.Erase)
+            {
+                var gone = erasedIndices.OrderBy(i => i).Where(i => i < notes.Count).Select(i => notes[i]).ToList();
+                erasedIndices.Clear();
+                if (commit && gone.Count > 0) Commit(gone, Array.Empty<ClipNote>());
+                else InvalidateVisual();
+                return;
+            }
+            if (mode is Drag.DrawSingle or Drag.DrawRow)
+            {
+                paintedNotes.Clear();
+                if (commit && to != null && to.Count > 0)
+                {
+                    if (mode == Drag.DrawSingle) lastDuration = to[0].Duration;
+                    Commit(Array.Empty<ClipNote>(), to);
+                }
+                else InvalidateVisual();
+                return;
+            }
             if (clicked)
             {
                 // A click on a chip (no drag): the picker, for the selection.
@@ -1235,8 +1451,34 @@ namespace ReBuzz.Studio.Views.Session
                 if (e.Key is Key.Space or Key.Right) { StepRest(); e.Handled = true; return; }
                 if (e.Key is Key.Back or Key.Left) { StepBack(); e.Handled = true; return; }
             }
+            else if (!stepInput && e.KeyModifiers == KeyModifiers.None && TryToolKey(e.Key, out var chosenTool))
+            {
+                // #371: Keys 1–5 choose a tool; releasing after > 250 ms returns to the previous tool.
+                if (heldToolKey != e.Key)
+                {
+                    heldToolKey = e.Key;
+                    toolBeforeHold = tool;
+                    toolHoldStart = ClockMs();
+                    Tool = chosenTool;
+                }
+                e.Handled = true;
+                return;
+            }
             if (HandleKey(e.Key, SessionView.Normalize(e.KeyModifiers)))
                 e.Handled = true;
+        }
+
+        static bool TryToolKey(Key key, out Detail.RollTool chosen)
+        {
+            switch (key)
+            {
+                case Key.D1: chosen = Detail.RollTool.Select; return true;
+                case Key.D2: chosen = Detail.RollTool.Draw; return true;
+                case Key.D3: chosen = Detail.RollTool.Erase; return true;
+                case Key.D4: chosen = Detail.RollTool.Split; return true;
+                case Key.D5: chosen = Detail.RollTool.Audition; return true;
+                default: chosen = default; return false;
+            }
         }
 
         protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
@@ -1260,6 +1502,15 @@ namespace ReBuzz.Studio.Views.Session
             {
                 StepNoteOff(e.PhysicalKey);
                 e.Handled = true;
+                return;
+            }
+            if (heldToolKey != Key.None && e.Key == heldToolKey)
+            {
+                long elapsed = ClockMs() - toolHoldStart;
+                var prev = toolBeforeHold;
+                heldToolKey = Key.None;
+                if (elapsed > 250) Tool = prev;
+                e.Handled = true;
             }
         }
 
@@ -1275,6 +1526,7 @@ namespace ReBuzz.Studio.Views.Session
         protected override void OnLostFocus(Avalonia.Input.FocusChangedEventArgs e)
         {
             base.OnLostFocus(e);
+            heldToolKey = Key.None;
             EndStepChord();
         }
 
@@ -1344,9 +1596,16 @@ namespace ReBuzz.Studio.Views.Session
                     Reload();
                     break;
                 case Key.Escape:
-                    selected.Clear();
-                    InvalidateVisual();
-                    Changed?.Invoke();
+                    if (selected.Count > 0)
+                    {
+                        selected.Clear();
+                        InvalidateVisual();
+                        Changed?.Invoke();
+                    }
+                    else if (tool != Detail.RollTool.Select)
+                    {
+                        Tool = Detail.RollTool.Select;
+                    }
                     break;
                 default:
                     return false;

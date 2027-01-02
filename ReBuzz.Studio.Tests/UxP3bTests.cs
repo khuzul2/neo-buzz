@@ -172,8 +172,13 @@ namespace ReBuzz.Studio.Tests
             Pump();
             Assert.That(r.Detail.IsPianoRoll && r.Detail.IsClip, Is.True);
 
-            // Clicking the active tab hides the panel.
+            // #368: Clip and Device stack independently; toggling Clip off leaves Device open, and toggling Device off closes the panel.
             r.Song.Click(r.Detail.ClipButton);
+            Pump();
+            Assert.That(r.Detail.IsOpen, Is.True);
+            Assert.That(r.Detail.ClipShown, Is.False);
+            Assert.That(r.Detail.DeviceShown, Is.True);
+            r.Song.Click(r.Detail.DeviceButton);
             Pump();
             Assert.That(r.Detail.IsOpen, Is.False);
         }

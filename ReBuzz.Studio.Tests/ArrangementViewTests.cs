@@ -41,7 +41,7 @@ namespace ReBuzz.Studio.Tests
             Dispatcher.UIThread.RunJobs();
         }
 
-        sealed class Rig : IDisposable
+        internal sealed class Rig : IDisposable
         {
             public MainWindow Window { get; }
             public SequenceView View { get; }
@@ -103,6 +103,40 @@ namespace ReBuzz.Studio.Tests
                 Settle();
             }
 
+            /// <summary>#372: a command of the ruler's right-click menu.</summary>
+            public void RulerMenu(string item)
+            {
+                Click(Canvas.TranslatePoint(new Point(SequenceGeometry.HeaderWidth + 400, SequenceGeometry.LoopLaneHeight + 6), Window)!.Value, MouseButton.Right);
+                Pick(View.OpenMenu, item);
+            }
+
+            /// <summary>#372: a command of a track header's right-click menu.</summary>
+            public void HeaderMenu(string machine, string item)
+            {
+                Click(HeaderName(machine), MouseButton.Right);
+                Pick(View.Headers.OpenedMenu, item);
+            }
+
+            /// <summary>The middle of a track's name in its header.</summary>
+            public Point HeaderName(string machine)
+            {
+                Settle();
+                var row = Canvas.Rows.First(r => r.IsFirstLane && r.Machine?.Name == machine);
+                return Canvas.TranslatePoint(new Point(40, Canvas.YOf(row) + 9), Window)!.Value;
+            }
+
+            static void Pick(ContextMenu menu, string item)
+            {
+                Assert.That(menu, Is.Not.Null, "the menu is open");
+                var found = menu.Items.OfType<MenuItem>().SelectMany(m => new[] { m }.Concat(m.Items.OfType<MenuItem>())).FirstOrDefault(m => TextOf(m) == item);
+                Assert.That(found, Is.Not.Null, item + " is in the menu: " + string.Join(", ", menu.Items.OfType<MenuItem>().Select(TextOf)));
+                found!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+                menu.Close();
+                Settle();
+            }
+
+            static string TextOf(MenuItem m) => m.Header as string ?? (m.Header as Panel)?.Children.OfType<TextBlock>().Last().Text ?? "";
+
             public void DoubleClick(Point p)
             {
                 MachineViewTests.DoubleClick(Window, p);
@@ -157,16 +191,20 @@ namespace ReBuzz.Studio.Tests
         {
             using var rig = new Rig("Lead", "Bass");
             var c = rig.Canvas;
+            Assert.That(c.Rows.Any(r => r.Kind is ArrangementRowKind.Tempo or ArrangementRowKind.Markers), Is.False, "#372: a song with one tempo and no markers has no rows for them");
+            rig.RulerMenu("Tempo Row");
+            rig.RulerMenu("Markers Row");
             Assert.That(c.Rows.Select(r => r.Kind).Take(2), Is.EqualTo(new[] { ArrangementRowKind.Tempo, ArrangementRowKind.Markers }), "the Master's tempo and markers are on top");
             Assert.That(c.Rows.Count(r => r.Kind == ArrangementRowKind.Lane), Is.EqualTo(2));
-            // A second lane for Lead: the track's "+".
-            rig.Click(rig.Of(rig.View.Headers.Find<Button>("Add lane for Lead")!));
-            Assert.That(Core.Song.Sequences.Count(s => s.Machine.Name == "Lead"), Is.EqualTo(2), "the + adds a sequence to the machine");
+            // A second lane for Lead: the header's menu.
+            rig.HeaderMenu("Lead", "Add Lane");
+            Assert.That(Core.Song.Sequences.Count(s => s.Machine.Name == "Lead"), Is.EqualTo(2), "it adds a sequence to the machine");
             Assert.That(c.Rows.Where(r => r.Lane != null).Select(r => (r.Machine.Name, r.LaneNumber)), Is.EqualTo(new[] { ("Lead", 1), ("Lead", 2), ("Bass", 1) }), "lanes sit under their machine");
             // Fold the track.
-            rig.Click(rig.Of(rig.View.Headers.Find<ToggleButton>("Fold Lead")!));
+            rig.HeaderMenu("Lead", "Fold Track");
             Assert.That(Core.Arrangement.IsFolded("Lead"), Is.True);
             Assert.That(c.Rows.Count(r => r.Machine?.Name == "Lead"), Is.EqualTo(1), "a folded track is one row");
+            Assert.That(rig.View.Headers.Find<Button>("Unfold Lead"), Is.Not.Null, "and has a button to unfold it");
             Assert.That(rig.View.Headers.Find<ToggleButton>("Mute Bass"), Is.Not.Null, "the header's icon buttons have names");
         }
 
@@ -477,11 +515,12 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void NoButtonOfTheTopBarIsTrimmed()
+        public void NoButtonOverTheHeadersIsTrimmed()
         {
             using var rig = new Rig("Lead");
-            Assert.That(rig.View.TopBar.IsVisible, Is.True, "32 px top toolbar is visible");
-            var names = new[] { "Record arrangement", "Loop recording", "Overdub", "Envelopes on clips", "Back to arrangement" };
+            rig.View.BackButton.IsVisible = true;
+            Settle();
+            var names = new[] { "Add track", "Automation mode", "Back to arrangement" };
             foreach (var name in names)
             {
                 var b = Named<Avalonia.Controls.Control>(rig.View, name).Single();
@@ -493,9 +532,9 @@ namespace ReBuzz.Studio.Tests
         public void TheCornersToolbarFitsTheHeaderColumnSoTheRulersFirstNumberIsNotCovered()
         {
             using var rig = new Rig("Lead");
-            var follow = Named<Avalonia.Controls.Control>(rig.View, "Follow the play position").Single();
-            double right = follow.TranslatePoint(new Point(follow.Bounds.Width, 0), rig.View)!.Value.X;
-            Assert.That(right, Is.LessThanOrEqualTo(SequenceGeometry.HeaderWidth), "Follow ends inside the header column, before the ruler's first bar");
+            var last = rig.View.AutomationButton;
+            double right = last.TranslatePoint(new Point(last.Bounds.Width, 0), rig.View)!.Value.X;
+            Assert.That(right, Is.LessThanOrEqualTo(SequenceGeometry.HeaderWidth), "Automation ends inside the header column, before the ruler's first bar");
             Assert.That(rig.View.Headers.Bounds.Width, Is.EqualTo(SequenceGeometry.HeaderWidth));
             // The tempo lane's value starts at the lane's padding, never under the header.
             Assert.That(rig.Canvas.Geometry.XOf(0), Is.EqualTo(SequenceGeometry.HeaderWidth));
@@ -523,12 +562,12 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void TakeLanesThatOpenScrollIntoViewAndTheTrackAreaHasAScrollBar()
         {
-            var names = Enumerable.Range(0, 8).Select(i => "T" + i).ToArray();
+            var names = Enumerable.Range(0, 18).Select(i => "T" + i).ToArray();      // #372: twice the tracks fit
             using var rig = new Rig(names);
-            var last = Core.Song.Machines.First(m => m.Name == "T7");
+            var last = Core.Song.Machines.First(m => m.Name == "T17");
             Core.SongCore.AddSequence(last, Core.Song.Sequences.Count);
             Settle();
-            var lane = rig.Lane("T7", 1);
+            var lane = rig.Lane("T17", 1);
             Core.Arrangement.SetRole(lane, LaneRole.Take);
             Settle();
             var row = rig.Canvas.RowOf(lane);
@@ -541,15 +580,162 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void TheZoomSliderHasItsEnds()
+        public void TheRulersMenuAndTheKeysZoom()
         {
             using var rig = new Rig("Lead");
-            var zoom = rig.View.ZoomSlider;
-            double before = zoom.Value;
-            rig.Click(rig.Of(rig.View.ZoomInButton));
-            Assert.That(zoom.Value, Is.GreaterThan(before), "+ zooms in");
-            rig.Click(rig.Of(rig.View.ZoomOutButton));
-            Assert.That(zoom.Value, Is.EqualTo(before).Within(1e-9), "\u2212 zooms out");
+            double before = rig.Canvas.Geometry.TickWidth;
+            rig.RulerMenu("Zoom In");
+            Assert.That(rig.Canvas.Geometry.TickWidth, Is.GreaterThan(before), "Zoom In");
+            rig.RulerMenu("Zoom Out");
+            Assert.That(rig.Canvas.Geometry.TickWidth, Is.EqualTo(before).Within(1e-9), "Zoom Out");
+            Assert.That(rig.View.HandleKey(Avalonia.Input.Key.OemPlus, Avalonia.Input.KeyModifiers.None), Is.True);
+            Assert.That(rig.Canvas.Geometry.TickWidth, Is.GreaterThan(before), "+");
+            rig.RulerMenu("Reset Zoom");
+            Assert.That(rig.Canvas.Geometry.TickWidth, Is.EqualTo(SequenceGeometry.DefaultTickWidth).Within(1e-9), "Reset Zoom");
+        }
+
+        // ------------------------------------------------------------------ headers that grow, Automation mode (#372, ux-overhaul.md SU5)
+
+        [AvaloniaTest]
+        public void ATracksHeaderShowsMoreWhenItIsClickedAndTheOneBeforeCloses()
+        {
+            using var rig = new Rig("Lead", "Bass");
+            ArrangementRow Row(string m) => rig.Canvas.Rows.First(r => r.IsFirstLane && r.Machine?.Name == m);
+            Assert.That(Row("Lead").Height, Is.EqualTo(ArrangementLayout.LaneHeight));
+            Assert.That(rig.View.Headers.MixerStrips, Is.Empty, "no mixer row until a track is opened");
+            foreach (var name in new[] { "Mute Lead", "Solo Lead", "Arm Lead for recording" })
+                Assert.That(rig.View.Headers.Find<ToggleButton>(name), Is.Not.Null, name + " is there at every height");
+            Assert.That(rig.View.Headers.Find<Views.Mixer.MeterBar>("Level of Lead"), Is.Not.Null, "and the level");
+
+            rig.Click(rig.HeaderName("Lead"));
+            Assert.That(rig.View.Headers.MixerStrips.Single().Machine.Name, Is.EqualTo("Lead"), "a click opens the header");
+            Assert.That(rig.View.Headers.Find<Button>("Clip curve of Lead"), Is.Not.Null);
+            Assert.That(rig.View.Headers.Cells.Any(c => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(c).OfType<Views.Session.TrackInputView>().Any()), Is.True, "and its inputs");
+            Assert.That(Core.Arrangement.ToXml(), Is.Null, "opening a header is not saved with the song");
+
+            rig.Click(rig.HeaderName("Bass"));
+            Assert.That(rig.View.Headers.MixerStrips.Single().Machine.Name, Is.EqualTo("Bass"));
+            Assert.That(Row("Lead").Height, Is.EqualTo(ArrangementLayout.LaneHeight), "the one before is small again");
+
+            // A click on a clip or the timeline selects the track and moves nothing.
+            double y = rig.Canvas.YOf(Row("Lead"));
+            rig.Click(rig.At(rig.Lane("Lead"), 8));
+            Assert.That(rig.Canvas.CursorLane, Is.SameAs(rig.Lane("Lead")));
+            Assert.That(rig.Canvas.YOf(Row("Lead")), Is.EqualTo(y));
+            Assert.That(rig.Canvas.OpenTrack?.Name, Is.EqualTo("Bass"));
+        }
+
+        [AvaloniaTest]
+        public void AHeadersBottomEdgeMakesTheTrackTallerAndTheHeightIsSavedWithTheSong()
+        {
+            using var rig = new Rig("Lead", "Bass");
+            ArrangementRow Row(string m) => rig.Canvas.Rows.First(r => r.IsFirstLane && r.Machine?.Name == m);
+            Point Edge(string m) => rig.Canvas.TranslatePoint(new Point(60, rig.Canvas.YOf(Row(m)) + Row(m).Height - 1), rig.Window)!.Value;
+            rig.Drag(Edge("Lead"), Edge("Lead") + new Point(0, 30));
+            Assert.That(Row("Lead").Height, Is.EqualTo(ArrangementLayout.LaneHeight + 29).Within(2));
+            Assert.That(rig.View.Headers.MixerStrips.Single().Machine.Name, Is.EqualTo("Lead"), "room for the mixer row");
+            rig.HeaderMenu("Bass", "Extra Large");
+            Assert.That(Row("Bass").Height, Is.EqualTo(260));
+            rig.RulerMenu("Tempo Row");
+
+            string path = TestTemp.Path($"rebuzz-su5-{Environment.ProcessId}.nbl");
+            try
+            {
+                double lead = Row("Lead").Height;
+                Core.SaveSongCopy(path);
+                Core.Modified = false;
+                Core.OpenSongFile(path);
+                Settle();
+                Assert.That(Row("Lead").Height, Is.EqualTo(lead));
+                Assert.That(Row("Bass").Height, Is.EqualTo(260));
+                Assert.That(rig.Canvas.Rows[0].Kind, Is.EqualTo(ArrangementRowKind.Tempo), "the Tempo row too");
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+            rig.DoubleClick(Edge("Lead"));
+            Assert.That(Row("Lead").Height, Is.EqualTo(ArrangementLayout.LaneHeight), "a double click on the edge: as it was");
+            rig.HeaderMenu("Bass", "Small");
+            rig.RulerMenu("Tempo Row");
+            Core.Arrangement.TempoRow = null;
+            Assert.That(Core.Arrangement.ToXml(), Is.Null);
+        }
+
+        [AvaloniaTest]
+        public void InAutomationModeEachTracksCurveIsEditedOverItsClipsOneUndoStepEach()
+        {
+            using var rig = new Rig("Lead", "Bass");
+            var lane = rig.Lane("Lead");
+            rig.Canvas.DrawAt(lane, 0);
+            Settle();
+            Assert.That(rig.Canvas.Editor.TrimRight(rig.Canvas.ItemsOf(lane).Single(), 8), Is.Null);      // not a whole bar, so a bar's length would show
+            rig.Canvas.Changed();
+            Settle();
+            var item = rig.Canvas.ItemsOf(lane).Single();
+            int length = item.End;
+            rig.Canvas.Focus();
+            rig.Key(PhysicalKey.A);
+            Assert.That(rig.Canvas.AutomationMode, Is.True, "A");
+            Assert.That(rig.View.AutomationButton.IsChecked, Is.True, "the button follows");
+            ArrangementRow Row() => rig.Canvas.Rows.First(r => r.IsFirstLane && r.Machine?.Name == "Lead");
+            Assert.That(rig.Canvas.Rows.Where(r => r.IsFirstLane).All(r => r.Param != null), Is.True, "every track has a curve");
+            foreach (var name in new[] { "Mute Lead", "Solo Lead", "Arm Lead for recording" })
+                Assert.That(rig.View.Headers.Find<ToggleButton>(name), Is.Not.Null, name + " stays");
+
+            // The header says which parameter, and a click chooses another.
+            rig.Click(rig.Of(rig.View.Headers.Find<Button>("Automation parameter of Lead")!));
+            Assert.That(rig.View.Headers.LastCurvePicker.Choose("F1 cutoff"), Is.True);
+            Settle();
+            Assert.That(Row().Param.Name, Is.EqualTo("F1 cutoff"));
+
+            List<AutoPoint> Points() => rig.Canvas.LaneOf(Row()).Segments.SelectMany(s => s.Points).ToList();
+            Point In(int tick, double down) { var a = rig.Canvas.ParameterArea(Row()); return rig.Canvas.TranslatePoint(new Point(rig.Canvas.Geometry.XOf(tick), a.Y + down * a.Height), rig.Window)!.Value; }
+            int Steps(Action edit)
+            {
+                edit();
+                Settle();
+                int n = 0;
+                var before = string.Join(",", Points());
+                while (Core.SongCore.ActionStack.CanUndo && n < 5 && string.Join(",", Points()) == before) { Core.SongCore.ActionStack.Undo(); Settle(); n++; }
+                for (int i = 0; i < n; i++) Core.SongCore.ActionStack.Redo();
+                Settle();
+                Assert.That(string.Join(",", Points()), Is.EqualTo(before), "undo and redo");
+                return n;
+            }
+            Assert.That(Steps(() => rig.Click(In(4, 0.5))), Is.EqualTo(1), "a click adds a point, one step");
+            Assert.That(Points().Count, Is.EqualTo(1));
+            var drawn = rig.Canvas.LaneOf(Row()).Segments.Single();
+            Assert.That((drawn.Start / TB, drawn.End / TB), Is.EqualTo((item.Time, item.End)), "the first click starts a curve across the whole clip");
+            int value = Points()[0].Value;
+            Assert.That(Steps(() => rig.Click(In(length - 1, 0.2))), Is.EqualTo(1), "and another on the same curve");
+            Assert.That(Points().Count, Is.EqualTo(2));
+            var at = rig.Canvas.PointPosition(Row(), rig.Canvas.LaneOf(Row()).Segments.First(), 0);
+            var from = rig.Canvas.TranslatePoint(at + new Point(3, 0), rig.Window)!.Value;      // bar 1 starts at the headers' edge: its right half
+            Assert.That(Steps(() => rig.Drag(from, from + new Point(0, -12))), Is.EqualTo(1), "a drag moves it, one step");
+            Assert.That(Points()[0].Value, Is.GreaterThan(value));
+            at = rig.Canvas.PointPosition(Row(), rig.Canvas.LaneOf(Row()).Segments.First(), 0);
+            Assert.That(Steps(() => rig.DoubleClick(rig.Canvas.TranslatePoint(at + new Point(3, 0), rig.Window)!.Value)), Is.EqualTo(1), "a double click deletes it, one step");
+            Assert.That(Points().Count, Is.EqualTo(1));
+
+            // The clip is still taken by its name.
+            var r = rig.Canvas.ClipRect(rig.Canvas.ItemsOf(lane).Single());
+            rig.Click(rig.Canvas.TranslatePoint(new Point(r.X + r.Width / 2, r.Y + 8), rig.Window)!.Value);
+            Assert.That(rig.Canvas.Selected?.Sequence, Is.SameAs(lane), "its name selects the clip");
+            Assert.That(Points().Count, Is.EqualTo(1), "and adds no point");
+
+            rig.Key(PhysicalKey.A);
+            Assert.That(rig.Canvas.AutomationMode, Is.False, "A again leaves");
+            Assert.That(rig.Canvas.Rows.Any(x => x.Param != null), Is.False);
+        }
+
+        [AvaloniaTest]
+        public void AtLeastTwiceAsManyTracksFitAsBefore()
+        {
+            using var rig = new Rig("Lead");
+            var lead = Core.Song.Machines.First(m => m.Name == "Lead");
+            const double before = 64 + 24 + 44;      // the one height a track that can be armed had
+            Assert.That(before / ArrangementLayout.HeightOf(lead, Core.Arrangement, false, false, false), Is.GreaterThanOrEqualTo(2));
         }
     }
 }

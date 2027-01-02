@@ -291,7 +291,7 @@ namespace ReBuzz.Studio.Tests
             var item = rig.Clip(rig.LaneA, 0);
             int end = item.End;
             rig.Select(item);
-            Steps(rig, () => rig.Drag(rig.Px(item, rig.Canvas.ClipRect(item).Width - 2, 40), rig.Px(item, rig.Canvas.ClipRect(item).Width * 0.5, 40)), ext,
+            Steps(rig, () => rig.Drag(rig.Px(item, rig.Canvas.ClipRect(item).Width - 2, 10), rig.Px(item, rig.Canvas.ClipRect(item).Width * 0.5, 10)), ext,
                 _ => Assert.That(rig.First(rig.LaneA).End, Is.LessThan(end)));
         }
 
@@ -303,7 +303,7 @@ namespace ReBuzz.Studio.Tests
             int end = item.End;
             rig.Select(item);
             var w = rig.Canvas.ClipRect(item).Width;
-            Steps(rig, () => rig.Drag(rig.Px(item, w - 2, 40), rig.Px(item, w * 0.75, 40), AltKey | RawInputModifiers.Shift), ext, _ =>
+            Steps(rig, () => rig.Drag(rig.Px(item, w - 2, 10), rig.Px(item, w * 0.75, 10), AltKey | RawInputModifiers.Shift), ext, _ =>
             {
                 var s = rig.First(rig.LaneA);
                 Assert.That(s.End, Is.LessThan(end), "shorter");
@@ -321,7 +321,7 @@ namespace ReBuzz.Studio.Tests
             Steps(rig, () => rig.Key(PhysicalKey.L), ext, _ => Assert.That(rig.First(rig.LaneA).Spec.Loop, Is.True), save: false);
             var looped = rig.Item(rig.LaneA);
             double w = rig.Canvas.ClipRect(looped).Width;
-            Steps(rig, () => rig.Drag(rig.Px(looped, w - 2, 40), rig.Px(looped, w * 2.5, 40)), ext,
+            Steps(rig, () => rig.Drag(rig.Px(looped, w - 2, 10), rig.Px(looped, w * 2.5, 10)), ext,
                 _ => Assert.That(rig.First(rig.LaneA).End, Is.GreaterThan(end), "dragging the edge of a looping clip repeats it"));
         }
 

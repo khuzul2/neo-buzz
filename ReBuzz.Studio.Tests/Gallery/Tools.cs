@@ -73,15 +73,17 @@ namespace ReBuzz.Studio.Tests
                 ReBuzz.Studio.Shell.Tools.DebugConsoleWindow.Open(Studio.Host, window);
             }, "533-debug-console", "View ▸ Debug Console: the engine's log, newest at the bottom, with a level filter, a text filter, Clear, Copy and Follow.",
                 "View ▸ Debug Console."));
-            Try("534-midi-bindings", () => DialogOnOpen(window, () =>
+            Try("534-midi-bindings", () =>
             {
                 var backend = new ReBuzz.Agent.MidiBackend(Studio.Host.Core);
                 var machine = Studio.Host.Core.SongCore.MachinesList.FirstOrDefault(m => m.DLL.Info.Type == BuzzGUI.Interfaces.MachineType.Generator);
                 var parameter = machine?.ParameterGroups.SelectMany(g => g.Parameters).FirstOrDefault(p => p.Type != BuzzGUI.Interfaces.ParameterType.Note && p.Type != BuzzGUI.Interfaces.ParameterType.Internal && p.Group.Type == BuzzGUI.Interfaces.ParameterGroupType.Global);
                 if (machine != null && parameter != null) backend.Bind(machine.Name, parameter.Name, 0, 1, 74);
-                ReBuzz.Studio.Shell.Tools.MidiBindingsWindow.Open(Studio.Host, window);
-            }, "534-midi-bindings", "View ▸ MIDI Bindings: every parameter a MIDI controller drives, by machine, parameter and track (counted from 1), with its channel and controller, a filter and a Clear button per row.",
-                "View ▸ MIDI Bindings."));
+                window.OpenMapList(midi: true, modulation: false);
+                Settle();
+                Shot(window, "534-midi-bindings", "View ▸ MIDI Bindings (#374): opens Map mode with Everything Mapped filtered to MIDI links.", "View ▸ MIDI Bindings.");
+                window.MapLayer?.Mode.Exit();
+            });
             // P6c (ux-overhaul.md §9): the on-screen piano keyboard.
             Try("537-piano-keyboard", () => DialogOnOpen(window, () =>
             {

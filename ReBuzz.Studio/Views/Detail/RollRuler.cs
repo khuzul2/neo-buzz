@@ -35,7 +35,8 @@ namespace ReBuzz.Studio.Views.Detail
     {
         public const double BarHeight = 36;
         public const double LoopLaneHeight = 18;
-        const double EdgeGrab = 7;
+        internal const double HandleWidth = 8;
+        const double EdgeGrab = 8;
 
         readonly PianoRoll roll;
         enum Gesture { None, Seek, LoopDraw, LoopStart, LoopEnd, LoopMove, ClipStart, ClipEnd, ClipLength }
@@ -173,53 +174,78 @@ namespace ReBuzz.Studio.Views.Detail
                 }
             }
 
-            // Upper 18 px lane: Clip Loop Brace.
+            // Upper 18 px lane: Clip Loop Brace (#371: always-visible 8×18 grab handles, quiet when loop is off).
             bool loopDragging = gesture is Gesture.LoopDraw or Gesture.LoopStart or Gesture.LoopEnd or Gesture.LoopMove;
             int ls = loopDragging && moved ? previewStart : LoopStartTick;
             int le = loopDragging && moved ? previewEnd : LoopEndTick;
-            if (ls >= 0 && le > ls)
+            if (CanSetLoop && ls >= 0 && le > ls)
             {
                 double x0 = XOfTick(ls), x1 = XOfTick(le);
                 double draw0 = Math.Max(roll.KeyColumn, x0), draw1 = Math.Min(w, x1);
                 if (draw1 > draw0)
                 {
                     bool activeLoop = LoopOn || (loopDragging && moved);
-                    var brace = new Rect(draw0, 2, Math.Max(4, draw1 - draw0), lh - 5);
+                    var brace = new Rect(draw0, 0, Math.Max(HandleWidth, draw1 - draw0), lh);
                     IBrush edgeBrush = activeLoop ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
-                    using (dc.PushOpacity(activeLoop ? 0.3 : 0.16))
-                        dc.FillRectangle(activeLoop ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush, brace);
-                    dc.FillRectangle(edgeBrush, new Rect(brace.X, brace.Y, brace.Width, 2));
-                    dc.DrawRectangle(null, activeLoop ? AccentPen : EdgePen, brace.Deflate(0.5));
-                    double capW = Math.Min(5, Math.Max(2, brace.Width * 0.25));
-                    if (x0 >= roll.KeyColumn - 2)
-                        dc.FillRectangle(edgeBrush, new Rect(brace.X, brace.Y, capW, brace.Height));
-                    if (x1 <= w + 2)
-                        dc.FillRectangle(edgeBrush, new Rect(brace.Right - capW, brace.Y, capW, brace.Height));
+                    using (dc.PushOpacity(activeLoop ? 0.28 : 0.14))
+                        dc.FillRectangle(edgeBrush, brace);
+                    using (dc.PushOpacity(activeLoop ? 1.0 : 0.65))
+                    {
+                        dc.FillRectangle(edgeBrush, new Rect(brace.X, 0, brace.Width, 2));
+                        dc.DrawRectangle(null, activeLoop ? AccentPen : EdgePen, brace.Deflate(0.5));
+                        double capW = Math.Min(HandleWidth, Math.Max(4, brace.Width * 0.45));
+                        if (x0 >= roll.KeyColumn - HandleWidth)
+                            dc.FillRectangle(edgeBrush, new Rect(brace.X, 0, capW, lh));
+                        if (x1 <= w + HandleWidth)
+                            dc.FillRectangle(edgeBrush, new Rect(brace.Right - capW, 0, capW, lh));
+                    }
                 }
             }
 
-            // Lower 18 px lane: Start marker (▶), End marker (◀ when distinct from length), and Clip Length right-edge boundary.
+            // Lower 18 px lane: Start handle (▶), End handle (◀ when distinct from length), and Clip Length right-edge handle.
+            // #371: Each handle is at least 8×18 and drawn all the time, quiet when loop is off.
             int startTick = gesture == Gesture.ClipStart && previewClipStart >= 0 ? previewClipStart : ClipStartTick;
             double startX = XOfTick(startTick);
-            if (CanSetLoop && startX >= roll.KeyColumn - 2 && startX <= w + 6)
-                DrawFlag(dc, Math.Max(roll.KeyColumn, startX), lh + 2, pointingRight: true, StudioTokens.AccentBrush);
+            if (CanSetLoop && startX >= roll.KeyColumn - 2 && startX <= w + HandleWidth)
+            {
+                bool active = LoopOn || gesture == Gesture.ClipStart;
+                var startBrush = active ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
+                using (dc.PushOpacity(active ? 1.0 : 0.65))
+                {
+                    double sx = Math.Max(roll.KeyColumn, startX);
+                    dc.FillRectangle(startBrush, new Rect(sx, lh, 2, h - lh));
+                    DrawFlag(dc, sx, lh + 1, pointingRight: true, startBrush);
+                }
+            }
 
             int endTick = gesture == Gesture.ClipEnd && previewEnd > 0 ? previewEnd : (LoopEndTick > 0 ? LoopEndTick : effectiveLen);
             if (CanSetLoop && endTick > 0 && endTick < effectiveLen)
             {
                 double endX = XOfTick(endTick);
-                if (endX >= roll.KeyColumn - 6 && endX <= w + 2)
-                    DrawFlag(dc, endX, lh + 2, pointingRight: false, StudioTokens.TextPrimaryBrush);
+                if (endX >= roll.KeyColumn - HandleWidth && endX <= w + 2)
+                {
+                    bool active = LoopOn || gesture == Gesture.ClipEnd;
+                    var endBrush = active ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
+                    using (dc.PushOpacity(active ? 1.0 : 0.65))
+                    {
+                        dc.FillRectangle(endBrush, new Rect(endX - 2, lh, 2, h - lh));
+                        DrawFlag(dc, endX, lh + 1, pointingRight: false, endBrush);
+                    }
+                }
             }
 
-            // Clip Length right-edge handle at effectiveLen.
+            // Clip Length right-edge handle at effectiveLen: always drawn and draggable whether looping or not.
             double lenX = XOfTick(effectiveLen);
-            if (CanSetLoop && lenX >= roll.KeyColumn - 2 && lenX <= w + 4)
+            if (CanSetLoop && lenX >= roll.KeyColumn - 2 && lenX <= w + HandleWidth)
             {
                 double rx = Math.Round(lenX);
-                var handleBrush = gesture == Gesture.ClipLength ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
-                dc.FillRectangle(handleBrush, new Rect(rx - 1, lh, 3, h - lh - 1));
-                DrawFlag(dc, rx, lh + 2, pointingRight: false, handleBrush);
+                bool active = gesture == Gesture.ClipLength;
+                var handleBrush = active ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
+                using (dc.PushOpacity(active || LoopOn ? 1.0 : 0.7))
+                {
+                    dc.FillRectangle(handleBrush, new Rect(rx - 1, lh, 3, h - lh));
+                    DrawFlag(dc, rx, lh + 1, pointingRight: false, handleBrush);
+                }
             }
 
             // Playhead triangle on the lower lane.
@@ -273,17 +299,39 @@ namespace ReBuzz.Studio.Views.Detail
 
         // ------------------------------------------------------------------ pointer interaction
 
+        // #371: Snap to the roll's active grid in ticks; Shift or Alt frees to 1 tick.
+        int GridTicks() => roll.Grid <= 1 ? 1 : Math.Max(1, (int)Math.Round(roll.Grid / (double)ClipNotes.TimeBase));
+
         int TickAt(double x, KeyModifiers mods, bool allowBeyondLength = false)
         {
             double tick = (x + OffsetX - roll.KeyColumn) / Math.Max(0.1, roll.TickWidth);
             bool free = mods.HasFlag(KeyModifiers.Shift) || mods.HasFlag(KeyModifiers.Alt);
-            int step = free ? 1 : Math.Max(1, Tpb);
+            int step = free ? 1 : GridTicks();
             int snapped = (int)Math.Round(tick / step) * step;
             int max = allowBeyondLength ? ClipBoxEdits.MaxLengthTicks : Math.Max(1, LengthTicks);
             return Math.Clamp(snapped, allowBeyondLength ? Math.Max(1, step) : 0, max);
         }
 
         internal double XOfTick(int tick) => roll.X(tick * ClipNotes.TimeBase) - OffsetX;
+
+        internal string CurrentTooltip => shownTip;
+
+        internal string GestureNameAt(Point p) => HitTest(p).ToString();
+
+        /// <summary>Hit-test rectangle of each handle (at least 8×18) for tests.</summary>
+        internal Rect HandleRect(string kind)
+        {
+            double h = LoopLaneHeight;
+            return kind switch
+            {
+                "LoopStart" => new Rect(XOfTick(Math.Max(0, LoopStartTick)) - 2, 0, HandleWidth + 4, h),
+                "LoopEnd" => new Rect(XOfTick(LoopEndTick > 0 ? LoopEndTick : Math.Max(1, LengthTicks)) - HandleWidth - 2, 0, HandleWidth + 4, h),
+                "ClipStart" => new Rect(XOfTick(ClipStartTick) - 2, h, HandleWidth + 4, h),
+                "ClipEnd" => new Rect(XOfTick(LoopEndTick > 0 ? LoopEndTick : Math.Max(1, LengthTicks)) - HandleWidth - 2, h, HandleWidth + 4, h),
+                "ClipLength" => new Rect(XOfTick(Math.Max(1, LengthTicks)) - EdgeGrab, h, EdgeGrab * 2, h),
+                _ => default,
+            };
+        }
 
         Gesture HitTest(Point p)
         {
@@ -294,21 +342,21 @@ namespace ReBuzz.Studio.Views.Detail
                 {
                     double x0 = XOfTick(LoopStartTick), x1 = XOfTick(LoopEndTick);
                     double mid = (x0 + x1) * 0.5;
-                    if (Math.Abs(p.X - x0) <= EdgeGrab && p.X <= mid) return Gesture.LoopStart;
-                    if (Math.Abs(p.X - x1) <= EdgeGrab && p.X >= mid) return Gesture.LoopEnd;
+                    if (p.X >= x0 - 2 && p.X <= x0 + HandleWidth + 2 && p.X <= mid) return Gesture.LoopStart;
+                    if (p.X >= x1 - HandleWidth - 2 && p.X <= x1 + 2 && p.X >= mid) return Gesture.LoopEnd;
                     if (p.X > x0 && p.X < x1) return Gesture.LoopMove;
                 }
                 return Gesture.LoopDraw;
             }
-            // Lower lane: Start flag (▶), End flag (◀ when distinct), Clip Length right edge, or Seek/insert cursor.
+            // Lower lane: Start handle (▶), Clip Length right edge, End handle (◀ when distinct), or Seek/insert cursor.
             double sx = XOfTick(ClipStartTick);
-            if (p.X >= sx - 3 && p.X <= sx + 10) return Gesture.ClipStart;
+            if (p.X >= sx - 2 && p.X <= sx + HandleWidth + 2) return Gesture.ClipStart;
             double lenX = XOfTick(Math.Max(1, LengthTicks));
             if (Math.Abs(p.X - lenX) <= EdgeGrab) return Gesture.ClipLength;
             if (LoopEndTick > 0 && LoopEndTick < LengthTicks)
             {
                 double ex = XOfTick(LoopEndTick);
-                if (p.X >= ex - 10 && p.X <= ex + 3) return Gesture.ClipEnd;
+                if (p.X >= ex - HandleWidth - 2 && p.X <= ex + 2) return Gesture.ClipEnd;
             }
             return Gesture.Seek;
         }
@@ -319,19 +367,20 @@ namespace ReBuzz.Studio.Views.Detail
             Cursor = hit switch
             {
                 Gesture.LoopStart or Gesture.LoopEnd or Gesture.ClipStart or Gesture.ClipEnd or Gesture.ClipLength => new Cursor(StandardCursorType.SizeWestEast),
+                Gesture.LoopMove => new Cursor(StandardCursorType.SizeAll),
                 Gesture.LoopDraw => new Cursor(StandardCursorType.Cross),
                 _ => new Cursor(StandardCursorType.Hand),
             };
             string tip = hit switch
             {
-                Gesture.LoopStart => "Clip Loop Start: drag to resize · Shift: free · Double-click: toggle Loop",
-                Gesture.LoopEnd => "Clip Loop End: drag to resize · Shift: free · Double-click: toggle Loop",
-                Gesture.LoopMove => "Clip Loop Brace: drag to slide · Double-click: toggle Loop · Shift: free",
-                Gesture.LoopDraw => "Clip Loop lane: drag to draw a loop range · Shift: free",
-                Gesture.ClipStart => "Clip Start marker (▶): drag to set where playback begins · Shift: free",
-                Gesture.ClipEnd => "Clip End marker (◀): drag to set playback end · Shift: free",
-                Gesture.ClipLength => "Clip Length edge: drag left or right to change clip length · Shift: free",
-                _ => "Click to set insert cursor · Drag markers above/on bar ruler to edit clip loop and length",
+                Gesture.LoopStart => "Clip Loop Start: drag left or right to resize · Shift: free · Double-click: toggle Loop",
+                Gesture.LoopEnd => "Clip Loop End: drag left or right to resize · Shift: free · Double-click: toggle Loop",
+                Gesture.LoopMove => "Clip Loop Brace: drag left or right to slide · Double-click: toggle Loop · Shift: free",
+                Gesture.LoopDraw => "Clip Loop Lane: drag to draw a loop range · Shift: free",
+                Gesture.ClipStart => "Clip Start (▶): drag left or right to set where playback begins · Shift: free",
+                Gesture.ClipEnd => "Clip End (◀): drag left or right to set where playback ends · Shift: free",
+                Gesture.ClipLength => "Clip Length: drag left or right to change clip length · Shift: free",
+                _ => "Click to set insert cursor · Drag handles on the ruler to edit clip loop and length",
             };
             if (tip != shownTip)
             {
@@ -409,7 +458,7 @@ namespace ReBuzz.Studio.Views.Detail
             }
             var mods = e.KeyModifiers;
             bool free = mods.HasFlag(KeyModifiers.Shift) || mods.HasFlag(KeyModifiers.Alt);
-            int step = free ? 1 : Math.Max(1, Tpb);
+            int step = free ? 1 : GridTicks();
 
             if (!moved && Math.Abs(p.X - pressX) < 3) return;
             moved = true;

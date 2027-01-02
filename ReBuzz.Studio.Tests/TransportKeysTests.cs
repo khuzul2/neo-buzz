@@ -235,7 +235,7 @@ namespace ReBuzz.Studio.Tests
                 var transportMenu = AppMenu.ToNativeMenu(mac).Items.OfType<NativeMenuItem>().Single(i => i.Header == "Transport").Menu;
                 var items = transportMenu.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).ToList();
                 // Fork (ux-overhaul.md §4): Loop, Metronome and Go to Start; the single keys in the text, as Space.
-                Assert.That(items.Select(i => i.Header), Is.EqualTo(new[] { "Play or Stop (Space)", "Record (R)", "Loop (C)", "Metronome (K)", "Go to Start (Home)", "Restart Audio" }));
+                Assert.That(items.Select(i => i.Header), Is.EqualTo(new[] { "Play or Stop (Space)", "Record (R)", "Overdub", "Capture MIDI", "Loop (C)", "Metronome (K)", "Go to Start (Home)", "Restart Audio" }));
                 Assert.That(items.Any(i => i.Gesture?.Key == Key.Space), Is.False, "no Space key equivalent");
                 // UX44 (A-071): one Play or Stop item; F5 and F8 stay the window's keys (no menu item).
                 Assert.That(items.Any(i => i.Gesture?.Key is Key.F5 or Key.F8), Is.False);

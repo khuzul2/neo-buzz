@@ -30,8 +30,8 @@ namespace ReBuzz.Studio.Shell
         static readonly IBrush OffText = StudioTokens.TextSecondaryBrush;
 
         readonly Func<ReBuzzCore> core;
-        readonly Bars bars = new Bars { Width = 200, Height = 36, VerticalAlignment = VerticalAlignment.Center };
-        readonly Button clip = new Button { MinWidth = 64, VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center };
+        readonly Bars bars = new Bars { Width = WideBars, Height = 36, VerticalAlignment = VerticalAlignment.Center };
+        readonly Button clip = new Button { MinWidth = 58, VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center };
         readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly List<Visual> watchedAncestors = new();
@@ -41,29 +41,23 @@ namespace ReBuzz.Studio.Shell
         bool lampsInitialized;
         string shownOver;
         bool shownLimiting, shownLimiterOn;
-        readonly Border limit = new Border { CornerRadius = new CornerRadius(2), Padding = new Thickness(4, 1), VerticalAlignment = VerticalAlignment.Center };
-        // UX23 (A-023): "Limiter" with an on/off look: a dot (green while the safety limiter is on, grey when off) and the word (primary while on, dim when off);
-        // the whole chip lights amber while it is turning the output down.
-        readonly TextBlock limitText = new TextBlock { Text = "Limiter", FontSize = 11, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        readonly Avalonia.Controls.Shapes.Ellipse limitDot = new Avalonia.Controls.Shapes.Ellipse { Width = 6, Height = 6, VerticalAlignment = VerticalAlignment.Center };
+        readonly Border limit = new Border { Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Stretch };
+        // #368: the safety limiter is a line under the clip light: green while it is on, amber while it is turning the output down, grey when off. Its
+        // tooltip, which the hint line shows, says it in words.
+        const double WideBars = 120, NarrowBars = 90, TightBars = 60;
 
         public MasterMeter(Func<ReBuzzCore> core)
         {
             this.core = core;
             Orientation = Orientation.Horizontal;
             Spacing = 4;
-            limit.Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { limitDot, limitText } };
-            limit.Padding = new Thickness(6, 2);
-            limit.CornerRadius = new CornerRadius(3);
-            limit.BorderThickness = new Thickness(1);
             ToolTip.SetTip(bars, "The master, before the safety limiter on the audio output");
             ToolTip.SetTip(clip, "Clip indicator: the highest peak above the clip threshold, before the safety limiter. Click to clear it.");
-            ToolTip.SetTip(limit, "Safety limiter: lit amber while it is turning the output down, green dot when it is on and idle, gray when it is off (Preferences ▸ Audio)");
+            Avalonia.Automation.AutomationProperties.SetName(clip, "Clip indicator");
             clip.Click += (s, e) => Clear();
             timer.Tick += (s, e) => RefreshFromTimer();
             Children.Add(bars);
-            Children.Add(clip);
-            Children.Add(limit);
+            Children.Add(new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = { clip, limit } });
             Show("", false);
         }
 
@@ -148,8 +142,19 @@ namespace ReBuzz.Studio.Shell
         /// <summary>UX23: a narrow window gives the bars less width (they stay).</summary>
         public bool Compact
         {
-            get => bars.Width < 200;
-            set { double w = value ? 150 : 200; if (bars.Width != w) bars.Width = w; }
+            get => compact;
+            set { compact = value; SizeBars(); }
+        }
+
+        bool compact, tight;
+
+        /// <summary>#368: the narrowest windows.</summary>
+        public bool Tight { set { tight = value; SizeBars(); } }
+
+        void SizeBars()
+        {
+            double w = tight ? TightBars : compact ? NarrowBars : WideBars;
+            if (bars.Width != w) bars.Width = w;
         }
 
         /// <summary>The clip indicator's text now: the latched over ("+3.2 dB"), empty when none (tests).</summary>
@@ -209,11 +214,14 @@ namespace ReBuzz.Studio.Shell
             clip.Content = on ? over : "clip";
             clip.Background = on ? ClipBrush : Off;
             clip.Foreground = on ? StudioTokens.White : OffText;
-            limit.Background = limiting ? LimitBrush : Off;
-            limit.BorderBrush = limiting ? LimitBrush : limiterOn ? StudioTokens.PlayBrush : Brushes.Transparent;
-            limitText.Foreground = limiting ? StudioTokens.Black : limiterOn ? StudioTokens.TextPrimaryBrush : OffText;
-            limitDot.Fill = limiting ? StudioTokens.Black : limiterOn ? StudioTokens.PlayBrush : StudioTokens.ControlTrackBrush;
+            limit.Background = limiting ? LimitBrush : limiterOn ? StudioTokens.PlayBrush : StudioTokens.ControlTrackBrush;
+            string state = "Safety limiter: " + (limiting ? "turning the output down" : limiterOn ? "on" : "off");
+            Avalonia.Automation.AutomationProperties.SetName(limit, state);
+            ToolTip.SetTip(limit, state + "\nAmber while it turns the output down, green when it is on and idle, gray when it is off (Preferences ▸ Audio)");
         }
+
+        /// <summary>The limiter's state in words, as its tooltip says it (tests).</summary>
+        internal string LimiterText => Avalonia.Automation.AutomationProperties.GetName(limit);
 
         /// <summary>Two peak bars on a -60 to 0 dBFS scale, with the numbers under them; green, yellow above -6 dB; they fall back at 60 dB a second.</summary>
         sealed class Bars : Control
@@ -284,6 +292,7 @@ namespace ReBuzz.Studio.Shell
                 for (int i = 0; i < Marks.Length; i++)
                 {
                     double mark = Marks[i];
+                    if (mark == -10 && size.Width < 150 || mark is -40 or -20 && size.Width < 80) continue;      // no room for its number between −20 and 0
                     double x = X(mark);
                     ctx.DrawLine(ZeroPen, new Point(x, 0), new Point(x, 2 * BarHeight + 5));
                     var ft = labels[i];

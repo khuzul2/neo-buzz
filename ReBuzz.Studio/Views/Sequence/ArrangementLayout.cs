@@ -29,13 +29,19 @@ namespace ReBuzz.Studio.Views.Sequence
         public double Height { get; init; }
         public double Bottom => Top + Height;
         public bool IsFirstLane => LaneNumber == 1;
-        /// <summary>For a parameter row (AR4): the state parameter whose automation it shows.</summary>
+        /// <summary>For a parameter row (AR4): the state parameter whose automation it shows. In Automation mode (#372) a track's first lane has one too: its curve lies over the clips.</summary>
         public AutoParam Param { get; init; }
     }
 
     internal static class ArrangementLayout
     {
-        public const double TempoHeight = 44, MarkersHeight = 22, LaneHeight = 64, FoldedHeight = 28, ParameterHeight = 72;
+        public const double TempoHeight = 44, MarkersHeight = 22, FoldedHeight = 28, ParameterHeight = 72;
+
+        /// <summary>#372: a track as it is until it is opened or made taller: its name over mute, solo and arm.</summary>
+        public const double LaneHeight = ArrangementStore.MinTrackHeight;
+
+        /// <summary>#372: Automation mode gives each track's header a row for its parameter, and the curve room over the clips.</summary>
+        public const double AutomationRowHeight = 26;
 
         /// <summary>Fork (docs/specs/neo-audio.md "Inputs and arm"): the room the expanded header of a machine that can be armed gives its inputs and meter.</summary>
         public const double InputRowHeight = 44;
@@ -43,14 +49,27 @@ namespace ReBuzz.Studio.Views.Sequence
         /// <summary>Fork (ux-overhaul.md §11, MX1): the row of the mixer's header density (fader, meter, pan, sends) under a track's first lane's buttons.</summary>
         public const double MixerRowHeight = 24;
 
-        /// <summary>The rows for the song's sequences, grouped by machine in the order of each machine's first sequence (the Master's first).</summary>
-        public static List<ArrangementRow> Build(ISong song, ArrangementStore store)
+        /// <summary>#372: an opened header's name row is this much higher on a track with takes, for their button.</summary>
+        public const double TakesRowExtra = 8;
+
+        /// <summary>#372: the height at which a track's header shows everything it has: the mixer row, and the inputs of a track that can be armed.</summary>
+        public static double FullHeight(IMachine machine, bool automation, bool takes) =>
+            LaneHeight + (takes ? TakesRowExtra : 0) + (automation ? AutomationRowHeight : 0) + MixerRowHeight + (SessionLayout.CanArm(machine) ? InputRowHeight : 0);
+
+        /// <summary>#372: a track's first lane's height: what the person gave it, and never less than an opened track or Automation mode needs.</summary>
+        public static double HeightOf(IMachine machine, ArrangementStore store, bool open, bool automation, bool takes)
         {
-            var rows = new List<ArrangementRow>
-            {
-                new ArrangementRow { Kind = ArrangementRowKind.Tempo, Height = TempoHeight },
-                new ArrangementRow { Kind = ArrangementRowKind.Markers, Height = MarkersHeight },
-            };
+            double least = open ? FullHeight(machine, automation, takes) : LaneHeight + (automation ? AutomationRowHeight : 0);
+            return Math.Max(least, store?.TrackHeight(machine.Name) ?? 0);
+        }
+
+        /// <summary>The rows for the song's sequences, grouped by machine in the order of each machine's first sequence (the Master's first).</summary>
+        public static List<ArrangementRow> Build(ISong song, ArrangementStore store, IMachine open = null, Func<IMachine, AutoParam> curveOf = null, bool anyMarkers = false)
+        {
+            bool automation = curveOf != null;
+            var rows = new List<ArrangementRow>();
+            if (store?.TempoRow ?? TempoLane.Changes(song).Count > 0) rows.Add(new ArrangementRow { Kind = ArrangementRowKind.Tempo, Height = TempoHeight });
+            if (store?.MarkersRow ?? anyMarkers) rows.Add(new ArrangementRow { Kind = ArrangementRowKind.Markers, Height = MarkersHeight });
             var groups = song.Sequences.Where(s => s.Machine != null).GroupBy(s => s.Machine).ToList();
             groups = groups.Where(g => IsMaster(g.Key)).Concat(groups.Where(g => !IsMaster(g.Key))).ToList();
             foreach (var g in groups)
@@ -63,11 +82,18 @@ namespace ReBuzz.Studio.Views.Sequence
                     continue;
                 }
                 bool hideTakes = store?.AreTakesHidden(g.Key.Name) == true;
+                bool takes = store != null && lanes.Any(l => store.RoleOf(l) == LaneRole.Take);
                 for (int i = 0; i < lanes.Count; i++)
                 {
                     // NA4b: collapsed take lanes have no row (their numbers stay: LaneNumber counts all the machine's lanes).
                     if (hideTakes && i > 0 && store.RoleOf(lanes[i]) == LaneRole.Take) continue;
-                    rows.Add(new ArrangementRow { Kind = ArrangementRowKind.Lane, Machine = g.Key, Lane = lanes[i], Lanes = lanes, LaneNumber = i + 1, Height = i == 0 ? LaneHeight + MixerRowHeight + (SessionLayout.CanArm(g.Key) ? InputRowHeight : 0) : LaneHeight });
+                    // #372: in Automation mode the track's curve shows what its automation clips hold, so their lanes wait until the mode is left.
+                    if (automation && i > 0 && store?.RoleOf(lanes[i]) == LaneRole.Automation) continue;
+                    rows.Add(new ArrangementRow
+                    {
+                        Kind = ArrangementRowKind.Lane, Machine = g.Key, Lane = lanes[i], Lanes = lanes, LaneNumber = i + 1, Param = i == 0 ? curveOf?.Invoke(g.Key) : null,
+                        Height = i == 0 ? HeightOf(g.Key, store, ReferenceEquals(open, g.Key), automation, takes) : Math.Max(LaneHeight, store?.TrackHeight(g.Key.Name) ?? 0),
+                    });
                 }
                 // AR4: the parameters chosen for this track, under its lanes.
                 if (store != null)

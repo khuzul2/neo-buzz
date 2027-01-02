@@ -161,7 +161,8 @@ namespace ReBuzz.Studio.Tests
                         if (typeof(System.Delegate).IsAssignableFrom(f.FieldType))
                             Count(o, f, f.GetValue(o));
             foreach (var asm in new[] { typeof(ReBuzzCore).Assembly, typeof(BuzzGUI.Common.Global).Assembly, studio })
-                foreach (var t in asm.GetTypes().Where(t => !t.ContainsGenericParameters))
+                // A "<>c" class only caches lambdas that capture nothing, so its fields are no subscriptions; where such a lambda is subscribed, the event itself counts it.
+                foreach (var t in asm.GetTypes().Where(t => !t.ContainsGenericParameters && t.Name != "<>c"))
                     foreach (var f in t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                         if (typeof(System.Delegate).IsAssignableFrom(f.FieldType))
                             Count(null, f, f.GetValue(null));

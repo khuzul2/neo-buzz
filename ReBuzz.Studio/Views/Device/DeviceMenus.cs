@@ -78,7 +78,7 @@ namespace ReBuzz.Studio.Views.Device
             }
             if (items.Count == 0) items.Add(Item("(no modulators in the song)", () => { }, enabled: false));
             items.Add(new Separator());
-            items.Add(Item("Modulation _Matrix…", () => Modulation.ModulationMatrixWindow.Open()));
+            items.Add(Item("Modulation _Matrix…", () => ModulationBoard.MatrixHook?.Invoke(null)));
             return new MenuItem { Header = "_Modulate", IsEnabled = !p.IsInput && p.Parameter.Type != ParameterType.Note, ItemsSource = items };
         }
 
@@ -126,6 +126,14 @@ namespace ReBuzz.Studio.Views.Device
             bool automatable = !p.IsInput && p.Parameter.Type != ParameterType.Note && core?.Arrangement != null;
             items.Add(Item(HasLane(machine, p) ? "Show _Automation Lane" : "_Automate", () => Automate(machine, p), automatable));
             items.Add(ModulateMenu(machine, p));
+            if (core?.MidiMapping is { } mapping && !p.IsInput && p.Parameter.Type != ParameterType.Note && mapping.EntryOf(machine)?.Id is { } track)
+            {
+                // #369: the page of controls in front (the track's controller page), from any control of the chain.
+                var target = MidiMapping.TargetOf(p.Parameter, p.Track);
+                items.Add(ChainPageEdits.SlotOf(core, track, target) >= 0
+                    ? Item("Remove from Pa_ge", () => { ChainPageEdits.Remove(core, track, target); changed?.Invoke(); })
+                    : Item("Add to Pa_ge", () => { ChainPageEdits.Add(core, track, target); changed?.Invoke(); }));
+            }
             items.Add(new Separator());
             items.Add(Check("_Lock", p.CanLock && p.Locked, () => { SetLocked(machine, p, !p.Locked); changed?.Invoke(); }, p.CanLock && core?.PinStore != null,
                 "Left out of Randomize and Morph (saved in the song)"));
@@ -208,8 +216,38 @@ namespace ReBuzz.Studio.Views.Device
             };
         }
 
-        /// <summary>Opens the MIDI popover of a parameter (the main window sets it, MM1).</summary>
+        /// <summary>Opens the "What Moves It" panel of a parameter (the main window sets it, #374).</summary>
         public static Action<IMachine, DeviceParam> OpenMapPopover { get; set; }
+
+        /// <summary>The last "What Moves It" panel opened via <see cref="OpenMoves"/> (tests, #374).</summary>
+        internal static Midi.MovesPanel LastMovesPanel { get; private set; }
+
+        /// <summary>
+        /// Opens the "What Moves It" panel near <paramref name="anchor"/> (#374). Uses the main window's MapLayer when inside one,
+        /// else hosts the popup directly on the anchor's panel so floating device windows and tests work too.
+        /// </summary>
+        public static Midi.MovesPanel OpenMoves(IMachine machine, DeviceParam p, Action type, Action changed, Control anchor)
+        {
+            if (anchor != null && TopLevel.GetTopLevel(anchor) is Shell.MainWindow mw && mw.MapLayer is { } layer)
+            {
+                var panel = layer.OpenMoves(machine, p, type, changed, anchor);
+                LastMovesPanel = panel;
+                return panel;
+            }
+            var core = DeviceEdits.CoreOf(machine);
+            if (core == null || anchor == null) return null;
+            var target = p?.Parameter != null ? MidiMapping.TargetOf(p.Parameter, p.Track) : null;
+            var standalone = new Midi.MovesPanel(Midi.MapMode.For(core), target, anchor, null, machine, p, type, changed, anchor);
+            var hostPanel = anchor as Panel ?? Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(anchor).OfType<Panel>().FirstOrDefault();
+            if (hostPanel != null)
+            {
+                hostPanel.Children.Add(standalone.Host);
+                standalone.Closed += () => hostPanel.Children.Remove(standalone.Host);
+            }
+            LastMovesPanel = standalone;
+            standalone.Show();
+            return standalone;
+        }
 
         /// <summary>Adds or removes the last track: one undo step.</summary>
         public static void SetTrackCount(IMachine machine, int count)

@@ -38,7 +38,6 @@ namespace ReBuzz.Studio.Views.Session
     internal sealed partial class SessionView : UserControl, IStudioEditTarget, ReBuzz.Studio.Views.Mixer.IMixerHost
     {
         /// <summary>The least width the top bar keeps for its left group before the right group drops under it.</summary>
-        const double NarrowBarLeft = 300;
 
         /// <summary>
         /// The least a track's column is wide (fork, ux-overhaul.md §3.2: 116 left the name 36 pt beside 20 pt chips). UX16: the columns
@@ -48,7 +47,10 @@ namespace ReBuzz.Studio.Views.Session
         const double MaxColumnWidth = 168;
         const double SceneColumnWidth = 140;
         const double RowHeight = 26;
-        const double HeaderHeight = 48;       // UX16: the colour bar, the name, the chips (two rows)
+        const double FullHeader = 48;         // UX16: the colour bar, the name, the chips (two rows)
+        const double SlimHeader = 28;         // #371: the colour bar and the name; the mixer's strips have mute, solo and arm
+        const double AddTrackWidth = 72;
+        double headerHeight = FullHeader;
         const double Gap = 2;
 
         readonly ReBuzzCore buzz;
@@ -73,9 +75,6 @@ namespace ReBuzz.Studio.Views.Session
         readonly SessionBody body;
         int spareRows;                    // empty rows under the last scene, as many as fit (FitRows)
         readonly ScrollViewer mixerPanel;
-        readonly FlatButton mixerButton;
-        readonly FlatButton ioButton;
-        readonly FlatButton clipButton;
         readonly ClipPanel clipPanel;
         internal ClipPanel ClipPanelView => clipPanel;
 
@@ -108,36 +107,31 @@ namespace ReBuzz.Studio.Views.Session
             return clipPanel;
         }
 
-        /// <summary>The clip view host opened or closed: the Clip button follows.</summary>
-        internal void InspectorChanged() =>
-            clipButton.SetLit(inspectorLink?.IsOpen == true ? SessionPalette.On : null);
+        /// <summary>The clip view host opened or closed (the bottom line's Clip switch shows it).</summary>
+        internal void InspectorChanged() { }
+
+        /// <summary>Nudge and the sync status, for the top bar's "⋯" panel: they bend the tempo, so they belong to the whole song (#371).</summary>
+        internal Control TakeTempoTools() => tempoTools;
 
         void FollowClip(bool force = false)
         {
             clipPanel.Follow(selected, force);
         }
-        readonly Control topBar;
         readonly Shell.EmptyState hintText;
         readonly TextBlock statusText;
         readonly Border statusBar;
-        readonly FlatButton stopAllButton;
         readonly FlatButton backButton;
-        readonly FlatButton overdubButton;       // 0.7: Session Record
-        readonly FlatButton captureButton;
-        readonly FlatButton undoButton;
-        readonly FlatButton redoButton;
-        readonly FlatButton undoLaunchButton;
-        readonly FlatButton followButton;
         readonly FlatButton nudgeDownButton;
         readonly FlatButton nudgeUpButton;
         readonly FlatButton addSceneButton;
         readonly FlatButton addTrackButton;
         readonly FlatButton settingsButton;
+        readonly Border sceneHead;            // #371: launch quantization and the session's options, over the scenes
+        readonly StackPanel tempoTools;       // #371: nudge and the sync status, in the top bar's "⋯" panel (TakeTempoTools)
         readonly TextBlock syncText;          // 0.8: Link, MIDI clock
         string shownSync, shownSyncTip;
         readonly List<Border> ringBoxes = new List<Border>();     // 0.8: controllers' session rings
         string shownRings;
-        string shownLastLaunch = "";
         readonly ComboBox quantizeBox;
         readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(50) };
 
@@ -145,7 +139,7 @@ namespace ReBuzz.Studio.Views.Session
         readonly List<SceneCell> scenes = new List<SceneCell>();
         readonly List<TrackHeader> headers = new List<TrackHeader>();
         readonly List<(int Track, FlatButton Button)> trackStops = new List<(int, FlatButton)>();
-        FlatButton stopAllCell;
+        readonly FlatButton stopAllCell;
         double vBarWidth;                     // ... and the vertical one's
         double hBarHeight;                    // UX16: the room the grid's sideways scrollbar takes (SyncBars)
         double columnWidth = ColumnWidth;     // UX16: what the width of the view makes of the columns (FitColumns)
@@ -184,39 +178,12 @@ namespace ReBuzz.Studio.Views.Session
             Focusable = true;
             FocusAdorner = null;
 
-            // ---- top bar
-            // The left group wraps onto a second row when the view is narrow; the right group stays put.
-            var bar = new Grid { Background = SessionPalette.Bar };
-            topBar = bar;
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var left = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 4, 6, 4) };
-            stopAllButton = new FlatButton("■  Stop all", () => session.StopAll(), "Stop every clip at the next launch point");
-            left.Children.Add(stopAllButton);
-            overdubButton = new FlatButton("◉ Overdub", ToggleSessionRecord,
-                "Session record: tracks armed with ● in their header record what you play into their clips.\n" +
-                "A track playing a clip overdubs it; a track playing none records a new take into its first empty slot\n" +
-                "from the selected scene. Off ends every recording. Each pass is one undo step.\n" +
-                "An armed track's empty slots also have their own ● to record a take there.");
-            left.Children.Add(overdubButton);
-            captureButton = new FlatButton("⤓ Capture", Capture,
-                "Capture MIDI: what you played lately on armed tracks, recording or not, becomes a clip\n" +
-                "in their first empty slot from the selected scene, from the bar line before the first note\n" +
-                "(1, 2, 4 or 8 bars), and plays on at once in phase.");
-            left.Children.Add(captureButton);
-            backButton = new FlatButton("To arrangement", () => session.BackToArrangement(), "Back to arrangement. Lit while the session has taken over tracks: gives every track back to the arrangement");
-            left.Children.Add(backButton);
-            // UX16 (A-026): named for what it does (the "Launch" beside the combo was the quantization: one word, two things).
-            undoLaunchButton = new FlatButton("Undo launch", UndoLaunch, "");
-            OnRightClick(undoLaunchButton, () => ShowMidiOnlyMenu(undoLaunchButton, SessionTarget.UndoLaunch, 0, 0, "Undo the Last Launch"));
-            left.Children.Add(undoLaunchButton);
-            followButton = new FlatButton("Follow", () => layout.SetFollowActionsEnabled(!(layout.Document?.FollowActionsEnabled ?? true)), "");
-            OnRightClick(followButton, () => ShowMidiOnlyMenu(followButton, SessionTarget.FollowActions, 0, 0, "Follow Actions On/Off"));
-            left.Children.Add(followButton);
+            // ---- the scene column's head (#371): what starts clips sits with the scenes. The bar this view had is gone: overdub, capture, undo and
+            // the panels have one place each, in the top bar, the Edit menu and the bottom line.
             quantizeBox = new ComboBox
             {
-                Width = 80,
-                Margin = new Thickness(0, 0, 4, 0),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(4, 0, 2, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 FontSize = 12,
             };
@@ -232,7 +199,32 @@ namespace ReBuzz.Studio.Views.Session
                     layout.SetLaunchQuantization(QuantizeChoices[quantizeBox.SelectedIndex].Value);
             };
             OnRightClick(quantizeBox, () => ShowMidiOnlyMenu(quantizeBox, SessionTarget.Quantization, 0, 0, "Launch Quantization"));
-            left.Children.Add(Labelled("Quantize", quantizeBox));      // a label wraps with its box
+            Avalonia.Automation.AutomationProperties.SetName(quantizeBox, "Launch Quantization");
+            settingsButton = new FlatButton("⋯", () => ShowSettingsMenu(settingsButton),
+                "Session options: undo the last launch, follow actions, the mixer and its inputs, clip length, recording, sync, controllers, MIDI mapping", "Session Options")
+            { Margin = new Thickness(0, 0, 2, 0), Padding = new Thickness(5, 3) };
+            var head = new DockPanel();
+            DockPanel.SetDock(settingsButton, Dock.Right);
+            head.Children.Add(settingsButton);
+            head.Children.Add(quantizeBox);
+            sceneHead = new Border { Background = SessionPalette.Header, Margin = new Thickness(0, 0, 0, Gap), Child = head };
+
+            // With the tracks' stop buttons: every clip stops, or every track goes back to the arrangement.
+            stopAllCell = new FlatButton("■  Stop all", () => session.StopAll(), "") { Margin = new Thickness(0, 6, 2, 0) };
+            OnRightClick(stopAllCell, () => ShowMidiOnlyMenu(stopAllCell, SessionTarget.StopAll, 0, 0, "Stop All Clips"));
+            backButton = new FlatButton("↩", () => session.BackToArrangement(), "To Arrangement. Lit while the session has taken over tracks: gives every track back to the arrangement", "To Arrangement")
+            { Margin = new Thickness(0, 6, 0, 0) };
+            var stopRow = new DockPanel();
+            DockPanel.SetDock(backButton, Dock.Right);
+            stopRow.Children.Add(backButton);
+            stopRow.Children.Add(stopAllCell);
+            stopAllHolder.Child = stopRow;
+
+            addSceneButton = new FlatButton("+ Scene", () => layout.InsertScene(layout.SceneCount), $"Add a scene row at the bottom ({Shell.Commands.KeyText.Of("Cmd+I")} inserts one below the selection)")
+            { Margin = new Thickness(0, 0, 0, Gap) };
+            addTrackButton = new FlatButton("+ Track", () => ShowAddTrackMenu(addTrackButton), "Add a track for a machine that has none")
+            { Margin = new Thickness(0, 0, 0, Gap), VerticalAlignment = VerticalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
+
             // Tempo (0.6): nudge while held (Live's), MIDI-learnable. The tempo itself and Tap are the top bar's (P3g, decision 80).
             nudgeDownButton = HoldButton("◀", -1, SessionTarget.NudgeDown, "Nudge Down");
             nudgeUpButton = HoldButton("▶", 1, SessionTarget.NudgeUp, "Nudge Up");
@@ -244,58 +236,13 @@ namespace ReBuzz.Studio.Views.Session
                 Foreground = SessionPalette.DimText,
                 IsVisible = false
             };
-            // One group, so a narrow view wraps it whole.
-            left.Children.Add(new StackPanel
+            tempoTools = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
-                Children = { nudgeDownButton, nudgeUpButton, syncText }
-            });
-            UpdateBarTips();
-
-            bar.Children.Add(left);
-
-            // Fork (ux-overhaul.md P4a): a wrap panel, so the group that dropped under the left one wraps too in a view narrower than it (640 pt window).
-            var right = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 4, 6, 4), VerticalAlignment = VerticalAlignment.Top };
-            undoButton = new FlatButton("↶", () => layout.Undo(), $"Undo the last edit ({Shell.Commands.KeyText.Of("Cmd+Z")})", "Undo") { Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 2, 0) };
-            redoButton = new FlatButton("↷", () => layout.Redo(), $"Redo the last edit ({Shell.Commands.KeyText.Of(OperatingSystem.IsMacOS() ? "Shift+Cmd+Z" : "Cmd+Y")})", "Redo") { Padding = new Thickness(6, 3, 6, 3) };
-            // Fork (ux-overhaul.md §3.2): the ↶ ↷ glyphs at 16 pt (they drew about 6 pt tall, gallery mac-012).
-            Avalonia.Controls.Documents.TextElement.SetFontSize(undoButton, 16);
-            Avalonia.Controls.Documents.TextElement.SetFontSize(redoButton, 16);
-            right.Children.Add(undoButton);
-            right.Children.Add(redoButton);
-            addSceneButton = new FlatButton("+ Scene", () => layout.InsertScene(layout.SceneCount), $"Add a scene row at the bottom ({Shell.Commands.KeyText.Of("Cmd+I")} inserts one below the selection)");
-            right.Children.Add(addSceneButton);
-            addTrackButton = new FlatButton("+ Track", () => ShowAddTrackMenu(addTrackButton), "Add a track for a machine that has none");
-            right.Children.Add(addTrackButton);
-            clipButton = new FlatButton("Clip", () =>
-                {
-                    if (inspectorLink != null) inspectorLink.Toggle();
-                    else layout.SetShowClipPanel(!layout.Ensure().ShowClipPanel);
-                },
-                "Show or hide the clip panel: how the selected clip launches (mode, quantization, legato, loop region, velocity)");
-            right.Children.Add(clipButton);
-            mixerButton = new FlatButton("Mixer", ToggleMixer, MixerTip);
-            right.Children.Add(mixerButton);
-            ioButton = new FlatButton("I/O", ToggleIO, "Show or hide each track's inputs under its mixer strip: Audio From, MIDI From, channel, Monitor and the input meter");
-            right.Children.Add(ioButton);
-            settingsButton = new FlatButton("⚙", () => ShowSettingsMenu(settingsButton), "New clip length, recording, sync, controllers, mixer returns and cue output, MIDI mapping, keyboard shortcuts", "Settings") { Margin = new Thickness(0) };
-            right.Children.Add(settingsButton);
-            Grid.SetColumn(right, 1);
-            bar.Children.Add(right);
-            // Fork (ux-overhaul.md decision 37): in a narrow view (640 pt window: ~400 pt) the right group drops to a row of
-            // its own under the left one instead of overlapping it.
-            bar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            bar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            bar.SizeChanged += (s, e) =>
-            {
-                right.Measure(Size.Infinity);
-                bool below = e.NewSize.Width > 0 && e.NewSize.Width - right.DesiredSize.Width < NarrowBarLeft;
-                if (below == (Grid.GetRow(right) == 1)) return;
-                Grid.SetRow(right, below ? 1 : 0);
-                Grid.SetColumn(right, below ? 0 : 1);
-                Grid.SetColumnSpan(right, below ? 2 : 1);
-                right.HorizontalAlignment = below ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+                Spacing = 2,
+                Children = { new TextBlock { Text = "Nudge", VerticalAlignment = VerticalAlignment.Center, Foreground = SessionPalette.DimText, Margin = new Thickness(0, 0, 6, 0) }, nudgeDownButton, nudgeUpButton, syncText }
             };
+            UpdateBarTips();
 
             // Status line under the top bar (MIDI learn), hidden when empty.
             statusText = new TextBlock
@@ -379,8 +326,6 @@ namespace ReBuzz.Studio.Views.Session
 
             // The clip panel first: full height beside the grid and the mixer (gallery mac-043).
             var root = new DockPanel();
-            DockPanel.SetDock(bar, Dock.Top);
-            root.Children.Add(bar);
             DockPanel.SetDock(statusBar, Dock.Top);
             root.Children.Add(statusBar);
             DockPanel.SetDock(clipPanel, Dock.Right);
@@ -502,12 +447,9 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>Tooltips of the top bar's performance controls, with their MIDI mappings.</summary>
         void UpdateBarTips()
         {
-            ToolTip.SetTip(followButton, Tip("Follow actions on or off for the whole song: clips and scenes\n" +
-                                             "launch the next one at their follow time when lit. Set them in the clip panel.", SessionTarget.FollowActions, 0, 0));
             ToolTip.SetTip(nudgeDownButton, Tip("Nudge down: plays 4% slower while held, to bring the session back in step with\n" +
                                                 "another source; the tempo stays as it is.", SessionTarget.NudgeDown, 0, 0));
             ToolTip.SetTip(nudgeUpButton, Tip("Nudge up: plays 4% faster while held; the tempo stays as it is.", SessionTarget.NudgeUp, 0, 0));
-            shownLastLaunch = null;   // the undo button's tip, on the next refresh
         }
 
         void UndoLaunch()
@@ -581,7 +523,6 @@ namespace ReBuzz.Studio.Views.Session
             sceneGrid.Children.Clear();
             stopGrid.Children.Clear();
             stopGrid.ColumnDefinitions.Clear();
-            stopAllHolder.Child = null;
             ringBoxes.Clear();                // 0.8: drawn again on the new grid
             shownRings = null;
             grid.RowDefinitions.Clear();
@@ -616,13 +557,17 @@ namespace ReBuzz.Studio.Views.Session
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(columnWidth + Gap) });
                 stopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(columnWidth + Gap) });
             }
+            // #371: "+ Track", right after the last track; the Stop row and the mixer have the same room there, so they scroll as far.
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(AddTrackWidth) });
+            stopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(AddTrackWidth) });
             sceneGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SceneColumnWidth + Gap) });
             foreach (var g in new[] { grid, sceneGrid })
             {
-                g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(HeaderHeight + Gap) });
+                g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(headerHeight + Gap) });
                 for (int s = 0; s < sceneCount; s++)
                     g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(RowHeight + Gap) });
-                g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(spareRows * (RowHeight + Gap)) });
+                g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(RowHeight + Gap) });      // #371: "+ Scene", under the last scene
+                g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(0, spareRows - 1) * (RowHeight + Gap)) });
             }
             // Columns: track headers, slots and stop buttons; groups; returns
             for (int c = 0; c < columns.Count; c++)
@@ -655,7 +600,9 @@ namespace ReBuzz.Studio.Views.Session
                 OnRightClick(stop, () => ShowMidiOnlyMenu(stop, SessionTarget.TrackStop, track, 0, "This Track's Stop Button"));
                 trackStops.Add((t, stop));
                 PlaceStop(stop, c);
-                Place(new SpareSlots(this, t), sceneCount + 1, c);
+                var spare = new SpareSlots(this, t);
+                Grid.SetRowSpan(spare, 2);
+                Place(spare, sceneCount + 1, c);
 
                 for (int s = 0; s < sceneCount; s++)
                 {
@@ -666,18 +613,13 @@ namespace ReBuzz.Studio.Views.Session
                 }
             }
 
-            // Scene column header and Stop all
-            PlaceScene(new Border
-            {
-                Background = SessionPalette.Header,
-                Margin = new Thickness(0, 0, 0, Gap),
-                Padding = new Thickness(6, 0, 6, 0),
-                Child = new TextBlock { Text = "Scenes", Foreground = SessionPalette.DimText, VerticalAlignment = VerticalAlignment.Center }
-            }, 0);
-            stopAllCell = new FlatButton("■  Stop all clips", () => session.StopAll(), Tip("Stop every clip", SessionTarget.StopAll, 0, 0)) { Margin = new Thickness(0, 6, 0, 0) };
-            OnRightClick(stopAllCell, () => ShowMidiOnlyMenu(stopAllCell, SessionTarget.StopAll, 0, 0, "Stop All Clips"));
-            stopAllHolder.Child = stopAllCell;
-            PlaceScene(new SpareSlots(this, -1, scenesColumn: true), sceneCount + 1);
+            Place(addTrackButton, 0, columns.Count);
+
+            // The scene column: its head, and under the last scene the way to add one.
+            PlaceScene(sceneHead, 0);
+            ToolTip.SetTip(stopAllCell, Tip("Stop every clip at the next launch point", SessionTarget.StopAll, 0, 0));
+            PlaceScene(addSceneButton, sceneCount + 1);
+            PlaceScene(new SpareSlots(this, -1, scenesColumn: true), sceneCount + 2);
 
             // Scene buttons
             for (int s = 0; s < sceneCount; s++)
@@ -717,9 +659,7 @@ namespace ReBuzz.Studio.Views.Session
             // mixer re-measured within its old size wouldn't tell it that the natural size changed.
             body.InvalidateMeasure();
             UpdateBarTips();
-            followButton.SetLit(doc.FollowActionsEnabled ? SessionPalette.On : null);
             if (inspectorLink == null) clipPanel.IsVisible = doc.ShowClipPanel;
-            clipButton.SetLit((inspectorLink?.IsOpen ?? doc.ShowClipPanel) ? SessionPalette.On : null);
             FollowClip(force: true);
             RefreshState();
         }
@@ -813,7 +753,7 @@ namespace ReBuzz.Studio.Views.Session
         {
             int n = columns.Count;
             if (n == 0) return;
-            double w = Math.Clamp(Math.Floor((width - grid.Margin.Left - grid.Margin.Right) / n) - Gap, ColumnWidth, MaxColumnWidth);
+            double w = Math.Clamp(Math.Floor((width - grid.Margin.Left - grid.Margin.Right - AddTrackWidth) / n) - Gap, ColumnWidth, MaxColumnWidth);
             if (Math.Abs(w - columnWidth) < 0.5) return;
             columnWidth = w;
             for (int c = 0; c < n && c < grid.ColumnDefinitions.Count; c++)
@@ -833,13 +773,13 @@ namespace ReBuzz.Studio.Views.Session
         /// </summary>
         void FitRows(double height, bool scrollsSideways)
         {
-            double used = 12 + HeaderHeight + Gap + sceneCount * (RowHeight + Gap);      // the Stop row is not in the grid (pinned under it)
+            double used = 12 + headerHeight + Gap + sceneCount * (RowHeight + Gap);      // the Stop row is not in the grid (pinned under it)
             int rows = Math.Max(0, (int)Math.Floor((height - used - hBarHeight) / (RowHeight + Gap)));
-            int spare = sceneCount + 1;
+            int spare = sceneCount + 2;
             if (grid.RowDefinitions.Count <= spare || sceneGrid.RowDefinitions.Count <= spare) return;
-            if (rows == spareRows && grid.RowDefinitions[spare].Height.Value == rows * (RowHeight + Gap)) return;
+            if (rows == spareRows && grid.RowDefinitions[spare].Height.Value == Math.Max(0, rows - 1) * (RowHeight + Gap)) return;
             spareRows = rows;
-            var h = new GridLength(rows * (RowHeight + Gap));
+            var h = new GridLength(Math.Max(0, rows - 1) * (RowHeight + Gap));
             grid.RowDefinitions[spare].Height = h;
             sceneGrid.RowDefinitions[spare].Height = h;
         }
@@ -923,9 +863,6 @@ namespace ReBuzz.Studio.Views.Session
             backButton.IsEnabled = overridden;
             backButton.SetLit(overridden ? SessionPalette.Override : null);
             layout.PollTakes();                                       // 0.7: takes whose first pass is over finish
-            overdubButton.SetLit(layout.IsSessionRecording ? SessionPalette.Record : null);
-            undoButton.IsEnabled = layout.UndoStack.CanUndo;
-            redoButton.IsEnabled = layout.UndoStack.CanRedo;
             RefreshPerformance(learn, blinkOn);
             statusText.Text = learn is { } target ? $"MIDI Map: press a pad, key or knob for {Describe(target.Target, target.Track, target.Scene)}  ·  Esc cancels" : "";
             statusBar.IsVisible = learn != null;
@@ -934,16 +871,6 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>Undo-launch, tempo and learn highlights of the top bar (0.6).</summary>
         void RefreshPerformance((SessionTarget Target, int Track, int Scene)? learn, bool blinkOn)
         {
-            string last = (session as SessionCore)?.LastLaunch;
-            if (last != shownLastLaunch)
-            {
-                shownLastLaunch = last;
-                undoLaunchButton.Opacity = last != null ? 1.0 : 0.4;   // stays enabled: right-click learns
-                ToolTip.SetTip(undoLaunchButton, Tip(last == null
-                    ? $"Undo the last launch ({ModName}+Alt+Z): nothing launched yet"
-                    : $"Undo the last launch ({ModName}+Alt+Z): {last}.\nA launch still waiting is canceled; one that has started gives the track(s)\n" +
-                      "back what they played before, in step, as if it had never happened.", SessionTarget.UndoLaunch, 0, 0));
-            }
             string sync = buzz.SessionSync?.Status ?? "";
             if (sync != shownSync)
             {
@@ -963,7 +890,6 @@ namespace ReBuzz.Studio.Views.Session
                 ToolTip.SetTip(syncText, tip);
             }
             foreach (var (button, target) in new[] {
-                (undoLaunchButton, SessionTarget.UndoLaunch), (followButton, SessionTarget.FollowActions),
                 (nudgeDownButton, SessionTarget.NudgeDown), (nudgeUpButton, SessionTarget.NudgeUp) })
                 button.BorderBrush = learn is { } l && l.Target == target && blinkOn ? SessionPalette.Learn : SessionPalette.Transparent;
         }
@@ -999,16 +925,7 @@ namespace ReBuzz.Studio.Views.Session
         internal Shell.EmptyState EmptyState => hintText;
         internal (int Track, int Scene)? Selected => selected;
         internal SlotCell SlotAt(int track, int scene) => CellAt(track, scene);
-        internal FlatButton StopAllButton => stopAllButton;
-        internal FlatButton OverdubButton => overdubButton;
         internal FlatButton BackButton => backButton;
-        internal FlatButton UndoButton => undoButton;
-        internal FlatButton RedoButton => redoButton;
-        internal FlatButton MixerButton => mixerButton;
-        internal FlatButton IOButton => ioButton;
-        internal FlatButton ClipButton => clipButton;
-        internal FlatButton FollowButton => followButton;
-        internal FlatButton UndoLaunchButton => undoLaunchButton;
         internal FlatButton AddSceneButton => addSceneButton;
         internal FlatButton AddTrackButton => addTrackButton;
         internal FlatButton SettingsButton => settingsButton;
@@ -1016,8 +933,7 @@ namespace ReBuzz.Studio.Views.Session
         internal ComboBox QuantizeBox => quantizeBox;
         /// <summary>The level the mixer has, with what each level measured (test messages).</summary>
         internal string MixerFitText => $"{mixerFit} full={fullMixerHeight} tight={tightMixerHeight} room={lastRoom} body={body.Bounds.Height} minGrid={MinGridHeight} bar={hBarHeight}";
-        /// <summary>The top bar, whose height says whether the toolbar is one row (tests).</summary>
-        internal Control TopBar => topBar;
+        internal Control SceneHead => sceneHead;
         internal ScrollViewer GridScroll => scroll;
         internal ScrollViewer SceneScroll => sceneScroll;
         internal bool ScenesFrozen => body.ScenesFrozen;

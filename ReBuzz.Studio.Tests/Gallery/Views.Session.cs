@@ -117,20 +117,20 @@ namespace ReBuzz.Studio.Tests
                 session = Tab<SessionView>(window, "Session");   // the one the window has now, not the one taken before four other groups ran (AUD2 CR12, UI-21)
                 session.RefreshState();
                 Click(window, Centre(session.SlotAt(2, 2), window, 0.6));
-                Click(window, Centre(session.ClipButton, window));
+                window.Detail.ShowClip();
                 Shot(window, "043-session-clip-panel", "Session: Lead's Hook clip selected, its properties unified in Detail ▸ Clip's Clip Box (launch mode, quantization, legato, loop region, follow action, scene tempo).", "Click a clip (not its ▶), then Clip.");
                 window.Detail.Close();
                 Settle();
             });
             Try("044-session-mixer-hidden", () =>
             {
-                Click(window, Centre(session.MixerButton, window));
-                Shot(window, "044-session-mixer-hidden", "Session with the mixer hidden (the grid gets the room).", "The toolbar's Mixer button (Ctrl+Alt+M).");
-                Click(window, Centre(session.MixerButton, window));
+                Click(window, Centre(window.MixerWindowButton, window));
+                Shot(window, "044-session-mixer-hidden", "Session with the mixer hidden (the grid gets the room).", "The bottom line's Mixer switch (Ctrl+Alt+M).");
+                Click(window, Centre(window.MixerWindowButton, window));
             });
             Try("045-session-stopped-all", () =>
             {
-                Click(window, Centre(session.StopAllButton, window));
+                Click(window, Centre(session.StopAllCell, window));
                 RunTicks(20);
                 Core.ExecuteCommand(BuzzCommand.Stop);
                 Settle();
@@ -142,7 +142,7 @@ namespace ReBuzz.Studio.Tests
                 Core.Playing = true;
                 RunTicks(3);
                 int padTrack = session.Headers.ToList().FindIndex(h => h.Machine == demo.Pad);
-                Click(window, Centre(session.Headers[padTrack].Arm, window));
+                Click(window, Centre(ArmOf(session, padTrack), window));
                 session.RefreshState();
                 var empty = session.SlotAt(padTrack, 3);
                 Click(window, Centre(empty.RecordButton, window));
@@ -154,7 +154,7 @@ namespace ReBuzz.Studio.Tests
                 Core.SendMIDIInput(SessionRig.NoteOff(60));
                 Core.ExecuteCommand(BuzzCommand.Stop);
                 RunTicks(2);
-                Click(window, Centre(session.Headers[padTrack].Arm, window));
+                Click(window, Centre(ArmOf(session, padTrack), window));
                 Core.SessionLayout.Undo();
                 Settle();
             });

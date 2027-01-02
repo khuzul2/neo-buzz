@@ -96,7 +96,8 @@ Selecting a track arms it exclusively (hand-armed tracks stay armed), except a p
 ## Studio
 
 - **Map mode** (Edit, Map MIDI controls). The key is Ctrl+Alt+K (Alt+Cmd+K on a Mac), not the briefed Cmd+M: Cmd+M minimises on a Mac and mutes in the Arrangement. Every mappable control is outlined, MM2: the mixer's faders, pans, sends, On and Solo, the Master's fader and the Input group's parameters too. A click arms it, the next control moved maps to it. Esc ends, Delete unmaps the armed control. Badges on mapped controls, in a short form that lies inside the control ("K3", "CC74", "N36"); the full source with the device is the badge's tooltip and the popover's text.
-- **MIDI popover**: scope, range, invert, takeover, the listening state.
+- **What moves a control** (#374, [`ux-overhaul.md`](ux-overhaul.md) SU7): one panel with scope, range, invert, takeover and the listening state of each controller, and the modulators and automation beside them. It replaces the MIDI popover.
+- **Everything Mapped** (#374): the list beside Map mode, every link of the song. It replaces the MIDI Bindings and Modulation Matrix windows.
 - **Inspector MIDI page**: slots laid out as the knobs, drag a parameter onto a slot, right-click "Free this knob"; the knob groups ("Teach knobs") and keys roles.
 - **Bank outline**: the Mixer outlines the bank's 8 strips; the Session View outlines the bank window while a bank is in use.
 

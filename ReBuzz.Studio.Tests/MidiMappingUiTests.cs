@@ -58,6 +58,7 @@ namespace ReBuzz.Studio.Tests
                 Reset();
                 foreach (var p in Params.Take(3)) Core.PinStore.Set("Lead", p.Name, true);
                 Select(Lead);
+                ((DeviceDock)Window.Detail.DevicePage).OnePage = true;      // #369: one device in full; the chain has its own test below
                 Window.ShowDevice();
                 Settle();
                 Window.UpdateLayout();
@@ -89,6 +90,7 @@ namespace ReBuzz.Studio.Tests
                 Layer?.Close();
                 MidiEngine.SimulatedInputs = null;
                 Reset();
+                DevicePage.Write(DeviceDock.OnePageKey, false);
                 foreach (var p in Params.Take(3)) Core.PinStore.Set("Lead", p.Name, false);
                 Close(Window);
             }
@@ -99,6 +101,7 @@ namespace ReBuzz.Studio.Tests
             Mapping.CancelListening();
             Mapping.Edit((c, s) => { c.Global.Clear(); c.Groups.Clear(); c.NoKeys.Clear(); s.Tracks.Clear(); s.Global = null; });
             Mapping.AutoArm = true;
+            MapMode.For(Core).Scope = MapScope.Track;      // the choice outlives a window
         }
 
         static void Send(MidiDevice d, int data)
@@ -112,6 +115,27 @@ namespace ReBuzz.Studio.Tests
         static Point Center(Visual v, Visual to) => v.TranslatePoint(new Point(v.Bounds.Width / 2, v.Bounds.Height / 2), to)!.Value;
 
         // ------------------------------------------------------------------ map mode
+
+        /// <summary>#369: the controls on the device chain map the same way as the ones of the complete page.</summary>
+        [AvaloniaTest]
+        public void MapModeReachesTheControlsOfTheDeviceChain()
+        {
+            using var st = new Stage();
+            var dock = (DeviceDock)st.Window.Detail.DevicePage;
+            dock.OnePage = false;
+            Settle();
+            st.Window.ToggleMapMode();
+            Settle();
+            st.Rescan();
+            var cells = dock.Chain.Boxes.Single(b => b.Machine == st.Lead).Cells;
+            Assert.That(cells, Is.Not.Empty);
+            var cell = cells[0];
+            Assert.That(st.Layer.Spots.Select(s => s.Target), Does.Contain(TargetOf(cell)));
+            Click(st.Window, Center(cell, st.Window));
+            Assert.That(st.Layer.Mode.Armed, Is.EqualTo(TargetOf(cell)), "a click arms it");
+            Send(Pads, CC(0, 21, 100));
+            Assert.That(st.Layer.Mode.Armed, Is.Null, "the knob that moved has it");
+        }
 
         [AvaloniaTest]
         public void MapModeOutlinesTheControlsAClickArmsOneAndTheNextControlMovedMapsIt()
@@ -217,6 +241,7 @@ namespace ReBuzz.Studio.Tests
         public void AControlMappedInThisTrackScopeFillsTheKnobsSlotAndShowsItsNumber()
         {
             using var st = new Stage();
+            st.Window.Width = 1700;      // the list beside Map mode takes 320: the third control stays in view also with the browser open
             Mapping.SetKnobGroup("Faders", Enumerable.Range(21, 8).Select(n => new MapSource("Faders", MapKind.ControlChange, 0, n)));
             var layer = st.Layer;
             st.Window.ToggleMapMode();
@@ -235,6 +260,23 @@ namespace ReBuzz.Studio.Tests
             st.Rescan();
             Assert.That(layer.Spots.First(s => s.Target.Equals(TargetOf(other))).Badge, Is.EqualTo("CC9"));
             Assert.That(Mapping.GlobalEntries.Count, Is.EqualTo(1));
+        }
+
+        [AvaloniaTest]
+        public void MapModeEnteredWithNoTrackIsGlobalOnlyThatTime()
+        {
+            using var st = new Stage();
+            var mode = st.Layer.Mode;
+            mode.Scope = MapScope.Track;
+            StudioSelection.For(Core).SelectMachine(null, st.Window);
+            Settle();
+            Assume.That(Mapping.SelectedTrackId, Is.Null);
+            mode.Enter();
+            Assert.That(mode.Scope, Is.EqualTo(MapScope.Global), "no track: nothing else is possible");
+            mode.Exit();
+            st.Select(st.Lead);
+            mode.Enter();
+            Assert.That(mode.Scope, Is.EqualTo(MapScope.Track), "with a track it is the user's choice again");
         }
 
         [AvaloniaTest]
@@ -278,33 +320,36 @@ namespace ReBuzz.Studio.Tests
             var rect = layer.ButtonRect(cell);
             Assert.That(rect.Width, Is.GreaterThan(10));
             Click(st.Window, new Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-            Assert.That(layer.Popover, Is.Not.Null, "the MIDI button opens the popover");
-            var pop = layer.Popover;
+            Assert.That(layer.Panel, Is.Not.Null, "the MIDI button opens the What Moves It panel");
+            var pop = layer.Panel;
             Assert.That(pop.TitleText, Does.Contain("Lead"));
-            Assert.That(pop.TrackScope.Content!.ToString(), Is.EqualTo("This track: Lead"));
-            Assert.That(pop.StateText, Does.StartWith("Not mapped"));
+            Assert.That(pop.TrackScope.Content!.ToString(), Is.EqualTo("This Track: Lead"));
+            Assert.That(pop.EmptyText, Is.Not.Null);
 
-            // Listen in the popover: the next control moved maps, in the scope chosen.
+            // Listen in the panel: the next control moved maps, in the scope chosen.
             pop.GlobalScope.IsChecked = true;
-            pop.ListenButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            Assert.That(pop.StateText, Does.StartWith("Listening"));
+            pop.ControllerButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.That(pop.ListenText, Does.Contain("Move a knob"));
             Send(Pads, CC(0, 30, 90));
-            Assert.That(pop.StateText, Does.StartWith("Mapped to CC 30"));
+            Assert.That(pop.ControllerRows, Has.Count.EqualTo(1));
+            Assert.That(pop.ControllerRows[0].Badge.Text, Does.StartWith("CC 30"));
             Assert.That(Mapping.GlobalEntries.Single().Source.Number, Is.EqualTo(30));
 
             // Range, invert and takeover edit the mapping.
-            pop.Low.Value = 25m;
-            pop.High.Value = 75m;
-            pop.InvertBox.IsChecked = true;
-            pop.TakeoverBox.SelectedIndex = 2;
+            var row = pop.ControllerRows[0];
+            row.Low.Value = 25m;
+            row.High.Value = 75m;
+            row.OptionsButton.IsChecked = true;
+            row.InvertBox.IsChecked = true;
+            row.TakeoverBox.SelectedIndex = 2;
             var info = Mapping.InfoOf(MapTarget.Parameter("Lead", cell.Param.Parameter.Name));
             Assert.That(info.Range, Does.StartWith("25"));
             Assert.That(info.Invert, Is.True);
             Assert.That(info.Takeover, Is.EqualTo(Takeover.Scale));
-            pop.UnmapButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            row.RemoveButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Assert.That(Mapping.GlobalEntries, Is.Empty);
-            pop.DoneButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            Assert.That(layer.Popover, Is.Null);
+            layer.Close();
+            Assert.That(layer.Panel, Is.Null);
         }
 
         [AvaloniaTest]
@@ -320,8 +365,8 @@ namespace ReBuzz.Studio.Tests
             Assert.That(headers, Does.Contain("_Bind to MIDI Controller"));
             menu.Items.OfType<MenuItem>().First(i => i.Header?.ToString() == "_Bind to MIDI Controller").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
             Settle();
-            Assert.That(st.Layer.Popover, Is.Not.Null);
-            Assert.That(st.Layer.Popover.StateText, Does.StartWith("Mapped to CC 5 · Pads"), "the popover says it in full");
+            Assert.That(st.Layer.Panel, Is.Not.Null);
+            Assert.That(st.Layer.Panel.ControllerRows[0].Badge.Text, Does.StartWith("CC 5 · Pads"), "the panel says it in full");
             st.Layer.Close();
             Settle();
             // The badge's right click.
@@ -496,11 +541,11 @@ namespace ReBuzz.Studio.Tests
             var middle = Center(loop, st.Window);
             st.Window.MouseMove(middle);
             Settle();
-            Assert.That(st.Layer.Popover, Is.Null);
+            Assert.That(st.Layer.Panel, Is.Null);
             bool was = Core.Looping;
             Click(st.Window, middle);
             Settle();
-            Assert.That(st.Layer.Popover, Is.Null, "no popover: the button took its click");
+            Assert.That(st.Layer.Panel, Is.Null, "no panel: the button took its click");
             Assert.That(Core.Looping, Is.Not.EqualTo(was), "Loop toggled");
             Core.Looping = was;
         }
@@ -585,14 +630,17 @@ namespace ReBuzz.Studio.Tests
         {
             using var st = new Stage();
             var cell = st.Cells[0];
+            Mapping.MapControl(new MapSource("Pads", MapKind.ControlChange, 0, 5), KnobEncoding.Absolute, TargetOf(cell), MapScope.Global);
             var pop = st.Layer.Open(cell);
             Settle();
             Assert.That(pop, Is.Not.Null);
-            Assert.That(pop.Low.Parent, Is.SameAs(pop.High.Parent), "from and to share a row");
-            Assert.That(pop.Low.Parent, Is.InstanceOf<StackPanel>().With.Property("Orientation").EqualTo(Avalonia.Layout.Orientation.Horizontal));
-            pop.Low.Value = 20m;
-            pop.High.Value = 60m;
-            Assert.That(pop.RangeSentence, Is.EqualTo("20% to 60% of the parameter's range"));
+            Assert.That(pop.ControllerRows, Has.Count.EqualTo(1));
+            var row = pop.ControllerRows[0];
+            Assert.That(row.Low.Parent, Is.SameAs(row.High.Parent), "from and to share a row");
+            Assert.That(row.Low.Parent, Is.InstanceOf<StackPanel>().With.Property("Orientation").EqualTo(Avalonia.Layout.Orientation.Horizontal));
+            row.Low.Value = 20m;
+            row.High.Value = 60m;
+            Assert.That(row.RangeSentence.Text, Is.EqualTo("20% to 60% of the parameter's range"));
             st.Layer.Close();
         }
 
@@ -618,6 +666,48 @@ namespace ReBuzz.Studio.Tests
             {
                 Assert.That(view.Inflate(0.5).Contains(sp.Bounds.TopLeft) && view.Inflate(0.5).Contains(sp.Bounds.BottomRight), Is.True, $"outline {sp.Bounds} of {sp.Target.Text} stays in the Device panel's view {view}");
             }
+        }
+
+        /// <summary>The same in the device chain (#374), where Map mode mostly works: a device scrolled half out keeps its outlines inside the panel.</summary>
+        [AvaloniaTest]
+        public void OutlinesInAScrolledDeviceChainStayInsideIt()
+        {
+            using var st = new Stage();
+            st.Window.Width = 700;
+            st.Window.Height = 900;
+            var dock = (ReBuzz.Studio.Views.Device.DeviceDock)st.Window.Detail.DevicePage;
+            dock.OnePage = false;
+            foreach (var name in new[] { "Neo Delay", "Neo Verb" })
+            {
+                var info = ChainModel.Of(Core, st.Lead);
+                var inst = ChainAdd.Candidates(Core, ChainAddKind.AudioEffect).First(c => c.Instrument.MachineDLL.Name == name).Instrument;
+                Assert.That(ChainAdd.Insert(Core, info, info.Machines.Count, ChainAddKind.AudioEffect, inst, out _, out var error), Is.True, error);
+            }
+            st.Select(st.Lead);
+            st.Window.Detail.ShowDevice();
+            Settle();
+            st.Window.ToggleMapMode();
+            Settle();
+            st.Window.UpdateLayout();
+            var scroller = dock.Chain.Scroller;
+            Assert.That(ScrollTheChainHalfACard(scroller), Is.True, "the chain scrolls");
+            st.Rescan();
+            var view = new Rect(scroller.TranslatePoint(default, st.Layer)!.Value, new Size(scroller.Viewport.Width, scroller.Viewport.Height)).Inflate(0.5);
+            var inChain = st.Layer.Spots.Where(sp => scroller.IsVisualAncestorOf(sp.Control)).ToList();
+            Assert.That(inChain, Is.Not.Empty);
+            foreach (var sp in inChain)
+                Assert.That(view.Contains(sp.Bounds.TopLeft) && view.Contains(sp.Bounds.BottomRight), Is.True, $"outline {sp.Bounds} of {sp.Target.Text} stays in the chain's view {view}");
+        }
+
+        /// <summary>Scrolls the device chain sideways by about half a device, or as far as it goes. False when it does not scroll.</summary>
+        internal static bool ScrollTheChainHalfACard(ScrollViewer scroller)
+        {
+            Settle();
+            double max = scroller.Extent.Width - scroller.Viewport.Width;
+            if (max <= 8) return false;
+            scroller.Offset = new Vector(System.Math.Min(max, 120), 0);
+            Settle();
+            return scroller.Offset.X > 0;
         }
 
         internal static ReBuzz.Studio.Views.Device.DeviceView DeviceViewOf(MainWindow window) =>

@@ -197,7 +197,7 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>The grid's least when the mixer is shown: two scene rows, scrolling for the rest (an asked-for mixer is never hidden for more).</summary>
         double LeastGridHeight => GridHeightFor(LeastSceneRows);
 
-        double GridHeightFor(int rows) => 12 + HeaderHeight + Gap + Math.Min(sceneCount, rows) * (RowHeight + Gap) + hBarHeight;
+        double GridHeightFor(int rows) => 12 + headerHeight + Gap + Math.Min(sceneCount, rows) * (RowHeight + Gap) + hBarHeight;
 
         /// <summary>
         /// The body measured the mixer (<paramref name="natural"/> tall, NaN while it is hidden) with <paramref name="room"/> left for it once the
@@ -209,7 +209,7 @@ namespace ReBuzz.Studio.Views.Session
             if (hBarHeight > seenBarHeight) seenBarHeight = hBarHeight;
             lastRoom = room;
             double bodyHeight = room + StopRowHeight + MinGridHeight;
-            double allScenesHeight = 12 + HeaderHeight + Gap + sceneCount * (RowHeight + Gap);
+            double allScenesHeight = 12 + headerHeight + Gap + sceneCount * (RowHeight + Gap);
             double StepUpPad(double candidateHeight)
             {
                 if (hBarHeight > 0 || sceneCount <= 0) return 0;
@@ -271,15 +271,7 @@ namespace ReBuzz.Studio.Views.Session
             bool shown = wantMixer && mixerFit != MixerFit.Hidden;
             mixerSection.IsVisible = shown;
             masterSection.IsVisible = shown;
-            mixerButton.SetLit(wantMixer ? SessionPalette.On : null);
-            ioButton.SetLit(wantMixer && doc.ShowIO ? SessionPalette.On : null);
-            ioButton.IsEnabled = wantMixer;
-            ToolTip.SetTip(mixerButton, MixerTip + (mixerFit switch
-            {
-                MixerFit.Tight when wantMixer => "\nThe view is short: the mixer is compact (the sends and the extra outputs are folded away). Make the window taller to see them.",
-                MixerFit.Hidden when wantMixer => "\nThe view is too short for the mixer: two scene rows and the Stop row come first. Make the window taller to see it.",
-                _ => ""
-            }));
+            FitHeaders(shown);
             if (!shown)
             {
                 UpdateMetering();
@@ -340,6 +332,7 @@ namespace ReBuzz.Studio.Views.Session
                 mixerGrid.Children.Add(stack);
                 anyExtras = true;
             }
+            mixerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(AddTrackWidth) });      // the room "+ Track" has over it, so both scroll as far (#371)
             // With sub-strips about, the other columns' strips keep their own height instead of stretching to the tallest column.
             if (anyExtras)
                 foreach (var plain in mixerGrid.Children.OfType<MixerStripView>()) plain.VerticalAlignment = VerticalAlignment.Top;
@@ -370,6 +363,18 @@ namespace ReBuzz.Studio.Views.Session
             { Margin = new Thickness(0, 0, Gap, 0), Padding = new Thickness(6, 1, 6, 1), HorizontalAlignment = HorizontalAlignment.Stretch };
             fold.HorizontalContentAlignment = HorizontalAlignment.Left;
             return fold;
+        }
+
+        /// <summary>
+        /// #371: mute, solo and arm have one place. While the mixer shows, its strips have them and a track's header is its name; without the mixer
+        /// they are in the header.
+        /// </summary>
+        void FitHeaders(bool mixerShown)
+        {
+            headerHeight = mixerShown ? SlimHeader : FullHeader;
+            foreach (var h in headers) h.ShowChips(!mixerShown);
+            foreach (var g in new[] { grid, sceneGrid })
+                if (g.RowDefinitions.Count > 0) g.RowDefinitions[0].Height = new GridLength(headerHeight + Gap);
         }
 
         void ToggleMixer()

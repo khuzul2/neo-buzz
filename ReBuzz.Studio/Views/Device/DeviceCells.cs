@@ -432,6 +432,17 @@ namespace ReBuzz.Studio.Views.Device
             f.ContextRequested += () => context?.Invoke(this);
             f.Touched += () => touched?.Invoke(p);
             if (face is DeviceKnob k) k.TypeRequested += BeginType;
+            // #374: Menu key or Shift+F10 on a device control opens the "What Moves It" panel.
+            Focusable = true;
+            IsTabStop = false;
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Apps || (e.Key == Key.F10 && e.KeyModifiers.HasFlag(KeyModifiers.Shift)))
+                {
+                    context?.Invoke(this);
+                    e.Handled = true;
+                }
+            };
             Width = p.Kind == DeviceKind.Slider ? CellWidth : Math.Ceiling((face.Width + 4) / CellWidth - 0.001) * CellWidth;
             Height = p.Kind == DeviceKind.Slider ? DeviceKnob.FaceHeight : face.Height + 4;
             if (p.Parameter != null && p.Parameter.Type != ParameterType.Note)

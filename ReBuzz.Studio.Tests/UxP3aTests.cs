@@ -406,14 +406,14 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void TheSessionViewsClipButtonShowsAndHidesTheInspector()
+        public void TheClipSwitchShowsAndHidesTheSessionsClipSettings()
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
             var session = (SessionView)rig.Show("Session");
             session.Select(0, 0);
             Settle();
-            var button = session.ClipButton;
+            var button = rig.Window.ClipSwitch;
             rig.Window.Detail.Close();
             Settle();
             rig.Song.Click(button);

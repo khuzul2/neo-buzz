@@ -117,7 +117,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Browser.IsOpen, Is.False);
             Assert.That(rig.Browser.Bounds.Width, Is.EqualTo(BrowserPanel.RailWidth).Within(1), "a rail");
             Assert.That(rig.Detail.IsOpen, Is.False);
-            Assert.That(rig.Detail.Bounds.Height, Is.EqualTo(DetailPanel.BarHeight).Within(1), "a bar");
+            Assert.That(rig.Detail.IsVisible, Is.False, "#368: no bar of its own; its switches are on the bottom line");
             Assert.That(rig.Detail.Page.IsEffectivelyVisible, Is.False, "the Tracker isn't shown");
 
             var mods = Rig.Cmd | RawInputModifiers.Alt;
@@ -151,6 +151,7 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
             rig.Browser.Open();
+            rig.Browser.SelectSource(BrowserSource.All);
             Settle();
             var rows = rig.Browser.Rows;
             Assert.That(rows, Does.Contain("#Synths").And.Contain("#EQ & Filter").And.Contain("gear:Neo Poly").And.Contain("gear:Neo EQ"));
@@ -176,6 +177,7 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
             rig.Browser.Open();
+            rig.Browser.SelectSource(BrowserSource.All);
             rig.Selection.Set(rig.Bass, null, this);
             Settle();
             rig.Browser.Search.Text = "poly";
@@ -200,6 +202,7 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
             rig.Browser.Open();
+            rig.Browser.SelectSource(BrowserSource.All);
             rig.Selection.Set(rig.Drums, null, this);
             Settle();
             var row = rig.Row("clip:Beat");

@@ -94,9 +94,9 @@ namespace ReBuzz.Studio.Tests
                 panel.Open();
                 panel.PanelWidth = 440;
                 Settle();
-                Assert.That(panel.IsOneColumn, Is.False);
-                Assert.That(panel.SourcesList.IsEffectivelyVisible, Is.True, "two columns: the sources beside the results");
-                Assert.That(panel.SourcesBox.IsVisible, Is.False);
+                // #373: the six-doors layout is always one column (doors + More Places above results).
+                Assert.That(panel.IsOneColumn, Is.True);
+                Assert.That(panel.Doors.IsEffectivelyVisible, Is.True, "the six doors sit above the results");
                 Studio.Screenshot(window, "browser-two-columns");
                 var kind = ReBuzz.Studio.Shell.Design.StudioTheme.Kind;
                 try
@@ -110,18 +110,15 @@ namespace ReBuzz.Studio.Tests
                 panel.PanelWidth = 300;
                 Settle();
                 Assert.That(panel.IsOneColumn, Is.True, "one column");
-                Assert.That(panel.SourcesList.IsEffectivelyVisible, Is.False);
-                Assert.That(panel.SourcesBox.IsEffectivelyVisible, Is.True);
                 Studio.Screenshot(window, "browser-one-column");
-                panel.SourcesBox.SelectedIndex = panel.Model.Sources().FindIndex(s => s.Id == "cat:drums");
+                panel.SelectSource("cat:drums");
                 Settle();
-                Assert.That(panel.CurrentSource, Is.EqualTo("cat:drums"), "the dropdown picks the source");
+                Assert.That(panel.CurrentSource, Is.EqualTo("cat:drums"), "the door picks the source");
                 Assert.That(panel.Rows, Does.Contain("gear:Neo Drums"));
                 Assert.That(panel.Filter.IsVisible, Is.False, "the machine filter is for All");
                 panel.PanelWidth = 400;
                 Settle();
-                Assert.That(panel.IsOneColumn, Is.False, "wide enough again");
-                Assert.That(panel.SourcesList.SelectedItem, Is.Not.Null.And.Property("Tag").EqualTo("src:cat:drums"), "the choice carries over");
+                Assert.That(panel.CurrentSource, Is.EqualTo("cat:drums"), "the choice carries over");
             }
             finally
             {

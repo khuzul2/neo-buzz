@@ -1,6 +1,9 @@
 // Fork (docs/specs/daw-modes.md AR1, §4.1): the arrangement's track headers: real controls, so each
 // icon button has a name for assistive tools (AutomationProperties.Name) and the focus order runs
-// down the tracks. A track's first lane has its fold, name, mute, solo and "add lane"; the other
+// down the tracks. A track's first lane has its name, mute, solo, arm and level; its mixer row, its
+// inputs and the automation buttons show as it grows (docs/specs/ux-overhaul.md SU5): the header that
+// was clicked last is open, and dragging a header's bottom edge makes its track taller. Fold, lanes,
+// the device window and the heights are in the header's menu (ArrangementHeaders.Menu.cs). The other
 // lanes say which lane they are. The Master's rows say Tempo and Markers. A lane the Session View
 // has taken over is greyed.
 
@@ -26,7 +29,7 @@ namespace ReBuzz.Studio.Views.Sequence
 {
     using Control = Avalonia.Controls.Control;
 
-    internal sealed class ArrangementHeaders : Canvas
+    internal sealed partial class ArrangementHeaders : Canvas
     {
         readonly ReBuzzCore core;
         readonly ArrangementCanvas timeline;
@@ -52,6 +55,7 @@ namespace ReBuzz.Studio.Views.Sequence
             Width = SequenceGeometry.HeaderWidth;
             timeline.ViewChanged += Reposition;
             timeline.SelectionChanged += Highlight;
+            InitResize();
         }
 
         void OnSessionChanged() => Avalonia.Threading.Dispatcher.UIThread.Post(Highlight);
@@ -66,7 +70,7 @@ namespace ReBuzz.Studio.Views.Sequence
             base.OnAttachedToVisualTree(e);
             StudioTheme.Changed += OnThemeChanged;
             if (core.TrackColours is { } colours) colours.Changed += OnThemeChanged;
-            ticker ??= ReBuzz.Studio.Views.Mixer.MixerTicker.Add(f => { foreach (var m in mixerStrips) m.RefreshMeter(f); }, () => { foreach (var m in mixerStrips) { m.Refresh(); Label(m); } });
+            ticker ??= ReBuzz.Studio.Views.Mixer.MixerTicker.Add(f => { foreach (var m in mixerStrips) m.RefreshMeter(f); foreach (var l in levels) l.Refresh(core.SessionLayout?.Document, mixerHost.ReturnSet, f); }, () => { foreach (var m in mixerStrips) { m.Refresh(); Label(m); } });
             if (core.Arrangement?.Recorder is { } recorder) recorder.Changed += OnRecorderChanged;
             if (core.Arrangement?.Takes is { } takes) takes.Changed += OnRecorderChanged;
             if (core.SessionCore is { } session)
@@ -153,6 +157,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 recorders.Clear();
                 arms.Clear();
                 mixerStrips.Clear();
+                levels.Clear();
                 mixerHost.Refresh();
                 var look = StudioTheme.Sequence;
                 foreach (var row in timeline.Rows)
@@ -375,85 +380,100 @@ namespace ReBuzz.Studio.Views.Sequence
             }
 
             var machine = row.Machine;
-            bool inputs = row.IsFirstLane && !row.Folded && SessionLayout.CanArm(machine);
-            var grid = new Grid { Margin = new Thickness(4, 2), RowDefinitions = new RowDefinitions(row.Folded ? "*" : inputs ? "*,*,Auto,Auto" : "*,*,Auto") };
+            // #372: a header shows more as its track grows: the mixer row from one row more than the name and the switches, then the inputs.
+            bool hasTakes = row.IsFirstLane && row.Lanes.Any(l => core.Arrangement?.RoleOf(l) == LaneRole.Take);
+            double least = ArrangementLayout.LaneHeight + (hasTakes ? ArrangementLayout.TakesRowExtra : 0) + (row.Param != null ? ArrangementLayout.AutomationRowHeight : 0);
+            bool mixer = row.IsFirstLane && !row.Folded && row.Height >= least + ArrangementLayout.MixerRowHeight;
+            bool inputs = mixer && SessionLayout.CanArm(machine) && row.Height >= least + ArrangementLayout.MixerRowHeight + ArrangementLayout.InputRowHeight;
+            var grid = new Grid { Margin = new Thickness(4, 1), RowDefinitions = new RowDefinitions(row.Folded ? "*" : row.IsFirstLane ? (mixer && hasTakes ? "24" : "16") + ",Auto,Auto,Auto,Auto" : "*") };
             if (row.IsFirstLane)
             {
-                var fold = Toggle(row.Folded ? "▸" : "▾", $"Fold {machine.Name}", row.Folded ? "Show this track's lanes" : "Fold this track to one row");
-                fold.IsChecked = row.Folded;
-                Style(fold, look);
-                fold.Click += (s, e) => { if (!building) core.Arrangement?.SetFolded(machine.Name, fold.IsChecked == true); };
-                // UX41 (A-032/A-033): the name on the left, then the pop-up UI button and arm switch at the right.
-                var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto,Auto"), VerticalAlignment = VerticalAlignment.Center };
+                var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), VerticalAlignment = VerticalAlignment.Center };
                 var name = label(machine.Name, true);
-                name.Margin = new Thickness(4, 0, 0, 0);
-                ToolTip.SetTip(name, $"{machine.Name}\ndouble-click to open device window");
-                Grid.SetColumn(name, 1);
-                top.Children.Add(fold);
+                name.Margin = new Thickness(2, 0, 0, 0);
+                ToolTip.SetTip(name, $"{machine.Name}\nClick: show its level, pan, sends and inputs · Double-click: open its window · Right-click: fold, lanes, height");
                 top.Children.Add(name);
-                var openGui = PlainButton("\u2197", $"Open {machine.Name} window", $"Open {machine.Name} window (plug-in UI or editor)");
-                Style(openGui, look);
-                openGui.Margin = new Thickness(2, 0, 0, 0);
-                openGui.Click += (s, e) =>
-                {
-                    var lane = row.Lane ?? row.Lanes.FirstOrDefault();
-                    if (lane != null) LaneChosen?.Invoke(lane);
-                    StudioSelection.For(core).SelectMachine(machine, this);
-                    core.UiHost?.OpenGui(machine, null);
-                };
-                Grid.SetColumn(openGui, 3);
-                top.Children.Add(openGui);
-                var arm = Toggle("R", $"Arm {machine.Name} for recording", "Arm for recording: the machine plays the keyboard, and Record writes what is played into this track (daw-modes.md AR5)");
-                Style(arm, look);
-                ArmLook(arm);
-                arm.Margin = new Thickness(ArmGap, 0, 0, 0);
-                Grid.SetColumn(arm, 4);
-                arm.IsChecked = core.Arrangement?.Takes.IsArmed(machine) == true;
-                arm.Click += (s, e) => { if (!building) core.Arrangement?.Takes.SetArmed(machine, arm.IsChecked == true); };
-                arms[machine] = arm;
-                top.Children.Add(arm);
-                Grid.SetRow(top, 0);
                 grid.Children.Add(top);
-                if (!row.Folded)
+                if (row.Folded)
+                {
+                    var unfold = PlainButton("\u25B8", $"Unfold {machine.Name}", "Unfold: show this track's lanes");
+                    Style(unfold, look);
+                    unfold.Click += (s, e) => core.Arrangement?.SetFolded(machine.Name, false);
+                    Grid.SetColumn(unfold, 1);
+                    top.Children.Add(unfold);
+                }
+                else
                 {
                     var mute = Toggle("M", $"Mute {machine.Name}", "Mute this machine");
                     var solo = Toggle("S", $"Solo {machine.Name}", "Solo this machine");
-                    var add = PlainButton("+", $"Add lane for {machine.Name}", "Add lane: another sequence lane for this machine, to layer or take clips");
-                    var auto = PlainButton("A", $"Add automation lane for {machine.Name}", "Automation: add a lane that draws one parameter of this machine over time");
-                    auto.Flyout = AutomateFlyout(machine, auto);
-                    var curve = PlainButton("\u223F", $"Clip curve of {machine.Name}", "Clip curves: choose the parameter this track's clips draw as a curve (the Envelopes toggle, key E)");
-                    curve.Flyout = CurveFlyout(machine);
-                                        foreach (var b in new TemplatedControl[] { mute, solo, add, auto, curve }) Style(b, look);
+                    var arm = Toggle("R", $"Arm {machine.Name} for recording", "Arm for recording: the machine plays the keyboard, and Record writes what is played into this track (daw-modes.md AR5)");
+                    foreach (var b in new TemplatedControl[] { mute, solo, arm }) Style(b, look);
+                    ArmLook(arm);
+                    arm.Margin = new Thickness(ArmGap, 0, 0, 0);
+                    arm.IsChecked = core.Arrangement?.Takes.IsArmed(machine) == true;
                     mute.Click += (s, e) => { if (!building) ReBuzz.Studio.Views.Mixer.MixerEdits.SetMute(core, machine, mute.IsChecked == true); };
                     solo.Click += (s, e) => { if (!building) ReBuzz.Studio.Views.Mixer.MixerEdits.SetSolo(core, machine, solo.IsChecked == true); };
-                    add.Click += (s, e) => AddLaneRequested?.Invoke(machine);
+                    arm.Click += (s, e) => { if (!building) core.Arrangement?.Takes.SetArmed(machine, arm.IsChecked == true); };
                     switches[machine] = (mute, solo);
-                    var bottom = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0), Children = { mute, solo, add, auto, curve } };
-                    if (row.Lanes.Any(l => core.Arrangement?.RoleOf(l) == LaneRole.Take))
+                    arms[machine] = arm;
+                    var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { mute, solo, arm } };
+                    if (mixer)
+                    {
+                        var auto = PlainButton("A", $"Add automation lane for {machine.Name}", "Automation: add a lane that draws one parameter of this machine over time");
+                        auto.Flyout = AutomateFlyout(machine, auto);
+                        var curve = PlainButton("\u223F", $"Clip curve of {machine.Name}", "Clip curves: choose the parameter this track's clips draw as a curve (E), and its curve in Automation mode");
+                        curve.Flyout = CurveFlyout(machine);
+                        foreach (var b in new TemplatedControl[] { auto, curve }) Style(b, look);
+                        auto.Margin = new Thickness(2, 0, 0, 0);
+                        buttons.Children.Add(auto);
+                        buttons.Children.Add(curve);
+                    }
+                    else
+                    {
+                        // The track's level, until the header is tall enough for the mixer row, which has its own meter.
+                        var meter = new ReBuzz.Studio.Views.Mixer.MeterBar(sideways: true) { Width = hasTakes ? 18 : 46, Height = 10, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                        AutomationProperties.SetName(meter, $"Level of {machine.Name}");
+                        levels.Add(new HeaderLevel(machine, meter));
+                        buttons.Children.Add(meter);
+                    }
+                    Grid.SetRow(buttons, 1);
+                    grid.Children.Add(buttons);
+                    if (hasTakes)
                     {
                         // NA4b: the takes menu: show or collapse the take lanes, delete the takes the comp doesn't play, flatten the comp.
                         var takes = PlainButton("\u2026", $"Takes of {machine.Name}", "Takes: show the take lanes, delete the unused takes, flatten the comp");
                         Style(takes, look);
                         takes.Flyout = TakesMenu(machine);
-                        takes.Margin = new Thickness(2, 0, 0, 0);      // the top row: the bottom row has no room for a sixth button at this size
-                        Grid.SetColumn(takes, 2);
-                        top.Children.Add(takes);
+                        Grid.SetColumn(takes, 1);
+                        if (mixer) top.Children.Add(takes);
+                        else
+                        {
+                            takes.Margin = new Thickness(2, 0, 0, 0);
+                            buttons.Children.Insert(3, takes);
+                        }
                     }
-                    Grid.SetRow(bottom, 1);
-                    grid.Children.Add(bottom);
-                    var spec = new ReBuzz.Studio.Views.Mixer.StripSpec { Kind = ReBuzz.Studio.Views.Mixer.StripKind.Track, Id = "track:" + machine.Name, Machine = machine, Name = machine.Name, Subtitle = "track" };
-                    var strip = new ReBuzz.Studio.Views.Mixer.MixerStripView(mixerHost, spec, ReBuzz.Studio.Views.Mixer.MixerDensity.Header) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
-                    Label(strip);
-                    mixerStrips.Add(strip);
-                    Grid.SetRow(strip, 2);
-                    grid.Children.Add(strip);
-                }
-                if (inputs)
-                {
-                    // The input choosers and the meter (docs/specs/neo-audio.md "Inputs and arm"): one state with the other views'.
-                    var input = new Views.Session.TrackInputView(core, machine, Views.Session.InputLayoutKind.Compact) { VerticalAlignment = VerticalAlignment.Bottom };
-                    Grid.SetRow(input, 3);
-                    grid.Children.Add(input);
+                    if (row.Param is { } shown)
+                    {
+                        var choice = CurveRow(machine, shown, look);
+                        Grid.SetRow(choice, 2);
+                        grid.Children.Add(choice);
+                    }
+                    if (mixer)
+                    {
+                        var spec = new ReBuzz.Studio.Views.Mixer.StripSpec { Kind = ReBuzz.Studio.Views.Mixer.StripKind.Track, Id = "track:" + machine.Name, Machine = machine, Name = machine.Name, Subtitle = "track" };
+                        var strip = new ReBuzz.Studio.Views.Mixer.MixerStripView(mixerHost, spec, ReBuzz.Studio.Views.Mixer.MixerDensity.Header) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+                        Label(strip);
+                        mixerStrips.Add(strip);
+                        Grid.SetRow(strip, 3);
+                        grid.Children.Add(strip);
+                    }
+                    if (inputs)
+                    {
+                        // The input choosers and the meter (docs/specs/neo-audio.md "Inputs and arm"): one state with the other views'.
+                        var input = new Views.Session.TrackInputView(core, machine, Views.Session.InputLayoutKind.Compact) { VerticalAlignment = VerticalAlignment.Top };
+                        Grid.SetRow(input, 4);
+                        grid.Children.Add(input);
+                    }
                 }
             }
             else
@@ -479,13 +499,29 @@ namespace ReBuzz.Studio.Views.Sequence
             border.PointerPressed += (s, e) =>
             {
                 var lane = row.Lane ?? row.Lanes.FirstOrDefault();
-                if (lane != null) LaneChosen?.Invoke(lane);
-                if (e.ClickCount == 2 && e.GetCurrentPoint(border).Properties.IsLeftButtonPressed && machine != null && row.Kind == ArrangementRowKind.Lane)
+                bool left = e.GetCurrentPoint(border).Properties.IsLeftButtonPressed && !(OperatingSystem.IsMacOS() && e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control));
+                // The first click may open this header and move the ones under it, so a double click is the track's that was clicked first.
+                bool twice = e.ClickCount == 2 && left && lastPressed != null;
+                var target = twice ? lastPressed : machine;
+                lastPressed = left ? machine : null;
+                if (twice)
                 {
-                    StudioSelection.For(core).SelectMachine(machine, this);
-                    core.UiHost?.OpenGui(machine, null);
+                    StudioSelection.For(core).SelectMachine(target, this);
+                    core.UiHost?.OpenGui(target, null);
                     e.Handled = true;
+                    return;
                 }
+                if (lane != null) LaneChosen?.Invoke(lane);
+                if (left && row.IsFirstLane && !row.Folded) timeline.OpenTrackHeader(machine);
+                if (!left) e.Handled = true;
+            };
+            border.PointerReleased += (s, e) =>
+            {
+                bool right = e.InitialPressMouseButton == Avalonia.Input.MouseButton.Right
+                    || (OperatingSystem.IsMacOS() && e.InitialPressMouseButton == Avalonia.Input.MouseButton.Left && e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control));
+                if (!right) return;
+                OpenMenu(machine, border);
+                e.Handled = true;
             };
             return border;
         }

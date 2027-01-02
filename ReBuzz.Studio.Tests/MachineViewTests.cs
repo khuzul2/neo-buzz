@@ -529,13 +529,14 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void LongNamesWrapToTwoLinesAt11PointAndEndInAnEllipsisInsteadOfShrinking()
         {
+            // #373: clear boxes (144 × 56) draw a single-line semibold 12.5 pt name with an ellipsis right of the 28×28 icon tile.
             var box = new Rect(100, 100, CanvasMap.BoxWidth, CanvasMap.BoxHeight);
             var brush = Avalonia.Media.Brushes.White;
-            Assert.That(MachineCanvas.NameSize, Is.EqualTo(11), "the name is 11 pt");
+            Assert.That(MachineCanvas.NameSize, Is.InRange(12, 13), "the name is 12–13 pt");
             var one = MachineCanvas.LayoutName("Drums", box, armable: false, hasMode: false, hasCaption: false, brush);
-            Assert.That(one.Lines, Is.EqualTo(2), "there is room for two lines");
+            Assert.That(one.Lines, Is.EqualTo(1), "one line with ellipsis");
             double line = one.Text.Height;
-            Assert.That(line, Is.InRange(10, 16), "one line of 11 pt");
+            Assert.That(line, Is.InRange(12, 19), "one line of 12.5 pt");
             foreach (var (name, armable, mode) in new[]
             {
                 ("Learn Phase Distortion Machine Extra", false, false), ("Learn Phase Distortion Machine Extra", true, false),
@@ -546,12 +547,10 @@ namespace ReBuzz.Studio.Tests
                 var layout = MachineCanvas.LayoutName(name, box, armable, mode, false, brush);
                 Assert.That(layout.Text.Height, Is.LessThanOrEqualTo(layout.Room.Height + 0.5), $"{name}: inside the box's room, not shrunk past it");
                 Assert.That(layout.Text.Width, Is.LessThanOrEqualTo(layout.Room.Width + 0.5), $"{name}: no wider than the room");
-                Assert.That(layout.Text.Height, Is.LessThanOrEqualTo(2 * line + 1), $"{name}: at most two lines");
+                Assert.That(layout.Lines, Is.EqualTo(1), $"{name}: one line");
                 Assert.That(box.Contains(layout.Origin) && box.Contains(layout.Origin + new Vector(layout.Text.Width, layout.Text.Height)), Is.True, $"{name}: drawn in its box");
-                Assert.That(layout.Room.X, Is.GreaterThanOrEqualTo(box.X + (armable ? 18 : 4)), $"{name}: clear of the arm dot");
+                Assert.That(layout.Room.X, Is.GreaterThanOrEqualTo(MachineGeometry.IconTile(box).Right), $"{name}: right of the icon tile");
             }
-            Assert.That(MachineCanvas.LayoutName("Learn Phase Distortion Machine Extra", box, false, false, false, brush).Text.Height, Is.GreaterThan(1.6 * line), "a long name takes two lines");
-            Assert.That(MachineCanvas.LayoutName("Muted", box, false, false, true, brush).Lines, Is.EqualTo(1), "above a caption there is room for one line");
         }
 
         [AvaloniaTest]
@@ -734,7 +733,7 @@ namespace ReBuzz.Studio.Tests
                 window.MouseWheel(at, new Vector(0, 1), Cmd);
                 Settle();
                 Assert.That(canvas.ZoomLevel, Is.EqualTo(1));
-                Assert.That(view.ZoomSlider.Value, Is.EqualTo(1), "the slider follows");
+                Assert.That(view.ZoomPercentButton.Content, Is.EqualTo("109%"), "the zoom readout follows");
                 Near(view.PointOf(poly, window), at, "the machine under the pointer");
                 for (int i = 0; i < 7; i++)
                 {
@@ -747,7 +746,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(canvas.ZoomLevel, Is.EqualTo(8));
                 Assert.That(canvas.Zoom, Is.EqualTo(2.0));
                 at = view.PointOf(poly, window);
-                Assert.That(canvas.BoxOf(poly).Width * canvas.Zoom, Is.EqualTo(200), "boxes scale too");
+                Assert.That(canvas.BoxOf(poly).Width * canvas.Zoom, Is.EqualTo(CanvasMap.BoxWidth * 2), "boxes scale too");
                 Studio.Screenshot(window, "machines-13-zoomed-in");
 
                 // The wheel scrolls; a middle drag and a Shift drag on empty space pan.
@@ -755,7 +754,7 @@ namespace ReBuzz.Studio.Tests
                 window.MouseWheel(at, new Vector(0, -1));
                 Settle();
                 Assert.That(canvas.Offset, Is.EqualTo(o + new Vector(0, 50)));
-                // A spot with no machine under it (the canvas is laid out at least 1200×700, so the corner may hold one).
+                // A spot with no machine under it (the canvas is laid out at least 1640×760, so the corner may hold one).
                 var emptyAt = new[] { new Point(60, 60), new Point(canvas.Bounds.Width - 90, 60), new Point(60, canvas.Bounds.Height - 90), new Point(canvas.Bounds.Width - 90, canvas.Bounds.Height - 90) }
                     .First(v => new[] { v, v + new Vector(30, 20), v + new Vector(-30, -20) }.All(q => canvas.MachineAt(canvas.ToLogical(q)) == null && canvas.WireAt(canvas.ToLogical(q)) == null));
                 var empty = view.Canvas.TranslatePoint(emptyAt, window)!.Value;
@@ -766,10 +765,11 @@ namespace ReBuzz.Studio.Tests
                 Drag(window, empty + new Vector(30, 20), empty, mods: RawInputModifiers.Shift);
                 Assert.That(canvas.Offset, Is.EqualTo(o + new Vector(30, 20)));
 
-                // The slider zooms out; a middle double click goes back to zoom 0, centred.
-                view.ZoomSlider.Value = -8;
+                // Zoom out; a middle double click goes back to zoom 0, centred.
+                canvas.SetZoom(-8);
                 Settle();
                 Assert.That(canvas.ZoomLevel, Is.EqualTo(-8));
+                Assert.That(view.ZoomPercentButton.Content, Is.EqualTo("50%"));
                 Studio.Screenshot(window, "machines-14-zoomed-out");
                 DoubleClick(window, empty, MouseButton.Middle);
                 Assert.That(canvas.ZoomLevel, Is.EqualTo(0));

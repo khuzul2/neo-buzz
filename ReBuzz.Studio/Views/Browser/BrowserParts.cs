@@ -55,39 +55,52 @@ namespace ReBuzz.Studio.Views.Browser
 
     internal static class BrowserRows
     {
-        /// <summary>A list item for a model row. Machines carry their entry as DataContext and "gear:Name" as Tag; headers "#Title".</summary>
+        /// <summary>A list item for a model row (#373): identity-colored icon tile, name, quiet second line, star on the right, height ~40.</summary>
         public static ListBoxItem Item(MachineBrowserModel.Row row, MachineBrowserModel model, bool detail)
         {
             if (row.Header) return Header(row.Tag, row.Text, 16);
             var e = row.Entry;
-            var name = new TextBlock { Text = e.Name, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis };
-            var stack = new StackPanel { Spacing = 1 };
-            stack.Children.Add(name);
-            if (TagLineOf(e) is { Length: > 0 } tagLine) stack.Children.Add(Small(tagLine));
-            if (detail && e.UseFor.Length > 0) stack.Children.Add(Small(e.UseFor));
+            var tile = BrowserIcons.TileOf(e);
+            DockPanel.SetDock(tile, Dock.Left);
 
+            var name = new TextBlock
+            {
+                Text = e.DisplayName,
+                FontSize = StudioTokens.FontBody,
+                FontWeight = FontWeight.Medium,
+                Foreground = StudioTokens.TextPrimaryBrush,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            var stack = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+            stack.Children.Add(name);
+            string quiet = BrowserIcons.QuietLine(e);
+            if (quiet.Length > 0) stack.Children.Add(Small(quiet));
+
+            var browserItem = MachineBrowserModel.MachineItem(e);
             bool fav = model.IsFavourite(e);
+            int colour = model.ColourOf(browserItem);
             var star = StudioButtons.KeepFocus(StudioButtons.Icon(new Button
             {
                 Content = fav ? "★" : "☆",
-                Foreground = fav ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush,
-                VerticalAlignment = VerticalAlignment.Top,
-            }, (fav ? "Unfavorite " : "Favorite ") + e.Name, fav ? "Remove from favorites" : "Add to favorites"));
+                Foreground = colour > 0 ? ColourBrush(colour) : fav ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush,
+                VerticalAlignment = VerticalAlignment.Center,
+            }, (fav ? "Unfavorite " : "Favorite ") + e.DisplayName, fav ? "Remove from favorites" : "Add to favorites"));
             star.Click += (s, a) => model.ToggleFavourite(e);
             DockPanel.SetDock(star, Dock.Right);
 
-            var content = new DockPanel { LastChildFill = true, Children = { star, stack } };
+            var content = new DockPanel { LastChildFill = true, Children = { tile, star, stack } };
             var item = new ListBoxItem
             {
                 Content = content,
                 Tag = row.Tag,
                 DataContext = e,
-                Padding = new Thickness(16, 2, 4, 2),
-                MinHeight = 24,
+                Padding = new Thickness(8, 4, 4, 4),
+                MinHeight = 40,
             };
-            ToolTip.SetTip(item, e.UseFor.Length > 0 ? e.UseFor : e.Name);
-            AutomationProperties.SetName(item, e.Name);
-            BrowserDragSource.Attach(item, () => MachineBrowserModel.MachineItem(e).Drag);
+            item.ContextMenu = BuildItemMenu(browserItem, fav, model);
+            ToolTip.SetTip(item, e.UseFor.Length > 0 ? e.UseFor : e.DisplayName);
+            AutomationProperties.SetName(item, e.DisplayName);
+            BrowserDragSource.Attach(item, () => browserItem.Drag);
             return item;
         }
 
@@ -102,30 +115,52 @@ namespace ReBuzz.Studio.Views.Browser
         /// <summary>The seven tag colours.</summary>
         public static IBrush ColourBrush(int colour) => ReBuzz.Studio.Views.Session.SessionPalette.Tags[Math.Clamp(colour, 1, 7) - 1];
 
-        /// <summary>A list item for any other result (preset, clip, sample, MIDI file, the song's wave): name, what it is, a star, a colour dot, a menu, and it can be dragged.</summary>
+        /// <summary>A list item for any other result (preset, clip, sample, MIDI file, wave) (#373): icon tile, name, quiet line, star, height ~40.</summary>
         public static ListBoxItem ItemRow(BrowserItem it, MachineBrowserModel model, bool grouped = false)
         {
-            var stack = new StackPanel { Spacing = 1 };
-            stack.Children.Add(new TextBlock { Text = it.Name, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis });
-            if (it.Detail.Length > 0) stack.Children.Add(Small(it.Detail));
+            var tile = BrowserIcons.TileOf(it);
+            DockPanel.SetDock(tile, Dock.Left);
+
+            var stack = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+            stack.Children.Add(new TextBlock
+            {
+                Text = it.Name,
+                FontSize = StudioTokens.FontBody,
+                FontWeight = FontWeight.Medium,
+                Foreground = StudioTokens.TextPrimaryBrush,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            string quiet = BrowserIcons.QuietLine(it);
+            if (quiet.Length > 0) stack.Children.Add(Small(quiet));
+
             bool fav = model.IsFavourite(it);
             int colour = model.ColourOf(it);
             var star = StudioButtons.KeepFocus(StudioButtons.Icon(new Button
             {
                 Content = fav ? "★" : "☆",
                 Foreground = colour > 0 ? ColourBrush(colour) : fav ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush,
-                VerticalAlignment = VerticalAlignment.Top,
+                VerticalAlignment = VerticalAlignment.Center,
             }, (fav ? "Unfavorite " : "Favorite ") + it.Name, fav ? "Remove from favorites" : "Add to favorites"));
             star.Click += (s, a) => model.ToggleFavourite(it);
             DockPanel.SetDock(star, Dock.Right);
+
             var item = new ListBoxItem
             {
-                Content = new DockPanel { LastChildFill = true, Children = { star, stack } },
+                Content = new DockPanel { LastChildFill = true, Children = { tile, star, stack } },
                 Tag = it.Tag,
                 DataContext = it,
-                Padding = new Thickness(grouped ? 20 : 10, 2, 4, 2),
-                MinHeight = 24,
+                Padding = new Thickness(grouped ? 16 : 8, 4, 4, 4),
+                MinHeight = 40,
             };
+            item.ContextMenu = BuildItemMenu(it, fav, model);
+            ToolTip.SetTip(item, it.Path ?? it.Name);
+            AutomationProperties.SetName(item, it.Name);
+            BrowserDragSource.Attach(item, () => it.Drag);
+            return item;
+        }
+
+        static ContextMenu BuildItemMenu(BrowserItem it, bool fav, MachineBrowserModel model)
+        {
             var menu = new ContextMenu();
             var items = new System.Collections.Generic.List<object> { new MenuItem { Header = fav ? "Remove from favorites" : "Add to favorites" } };
             ((MenuItem)items[0]).Click += (s, a) => model.ToggleFavourite(it);
@@ -149,11 +184,7 @@ namespace ReBuzz.Studio.Views.Browser
                 items.Add(separate);
             }
             menu.ItemsSource = items;
-            item.ContextMenu = menu;
-            ToolTip.SetTip(item, it.Path ?? it.Name);
-            AutomationProperties.SetName(item, it.Name);
-            BrowserDragSource.Attach(item, () => it.Drag);
-            return item;
+            return menu;
         }
 
         /// <summary>A group header of the tree: a click folds it.</summary>

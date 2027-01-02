@@ -73,7 +73,14 @@ namespace ReBuzz.Studio.Views.Sequence
         public (AutoSegment Segment, int Index)? SelectedPoint => selSeg != null && selIndex >= 0 ? (selSeg, selIndex) : null;
 
         /// <summary>The rectangle of a lane's value area, in the canvas's pixels.</summary>
-        public Rect ParameterArea(ArrangementRow row) => new Rect(SequenceGeometry.HeaderWidth, YOf(row) + RowPadding, Math.Max(0, Bounds.Width - SequenceGeometry.HeaderWidth), Math.Max(1, row.Height - 2 * RowPadding));
+        public Rect ParameterArea(ArrangementRow row)
+        {
+            double top = CurveTopOf(row) + RowPadding;
+            return new Rect(SequenceGeometry.HeaderWidth, YOf(row) + top, Math.Max(0, Bounds.Width - SequenceGeometry.HeaderWidth), Math.Max(1, row.Height - top - RowPadding));
+        }
+
+        /// <summary>#372: where a row's curve starts: under the clips' names on a track in Automation mode (a clip is still moved by its name), at the top of a parameter lane.</summary>
+        static double CurveTopOf(ArrangementRow row) => row.Kind == ArrangementRowKind.Lane ? ClipInset + 18 : 0;
 
         double XOfUnits(int units) => geo.XOf(0) + units * geo.TickWidth / Unit;
 
@@ -90,7 +97,7 @@ namespace ReBuzz.Studio.Views.Sequence
         void ReadLanes()
         {
             lanes.Clear();
-            var paramRows = rows.Where(r => r.Kind == ArrangementRowKind.Parameter).ToList();
+            var paramRows = rows.Where(r => r.Param != null).ToList();
             if (paramRows.Count == 0 && !envelopesOn) return;
             // The clips of the clips are watched whether or not they hold a curve yet: a curve put in later (a redo) redraws the lane.
             foreach (var item in items.Values.SelectMany(l => l))
@@ -132,7 +139,7 @@ namespace ReBuzz.Studio.Views.Sequence
         /// <summary>The clip curves changed: the lanes are read again and redrawn.</summary>
         void RefreshLanes()
         {
-            if (!envelopesOn && !rows.Any(r => r.Kind == ArrangementRowKind.Parameter)) return;
+            if (!envelopesOn && !rows.Any(r => r.Param != null)) return;
             ReadLanes();
         }
 
@@ -143,10 +150,19 @@ namespace ReBuzz.Studio.Views.Sequence
             var lane = LaneOf(row);
             var a = ParameterArea(row);
             var tint = Look.Ruler;
-            using (ctx.PushOpacity(0.35)) ctx.FillRectangle(tint, new Rect(area.X, y, area.Width, row.Height));
+            bool overClips = row.Kind == ArrangementRowKind.Lane;
+            double top = y + CurveTopOf(row);
+            using (ctx.PushOpacity(overClips ? 0.62 : 0.35)) ctx.FillRectangle(overClips ? Look.Background : tint, new Rect(area.X, top, area.Width, row.Height - (top - y)));
             var mid = new Pen(Look.TrackLine, 1, DashStyle.Dot);
             ctx.DrawLine(mid, new Point(area.X, a.Y + a.Height / 2), new Point(area.Right, a.Y + a.Height / 2));
             if (lane == null) return;
+            if (overClips && lane.Segments.Count == 0 && ValueNow(row) is { } now)
+            {
+                // Nothing is automated yet: the knob's own value, so there is a line to start from.
+                double yn = YOfValue(row, now);
+                using var faint = ctx.PushOpacity(0.7);
+                ctx.DrawLine(new Pen(Look.HeaderText, 1, DashStyle.Dash), new Point(area.X, yn), new Point(area.Right, yn));
+            }
             var curve = new Pen(Look.Note, 2);
             var steps = new Pen(Look.Off, 1.5);
             foreach (var seg in lane.Segments)
@@ -252,7 +268,7 @@ namespace ReBuzz.Studio.Views.Sequence
 
         // ------------------------------------------------------------------ the mouse
 
-        ArrangementRow ParameterRowAt(double y) => rows.FirstOrDefault(r => r.Kind == ArrangementRowKind.Parameter && y >= YOf(r) && y < YOf(r) + r.Height);
+        ArrangementRow ParameterRowAt(double y) => rows.FirstOrDefault(r => r.Param != null && y >= YOf(r) + CurveTopOf(r) && y < YOf(r) + r.Height);
 
         /// <summary>The point under a position, nearest first: its segment and index.</summary>
         (AutoSegment Seg, int Index)? PointAt(ArrangementRow row, Point p)
@@ -293,7 +309,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 tip += $"\nOverlap: {o.A.Describe} and {o.B.Describe} both set this. The later lane's value wins";
             var under = lane.Segments.Where(s => s.Covers(units)).Select(s => s.ValueAt(units) is { } v ? $"{s.Describe}: {param.Describe(v)}" : null).Where(t => t != null).ToList();
             if (under.Count > 0) tip += "\n" + string.Join("\n", under);
-            tip += EditableAt(row, units) != null ? "\nClick: add a point" : "\nDrag: draw an automation clip · Click: a one-bar clip";
+            tip += EditableAt(row, units) != null ? "\nClick: add a point" : CurveRoomAt(row, units / Unit) != null ? "\nClick: start a curve across this clip · Drag: draw one" : "\nDrag: draw an automation clip · Click: a one-bar clip";
             return tip;
         }
 
@@ -410,6 +426,7 @@ namespace ReBuzz.Studio.Views.Sequence
                     bool dragged = b - a >= TicksPerBeat;
                     int len = dragged ? b - a : core.SessionLayout?.NewClipLength ?? TicksPerBeat * 4;
                     int v0 = pdragValue, v1 = dragged ? pdragEndValue : pdragValue;
+                    if (!dragged && CurveRoomAt(row, UnitsAt(pdragPress.X) / Unit) is { } room) (a, len) = room;      // #372
                     if (dragged && pdragTime < pdragStartTime) (v0, v1) = (pdragEndValue, pdragValue);
                     why = Automation.DrawClip(row.Machine, row.Param.Key, a, len, v0, v1, out _);
                 }
@@ -425,7 +442,7 @@ namespace ReBuzz.Studio.Views.Sequence
         bool PointKey(Key key, KeyModifiers mods)
         {
             if (selSeg == null || selIndex < 0 || mods != KeyModifiers.None) return false;
-            var row = rows.FirstOrDefault(r => r.Kind == ArrangementRowKind.Parameter && LaneOf(r)?.Segments.Contains(selSeg) == true);
+            var row = rows.FirstOrDefault(r => r.Param != null && LaneOf(r)?.Segments.Contains(selSeg) == true);
             if (row == null) return false;
             string why;
             switch (key)

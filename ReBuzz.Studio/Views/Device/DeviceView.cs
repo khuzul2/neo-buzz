@@ -307,7 +307,7 @@ namespace ReBuzz.Studio.Views.Device
             b.Background = on ? StudioTokens.SelectionFillBrush : StudioTokens.SurfaceControlBrush;
             b.BorderBrush = on ? StudioTokens.ControlTrackBrush : StudioTokens.SurfaceBorderBrush;
             b.BorderThickness = new Thickness(1);
-            b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+            b.Foreground = on ? StudioTokens.SelectionTextBrush : StudioTokens.TextSecondaryBrush;
         }
 
         internal static void Mark(Button b, bool on) => Face(b, on);
@@ -330,7 +330,7 @@ namespace ReBuzz.Studio.Views.Device
         public Button AllFilterPill => chips.AllButton;
         public IReadOnlyCollection<string> ActiveSections => activeSections;
         public bool IsAllSectionsSelected => activeSections.Count == 0;
-        public ContextMenu LastMenu => mode == DeviceMode.Knobs ? (cards.LastMenu ?? lastMenu) : (lastMenu ?? cards.LastMenu);
+        public ContextMenu LastMenu => LastMovesPanel?.LastMoreMenu ?? cards.LastMenu;
         public bool NothingLoadedShown => nothing.IsVisible;
         public Button KnobsButton => knobsButton;
         public Button ListButton => listButton;
@@ -383,12 +383,13 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>True only while the poll timer is actively running (paused when !IsEffectivelyVisible).</summary>
         internal bool IsPolling => poll.IsEnabled;
 
-        ContextMenu lastMenu;
+        Midi.MovesPanel lastMovesPanel;
+
+        internal Midi.MovesPanel LastMovesPanel => lastMovesPanel ?? cards.LastMovesPanel;
 
         void OpenMenu(DeviceParam p, Action type, Control anchor)
         {
-            lastMenu = DeviceMenus.ForParam(machine, p, type, () => { RebuildQuickStrip(); Refill(); });
-            lastMenu.Open(anchor);
+            lastMovesPanel = DeviceMenus.OpenMoves(machine, p, type, () => { RebuildQuickStrip(); Refill(); }, anchor);
         }
 
         /// <summary>Shows only parameters moved off their default.</summary>
@@ -515,7 +516,7 @@ namespace ReBuzz.Studio.Views.Device
             DeviceCell MakeQuickCell(DeviceParam p) =>
                 new DeviceCell(
                     machine, p, core, accent,
-                    c => DeviceMenus.ForParam(machine, p, c.BeginType, () => { RebuildQuickStrip(); Refill(); }).Open(c),
+                    c => lastMovesPanel = DeviceMenus.OpenMoves(machine, p, c.BeginType, () => { RebuildQuickStrip(); Refill(); }, c),
                     ShowExplain,
                     labelOverride: p.MacroLabel);
 

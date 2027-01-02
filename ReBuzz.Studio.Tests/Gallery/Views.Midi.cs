@@ -72,13 +72,16 @@ namespace ReBuzz.Studio.Tests
                     Shot(window, "036-midi-map-mode", "MIDI map mode (MM1): the banner under the top bar, every mappable control outlined, badges on the mapped ones (K1 to K3 from the Faders group, a pad's CC), one control listening, the track selector at the right of the view strip.",
                         "Edit, Map MIDI controls (Ctrl+Alt+K).");
                     // The Device panel scrolled so a card is half out of view: its outline stops at the panel's edge and none reaches the Inspector.
-                    var devicePage = MidiMappingUiTests.DeviceViewOf(window);
-                    var cardsScroller = devicePage?.Cards.Scroller;
-                    Assert.That(cardsScroller != null && MidiMappingUiTests.ScrollHalfACardOut(window, cardsScroller), Is.True, "the Device panel scrolls so a card is cut by its edge");
+                    double fullWidth = window.Width;
+                    window.Width = 1100;      // narrow enough that the chain scrolls, whatever the fonts and the browser
+                    Settle();
+                    var chainScroller = ((ReBuzz.Studio.Views.Device.DeviceDock)window.Detail.DevicePage).Chain.Scroller;
+                    Assert.That(MidiMappingUiTests.ScrollTheChainHalfACard(chainScroller), Is.True, "the device chain scrolls so a card is cut by its edge");
                     window.MapLayer.Rescan();
                     Shot(window, "036-midi-map-mode-scrolled", "MIDI map mode with the Device panel scrolled (MM1b): a card half out of view is outlined as far as it is in view, the outline stops at the panel's edge and none spills over the Inspector.",
                         "Edit, Map MIDI controls (Ctrl+Alt+K), then scroll the Device panel.");
-                    cardsScroller.Offset = default;
+                    chainScroller.Offset = default;
+                    window.Width = fullWidth;
                     Settle();
                     window.MapLayer.Rescan();
                     window.MapLayer.Mode.Exit();

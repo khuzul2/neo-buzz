@@ -50,7 +50,7 @@ namespace ReBuzz.Studio.Views.Machines
         readonly Dictionary<(uint, bool), IPen> borderPens = new();
         readonly Dictionary<(uint, bool), IPen> wirePens = new();
 
-        /// <summary>The Tracks mode: boxes and wires in their track's colour. Off, the canvas draws as it always did.</summary>
+        /// <summary>The Tracks mode: boxes in their track's colour and track bar/card shown. Wires always use track colours (#373).</summary>
         public bool TracksOn
         {
             get => tracksOn;
@@ -58,7 +58,7 @@ namespace ReBuzz.Studio.Views.Machines
             {
                 if (tracksOn == value) return;
                 tracksOn = value;
-                if (!value) { hoverLit = focusLit = pinnedLit = null; paints = null; litSet = null; }
+                if (!value) { hoverLit = focusLit = pinnedLit = null; litSet = null; }
                 HoldLive();
                 InvalidateVisual();
                 LitChanged?.Invoke();
@@ -82,7 +82,8 @@ namespace ReBuzz.Studio.Views.Machines
         void HoldLive(bool? attached = null)
         {
             if (attached != null) shown = attached.Value;
-            bool want = tracksOn && shown;
+            // #373: wires always use track colours and send detection, so keep the track model live whenever the canvas is shown.
+            bool want = shown;
             if (want == liveHeld) return;
             liveHeld = want;
             if (want) { Live.Retain(); Live.Changed += OnTracksChanged; if (core.TrackColours != null) core.TrackColours.Changed += OnTrackColoursChanged; }
@@ -280,13 +281,28 @@ namespace ReBuzz.Studio.Views.Machines
 
         // ---- what the drawing asks
 
-        /// <summary>The colour a wire is drawn in and whether it is a send; null for a wire that keeps the canvas's own.</summary>
-        (Color Colour, bool Send)? WireLook(IMachineConnection c)
+        /// <summary>The colour a wire is drawn in and whether it is a send; null for a wire that keeps the shared neutral (#373).</summary>
+        internal (Color Colour, bool Send)? WireLook(IMachineConnection c)
         {
+            if (paints == null) Prepare();
             if (paints == null || !paints.TryGetValue(c.Source, out var from) || !from.Routed) return null;
             bool send = paints.TryGetValue(c.Destination, out var to) && paintModel.IsSend(from.Node, to.Node);
-            return (from.Colour, send);
+            return (LineColour(from.Colour), send);
         }
+
+        readonly Dictionary<(uint, uint), Color> lineColours = new();
+
+        /// <summary>The track's color as a wire, kept so that a frame computes nothing (#373).</summary>
+        Color LineColour(Color colour)
+        {
+            var background = Shell.Design.StudioTokens.SurfaceView;
+            var key = (colour.ToUInt32(), background.ToUInt32());
+            if (!lineColours.TryGetValue(key, out var c)) lineColours[key] = c = Shell.Design.StudioTokens.LineOn(colour, background);
+            return c;
+        }
+
+        /// <summary>Whether this audio connection is a send wire (dashed, with a level pill at its middle) (#373).</summary>
+        public bool IsSendWire(IMachineConnection c) => c != null && WireLook(c) is { Send: true };
 
         bool WireDimmed(IMachineConnection c) => litSet != null && !(litSet.Contains(c.Source) && litSet.Contains(c.Destination));
 

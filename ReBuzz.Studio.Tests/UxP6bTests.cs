@@ -430,28 +430,31 @@ namespace ReBuzz.Studio.Tests
         public void MidiBindingsListsEveryBoundParameterAndClearsOneOrAllInUndoableSteps()
         {
             var window = SongWith("Neo Poly", 8);
-            using var restore = Studio.AfterTest(() => Restore(window, null));
+            using var restore = Studio.AfterTest(() => { window.MapLayer?.Mode.Exit(); Restore(window, null); });
             var backend = new MidiBackend(Core);
             var param = Machine("Voice").ParameterGroups.SelectMany(g => g.Parameters).First(p => p.Type != ParameterType.Note && p.Type != ParameterType.Internal && p.Group.Type == ParameterGroupType.Global);
-            var w = MidiBindingsWindow.Open(Studio.Host, window);
+            window.OpenMapList(midi: true, modulation: false);
+            var list = window.MapList!;
             Settle();
-            var baseline = w.Lines.ToList();      // a machine can come with bindings of its own
             backend.Bind("Voice", param.Name, 0, 3, 74);
-            w.Tick();
-            string mine = $"Voice {param.Name} 1: Chan 3, Ctrl 74";      // UX48: track 0 is listed as track 1
-            Assert.That(w.Lines.Except(baseline), Is.EqualTo(new[] { mine }));
-            Assert.That(w.ClearAll.IsEnabled, Is.True);
-            w.Filter.Text = "nothing like it";
-            Assert.That(w.Lines, Is.Empty, "filtered");
-            w.Filter.Text = "";
-            w.ClearRow(w.Lines.ToList().IndexOf(mine));
+            list.Refresh();
+            var mine = list.Rows.FirstOrDefault(r => r.Link.LegacyBinding != null && r.Link.Source == "Chan 3, Ctrl 74" && r.Link.TargetText.Contains(param.Name));
+            Assert.That(mine, Is.Not.Null, "legacy binding listed with channel and controller");
+            list.SearchBox.Text = "nothing like it";
+            Settle();
+            Assert.That(list.Rows, Is.Empty, "filtered");
+            list.SearchBox.Text = "";
+            Settle();
+            mine = list.Rows.First(r => r.Link.LegacyBinding != null && r.Link.Source == "Chan 3, Ctrl 74" && r.Link.TargetText.Contains(param.Name));
+            mine.RemoveButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Settle();
             Assert.That(param.GetMIDIBinding(0).Item1, Is.EqualTo(-1), "cleared");
-            Assert.That(w.Lines, Does.Not.Contain(mine));
+            Assert.That(list.Rows.Any(r => r.Link.Source == "Chan 3, Ctrl 74"), Is.False);
             Core.SongCore.ActionStack.Undo();
-            w.Tick();
-            Assert.That(w.Lines, Contains.Item(mine), "one undo step brings it back");
-            w.Close();
-            Assert.That(MidiBindingsWindow.Current, Is.Null);
+            list.Refresh();
+            Assert.That(list.Rows.Any(r => r.Link.Source == "Chan 3, Ctrl 74" && r.Link.TargetText.Contains(param.Name)), Is.True, "one undo step brings it back");
+            window.MapLayer?.Mode.Exit();
+            Assert.That(list.IsVisible, Is.False);
         }
 
         [AvaloniaTest]

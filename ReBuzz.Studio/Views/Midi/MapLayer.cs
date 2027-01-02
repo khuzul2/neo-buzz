@@ -50,7 +50,8 @@ namespace ReBuzz.Studio.Views.Midi
         AvControl hover;
         bool dirty = true;
         bool updating;
-        MapPopover popover;
+        MovesPanel panel;
+        MapList mapList;
 
         public MapLayer(ReBuzzCore core, Visual scan)
         {
@@ -113,7 +114,15 @@ namespace ReBuzz.Studio.Views.Midi
         /// <summary>The control the pointer is over (a MIDI button is drawn on it), for tests.</summary>
         public AvControl Hovered => hover;
 
-        public MapPopover Popover => popover;
+        /// <summary>The open "What Moves It" panel, or null (#374).</summary>
+        public MovesPanel Panel => panel;
+
+        /// <summary>The docked/overlay "Everything Mapped" list hosted beside the workspace while Map mode is on (#374).</summary>
+        internal MapList MapList
+        {
+            get => mapList;
+            set => mapList = value;
+        }
 
         void OnSelectionMoved(object source) => OnModeChanged();
 
@@ -122,7 +131,7 @@ namespace ReBuzz.Studio.Views.Midi
         {
             mode.Changed -= OnModeChanged;
             if (core.MidiMapping is { } mm) mm.SelectionChanged -= OnSelectionMoved;
-            popover?.Hide();
+            panel?.Hide();
         }
 
         void OnModeChanged()
@@ -146,7 +155,7 @@ namespace ReBuzz.Studio.Views.Midi
         public void Refresh()
         {
             if (mode.Mapping == null) return;
-            bool any = mode.Active || popover != null || mode.Mapping.Active().Count > 0 || hover != null;
+            bool any = mode.Active || panel != null || mode.Mapping.Active().Count > 0 || hover != null;
             if (!any && spots.Count == 0) return;
             Rescan();
         }
@@ -309,7 +318,7 @@ namespace ReBuzz.Studio.Views.Midi
             var props = e.GetCurrentPoint(this).Properties;
             if (mode.Active)
             {
-                if (IsInBanner(e)) return;
+                if (IsInBanner(e) || IsInMapList(e)) return;
                 Rescan();
                 if (SpotAt(pos) is { } spot)
                 {
@@ -324,8 +333,16 @@ namespace ReBuzz.Studio.Views.Midi
             foreach (var spot in spots)
             {
                 if (spot.Badge != null && BadgeOf(spot).Contains(pos) && props.IsRightButtonPressed) { ShowBadgeMenu(spot); e.Handled = true; return; }
-                if (props.IsLeftButtonPressed && HasButton(spot) && ReferenceEquals(SpotAt(pos), spot) && ButtonOf(spot).Contains(pos) && popover == null) { Open(spot); e.Handled = true; return; }
+                if (props.IsLeftButtonPressed && HasButton(spot) && ReferenceEquals(SpotAt(pos), spot) && ButtonOf(spot).Contains(pos) && panel == null) { Open(spot); e.Handled = true; return; }
                 if (props.IsLeftButtonPressed && spot.Badge != null && BadgeOf(spot).Contains(pos)) { Open(spot); e.Handled = true; return; }
+            }
+            // #374: right-click on a mappable transport or mixer control with no context menu of its own opens MovesPanel.
+            if (props.IsRightButtonPressed && SpotAt(pos) is { } rightSpot
+                && rightSpot.Control is not Device.DeviceCell
+                && rightSpot.Control.ContextMenu == null)
+            {
+                Open(rightSpot);
+                e.Handled = true;
             }
         }
 
@@ -336,11 +353,31 @@ namespace ReBuzz.Studio.Views.Midi
             return new Rect(banner.Bounds.Size).Contains(p);
         }
 
+        bool IsInMapList(PointerEventArgs e)
+        {
+            if (mapList == null || !mapList.IsVisible) return false;
+            var p = e.GetPosition(mapList);
+            return new Rect(mapList.Bounds.Size).Contains(p);
+        }
+
         void OnWindowKey(object sender, KeyEventArgs e)
         {
             if (!mode.Active) return;
             if (e.Key == Key.Escape) { mode.Exit(); e.Handled = true; }
-            else if (e.Key is Key.Delete or Key.Back && mode.Armed != null) { mode.Unmap(); e.Handled = true; }
+            else if (e.Key is Key.Delete or Key.Back && mode.Armed != null)
+            {
+                // Do not steal Backspace/Delete from text or number fields inside the Map list.
+                if (e.Source is Visual v && IsTextInput(v)) return;
+                mode.Unmap();
+                e.Handled = true;
+            }
+        }
+
+        static bool IsTextInput(Visual v)
+        {
+            for (var cur = v; cur != null; cur = cur.GetVisualParent())
+                if (cur is TextBox or StudioNumberField) return true;
+            return false;
         }
 
         /// <summary>A click in map mode: the control waits for a controller (or stops waiting when it already did).</summary>
@@ -368,54 +405,63 @@ namespace ReBuzz.Studio.Views.Midi
             return mode.Armed != null;
         }
 
-        // ------------------------------------------------------------------ the popover and the badge's menu
+        // ------------------------------------------------------------------ the "What Moves It" panel and the badge's menu
 
-        /// <summary>Opens the MIDI popover of a control (the button, the badge, the Device menu).</summary>
-        public MapPopover Open(AvControl control)
+        /// <summary>Opens the "What Moves It" panel of a control (the MIDI button, a badge, or a right-click on a transport/mixer control) (#374).</summary>
+        public MovesPanel Open(AvControl control)
         {
             if (dirty) Rescan();
-            return SpotOf(control) is { } s ? Open(s) : null;
+            if (SpotOf(control) is { } s) return Open(s);
+            var target = MidiMap.GetTarget(control);
+            return target != null ? OpenFor(target, control) : null;
         }
 
-        MapPopover Open(Spot spot)
+        MovesPanel Open(Spot spot)
         {
-            Close();
-            popover = new MapPopover(mode, spot.Target, this, spot.Bounds);        // anchored to the layer: the controls under it may be rebuilt (the Inspector remakes its cells)
-            popover.Closed += () =>
-            {
-                if (popover != null) Children.Remove(popover.Host);
-                popover = null;
-                surface.InvalidateVisual();
-            };
-            Children.Add(popover.Host);
-            popover.Show();
-            return popover;
+            var cell = spot.Control as Device.DeviceCell;
+            return OpenPanel(spot.Target, spot.Bounds, cell?.Param?.Machine, cell?.Param, cell != null ? cell.BeginType : null, null, spot.Control);
         }
 
-        /// <summary>Opens the popover of a target that has no control on screen of its own (a menu on a machine's parameter): anchored to <paramref name="anchor"/>.</summary>
-        public MapPopover OpenFor(MapTarget target, AvControl anchor)
+        /// <summary>Opens the "What Moves It" panel for a device control (right-click, Menu key, Shift+F10) (#374).</summary>
+        public MovesPanel OpenMoves(BuzzGUI.Interfaces.IMachine machine, Device.DeviceParam param, Action typeValue, Action onChanged, AvControl anchor)
         {
-            Close();
-            popover = new MapPopover(mode, target, this, anchor != null && anchor.TranslatePoint(default, this) is { } at ? new Rect(at, anchor.Bounds.Size) : null);
-            popover.Closed += () =>
-            {
-                if (popover != null) Children.Remove(popover.Host);
-                popover = null;
-            };
-            Children.Add(popover.Host);
-            popover.Show();
-            return popover;
+            var target = param?.Parameter != null ? ReBuzz.Core.MidiMapping.TargetOf(param.Parameter, param.Track) : null;
+            Rect? around = anchor != null && anchor.TranslatePoint(default, this) is { } at ? new Rect(at, anchor.Bounds.Size) : null;
+            return OpenPanel(target, around, machine, param, typeValue, onChanged, anchor);
         }
 
-        /// <summary>Opens the popover of a parameter or command wherever its control is on screen now (the Device menu's Bind item).</summary>
-        public MapPopover OpenForTarget(MapTarget target)
+        /// <summary>Opens the panel of a target anchored to <paramref name="anchor"/> (#374).</summary>
+        public MovesPanel OpenFor(MapTarget target, AvControl anchor)
+        {
+            Rect? around = anchor != null && anchor.TranslatePoint(default, this) is { } at ? new Rect(at, anchor.Bounds.Size) : null;
+            return OpenPanel(target, around, null, null, null, null, anchor);
+        }
+
+        /// <summary>Opens the panel of a parameter or command wherever its control is on screen now (the Device menu's Bind item) (#374).</summary>
+        public MovesPanel OpenForTarget(MapTarget target)
         {
             if (target == null) return null;
             Rescan();
-            return spots.FirstOrDefault(s => s.Target.Equals(target)) is { } spot ? Open(spot) : null;
+            return spots.FirstOrDefault(s => s.Target.Equals(target)) is { } spot ? Open(spot) : OpenPanel(target, null, null, null, null, null, null);
         }
 
-        public void Close() => popover?.Hide();
+        MovesPanel OpenPanel(MapTarget target, Rect? around, BuzzGUI.Interfaces.IMachine machine, Device.DeviceParam param, Action typeValue, Action onChanged, AvControl returnFocus)
+        {
+            Close();
+            var p = new MovesPanel(mode, target, this, around, machine, param, typeValue, onChanged, returnFocus);
+            panel = p;
+            p.Closed += () =>
+            {
+                Children.Remove(p.Host);
+                if (ReferenceEquals(panel, p)) panel = null;
+                surface.InvalidateVisual();
+            };
+            Children.Add(p.Host);
+            p.Show();
+            return p;
+        }
+
+        public void Close() => panel?.Hide();
 
         void ShowBadgeMenu(Spot spot)
         {
@@ -458,9 +504,9 @@ namespace ReBuzz.Studio.Views.Midi
         string BannerText()
         {
             if (mode.Mapping?.Listening is { Teach: true }) return "Map mode · turn the knobs of a controller, in order · Esc: done";
-            if (mode.Armed != null) return $"Listening for {mode.Armed.Text}: move any control · Delete: unmap · Esc: done";
+            if (mode.Armed != null) return $"Listening for {mode.Armed.Text}: move any control or click a modulator · Delete: unmap · Esc: done";
             string last = mode.LastMapped;
-            return (last != null ? last + " · " : "") + "Map mode: click a control, then move a knob or press a key · Esc: done";
+            return (last != null ? last + " · " : "") + "Click an outlined control, then move a knob on your controller or click a modulator";
         }
 
         public string BannerMessage => bannerText.Text;
@@ -497,7 +543,7 @@ namespace ReBuzz.Studio.Views.Midi
                     else ctx.DrawRectangle(null, pen, r, 5, 5);
                 }
                 if (s.Badge != null) DrawChip(ctx, BadgeOf(s), s.Badge, armed);
-                if (!mode.Active && ReferenceEquals(s.Control, hover) && popover == null && HasButton(s)) DrawChip(ctx, ButtonOf(s), "MIDI", false);
+                if (!mode.Active && ReferenceEquals(s.Control, hover) && panel == null && HasButton(s)) DrawChip(ctx, ButtonOf(s), "MIDI", false);
             }
         }
 

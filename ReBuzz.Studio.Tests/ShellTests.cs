@@ -46,8 +46,9 @@ namespace ReBuzz.Studio.Tests
             c.IsVisible && c.Bounds.Width > 0 && c.TranslatePoint(new Avalonia.Point(0, 0), bar) is { } at && at.X >= 0 && at.X + c.Bounds.Width <= bar.Bounds.Width + 1;
 
         [AvaloniaTest]
-        public void TheTopBarIsOneRowAt1024And1280And1440PointsAndTheMeterStays([Values(1024, 1280, 1440)] int width)
+        public void TheTopBarIsOneRowWithNothingCutOffAtEveryWidth([Values(640, 1000, 1200, 1440)] int width)
         {
+            // #368: one bar. What has no room goes, whole, and the "⋯" panel offers it.
             var window = new MainWindow(Studio.Host) { Width = width, Height = 800 };
             window.Show();
             try
@@ -55,64 +56,17 @@ namespace ReBuzz.Studio.Tests
                 window.RefreshNow();
                 window.UpdateLayout();
                 var bar = window.Transport;
-                var buttons = new Avalonia.Controls.Control[] { bar.StartButton, bar.PlayButton, bar.StopButton, bar.RecordButton, bar.LoopButton, bar.Meter };
-                double top = bar.PlayButton.TranslatePoint(new Avalonia.Point(0, 0), bar)!.Value.Y;
-                foreach (var c in buttons)
-                {
-                    Assert.That(Shown(c, bar), Is.True, $"{c.GetType().Name} is on the bar at {width} pt");
-                    Assert.That(c.TranslatePoint(new Avalonia.Point(0, 0), bar)!.Value.Y + c.Bounds.Height, Is.LessThanOrEqualTo(bar.Bounds.Height + 1), "and inside its row");
-                }
-                Assert.That(bar.Bounds.Height, Is.LessThan(bar.PlayButton.Bounds.Height * 1.6), $"one row at {width} pt, not two: {bar.Bounds.Height} pt high");
-                Assert.That(bar.Meter.Bounds.Right, Is.LessThanOrEqualTo(bar.Bounds.Width + 1), "the meter is on the row");
-                var midi = bar.MidiFocus;
-                Assert.That(midi.Bounds.Right, Is.LessThanOrEqualTo(bar.Bounds.Width + 1), "the MIDI group never leaves the bar");
-                // The rule: Keys goes first, then Lock, then the machine chooser; whatever went is in the "⋯" menu.
-                Assert.That(!midi.KeysHidden || midi.LockHidden || !midi.MachinesHidden, Is.True, "a hidden chooser means a hidden Lock (priority)");
-                Assert.That(!midi.LockHidden || midi.KeysHidden, Is.True, "a hidden Lock means a hidden Keys (priority)");
-                if (midi.KeysHidden || midi.LockHidden || midi.MachinesHidden)
-                {
-                    Assert.That(Shown(midi.More, bar), Is.True, $"the overflow button is there: bar {bar.Bounds.Width}, row {bar.Row.Bounds.Width} (dropped {bar.Row.DroppedCount}), midi {midi.Bounds}, more {midi.More.Bounds} visible {midi.More.IsVisible}, meter {bar.Meter.Bounds}");
-                    Assert.That(midi.MoreMenu().Items.Count, Is.GreaterThan(0));
-                }
-                if (width >= 1440) Assert.That(midi.KeysHidden || midi.LockHidden || midi.MachinesHidden, Is.False, "at 1440 pt everything fits");
-                if (width <= 1024) Assert.That(midi.KeysHidden, Is.True, "at 1024 pt Keys is in the menu");
-            }
-            finally { window.Close(); }
-        }
-
-        [AvaloniaTest]
-        public void TheTopBarPutsKeysThenLockThenTheChooserInTheMenuAsTheRoomShrinks()
-        {
-            // UI-20: the shared host's bar depends on what earlier tests left (the chooser's machine name, the time text), so the song
-            // starts new, the width steps by 4 pt and the order is checked as a subsequence: two thresholds inside one step may skip a state.
-            using var restore = Studio.AfterTest(() => Dialogs.Responder = null);
-            Dialogs.Responder = (m, c, b) => UserAnswer.No;
-            SongFiles.New().Wait();
-            var window = new MainWindow(Studio.Host) { Width = 1440, Height = 800 };
-            window.Show();
-            try
-            {
-                window.RefreshNow();
-                var midi = window.Transport.MidiFocus;
-                var seen = new System.Collections.Generic.List<string>();
-                for (int width = 1440; width >= 700; width -= 4)
-                {
-                    window.Width = width;
-                    window.UpdateLayout();
-                    string state = (midi.KeysHidden ? "K" : "") + (midi.LockHidden ? "L" : "") + (midi.MachinesHidden ? "M" : "");
-                    if (seen.Count == 0 || seen[^1] != state) seen.Add(state);
-                    Assert.That(window.Transport.Bounds.Height, Is.LessThan(window.Transport.PlayButton.Bounds.Height * 1.6), $"one row at {width} pt");
-                }
-                string[] order = { "", "K", "KL", "KLM" };
-                int at = -1;
-                foreach (var state in seen)
-                {
-                    int next = Array.IndexOf(order, state);
-                    Assert.That(next, Is.GreaterThan(at), "Keys, then Lock, then the chooser: " + string.Join(" > ", seen));
-                    at = next;
-                }
-                Assert.That(seen[0], Is.EqualTo(""), "all shown at 1440 pt");
-                Assert.That(seen[^1], Is.EqualTo("KLM"), "all in the menu at 700 pt");
+                var always = new Avalonia.Controls.Control[] { bar.Tempo, bar.PlayButton, bar.StopButton, bar.RecordButton, window.Switcher, bar.Meter, bar.More };
+                foreach (var c in always) Assert.That(Shown(c, bar), Is.True, $"{c.GetType().Name} is on the bar at {width} pt: " + string.Join(", ", bar.Row.Children.Where(k => !bar.Row.IsDropped(k)).Select(k => $"{k.GetType().Name} {k.DesiredSize.Width:0}")));
+                foreach (var c in bar.Row.Children.Where(c => c.IsVisible))
+                    Assert.That(bar.Row.IsDropped(c) || Shown(c, bar), Is.True, $"{c.GetType().Name} {Avalonia.Automation.AutomationProperties.GetName(c)} is whole or gone at {width} pt");
+                Assert.That(bar.Bounds.Height, Is.LessThan(bar.PlayButton.Bounds.Height * 1.6), $"one row at {width} pt: {bar.Bounds.Height} pt high");
+                if (width >= 1440) Assert.That(bar.Row.DroppedCount, Is.Zero, "at 1440 pt everything fits");
+                int before = bar.Row.DroppedCount;
+                bar.More.Flyout!.ShowAt(bar.More);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Assert.That(((Avalonia.Controls.StackPanel)bar.MorePanel.Children[^1]).Children.Count, Is.EqualTo(bar.Row.Droppable.Count(c => bar.Row.IsDropped(c) && c != bar.ClockButton) + (bar.Bounds.Width < TransportBar.TightBelow ? 1 : 0)), $"what is gone ({before}) is in the panel");
+                bar.More.Flyout.Hide();
             }
             finally { window.Close(); }
         }
@@ -126,9 +80,12 @@ namespace ReBuzz.Studio.Tests
             {
                 window.RefreshNow();
                 window.UpdateLayout();
-                var texts = window.Transport.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text).ToList();
+                window.Transport.More.Flyout!.ShowAt(window.Transport.More);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                var texts = window.Transport.MidiFocus.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text).ToList();
                 Assert.That(texts, Does.Contain("MIDI to:"), "the right group is captioned");
-                Assert.That(texts, Does.Contain("Limiter").And.Not.Contain("LIM"), "LIM is the word Limiter");
+                Assert.That(window.Transport.Meter.LimiterText, Does.StartWith("Safety limiter: o"), "the limiter says its state in words");
+                window.Transport.More.Flyout.Hide();
                 Assert.That(window.Transport.Tracks.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text), Does.Contain("Track"), "the track selector's caption");
                 Assert.That(window.Transport.Meter.LimiterOn, Is.EqualTo(Studio.Host.Core.SafeMaster.LimiterOn));
                 // the arrows are dimmed and dead with no track to go to

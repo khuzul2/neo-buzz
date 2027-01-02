@@ -122,7 +122,7 @@ namespace ReBuzz.Studio.Views.Sequence
         /// <summary>A double click inside a clip, on or near its curve: the clip opens in the Detail panel with that parameter's lane.</summary>
         bool TryOpenEnvelope(ClipItem item, Point p)
         {
-            if (!envelopesOn || item == null || CurveOfClip(item.Clip) is not { } curve || EnvelopeOpened == null) return false;
+            if (!envelopesOn || automationMode || item == null || CurveOfClip(item.Clip) is not { } curve || EnvelopeOpened == null) return false;
             var r = ClipRect(item);
             double h = r.Height;
             foreach (var s in item.Actual)
